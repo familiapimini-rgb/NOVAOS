@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+lb config noauto \
+  --mode debian \
+  --architectures amd64 \
+  --distribution trixie \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --binary-images iso-hybrid \
+  --debian-installer live \
+  --debian-installer-gui false \
+  --apt-recommends false \
+  --iso-volume NOVAOS_1_0_0 \
+  --bootappend-live "boot=live components username=user locales=es_CO.UTF-8 keyboard-layouts=latam timezone=America/Bogota" \
+  "$@"

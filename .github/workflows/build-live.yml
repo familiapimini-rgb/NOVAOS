@@ -1,0 +1,84 @@
+name: NOVAOS 1.0.0 — installable Live ISO
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novaos-live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source and configuration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3
+          chmod +x scripts/*.sh config/hooks/live/*.hook.chroot auto/config
+          ./scripts/validate-project.sh
+
+  build:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build in Debian 13 Trixie
+        run: |
+          set -Eeuo pipefail
+          docker run --privileged --rm --platform linux/amd64 \
+            -e NOVA_MAX_ISO_BYTES=3500000000 \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            debian:trixie bash -lc '
+              set -Eeuo pipefail
+              chmod +x scripts/*.sh config/hooks/live/*.hook.chroot auto/config
+              ./scripts/build-iso.sh
+            '
+          sudo chown -R "$(id -u):$(id -g)" output
+      - name: Static QA of actual ISO
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file
+          chmod +x scripts/test-live-iso.sh
+          ./scripts/test-live-iso.sh output/NOVAOS-1.0.0-amd64.iso
+      - name: Upload ISO and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVAOS-1.0.0-amd64-${{ github.run_number }}
+          path: |
+            output/NOVAOS-1.0.0-amd64.iso
+            output/NOVAOS-1.0.0-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish verified candidate release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: novaos-1.0.0-build-${{ github.run_number }}
+          name: NOVAOS 1.0.0 — build ${{ github.run_number }}
+          prerelease: true
+          files: |
+            output/NOVAOS-1.0.0-amd64.iso
+            output/NOVAOS-1.0.0-amd64.iso.sha256
+          body: |
+            Built by GitHub Actions. Static Live/installer checks passed.
+            Graphical startup, glass effects and idle RAM still require physical hardware testing.
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## NOVAOS 1.0.0"
+            echo "- Build: ${{ job.status }}"
+            echo "- Output: installable BIOS/UEFI hybrid Live ISO"
+            echo "- Static QA required before publication"
+            echo "- Physical hardware validation: pending"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+required=(README.md LICENSE auto/config config/package-lists/novaos.list.chroot
+ config/hooks/live/0100-novaos-system.hook.chroot scripts/build-iso.sh
+ scripts/test-live-iso.sh scripts/measure-idle.sh)
+for f in "${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
+for f in auto/config scripts/*.sh config/hooks/live/*.hook.chroot; do sh -n "$f"; done
+grep -Eq '^plank$' config/package-lists/novaos.list.chroot
+grep -Eq '^tint2$' config/package-lists/novaos.list.chroot
+grep -Eq '^picom$' config/package-lists/novaos.list.chroot
+grep -Eq '^netsurf-gtk$' config/package-lists/novaos.list.chroot
+grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
+python3 - <<'PY'
+import re
+from pathlib import Path
+s=Path("config/hooks/live/0100-novaos-system.hook.chroot").read_text()
+for marker in ("nova-status", "nova-finder", "nova-browser", "nova-settings",
+               "nova-power-menu", "debian-installer-launcher", "NOVA-Glass"):
+    if marker not in s:
+        raise SystemExit("Falta integración: "+marker)
+print("NOVA components and glass profile markers: OK")
+PY
+echo "NOVAOS project validation: PASS"

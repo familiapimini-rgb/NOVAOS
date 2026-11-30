@@ -1,0 +1,6 @@
+/binary/
+/chroot/
+/cache/
+/build/
+/output/
+*.log
