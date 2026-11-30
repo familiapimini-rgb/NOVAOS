@@ -20,9 +20,12 @@ import re
 from pathlib import Path
 s=Path("config/hooks/live/0100-novaos-system.hook.chroot").read_text()
 for marker in ("nova-status", "nova-finder", "nova-browser", "nova-settings",
-               "nova-power-menu", "debian-installer-launcher", "NOVA-Glass"):
+               "nova-power-menu", "nova-profile", "NOVA-Glass"):
     if marker not in s:
         raise SystemExit("Falta integración: "+marker)
-print("NOVA components and glass profile markers: OK")
+packages=Path("config/package-lists/novaos.list.chroot").read_text()
+if not re.search(r"^debian-installer-launcher$", packages, re.M):
+    raise SystemExit("No se incluyó Debian Installer Launcher en el medio Live")
+print("NOVA components, glass profile and installer markers: OK")
 PY
 echo "NOVAOS project validation: PASS"
