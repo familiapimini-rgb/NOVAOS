@@ -66,6 +66,7 @@ brightnessctl
 acpi
 upower
 polkitd
+lxpolkit
 
 # GPS disponible pero sin arrancar si no hay receptor
 gpsd
