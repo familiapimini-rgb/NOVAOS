@@ -45,7 +45,7 @@ La cifra de RAM se medirá después de iniciar sesión, en reposo y sin navegado
 
 ## Arquitectura inicial
 
-Debian 13 Trixie amd64 + Xorg + Openbox. Plank dibuja el dock con zoom/ocultación; Tint2 dibuja la barra superior; jgmenu aporta el menú glass; Picom compone transparencia y blur. PCManFM es la base de Finder y NetSurf el navegador de bajo consumo.
+Debian 13 Trixie amd64 + Xorg + Openbox. Plank dibuja el dock con zoom/ocultación; Tint2 dibuja la barra superior; jgmenu aporta el menú glass; Picom compone transparencia y blur. El fondo vectorial NOVA se rasteriza a PNG y se comparte entre la sesión y el greeter LightDM. PCManFM es la base de Finder y NetSurf el navegador de bajo consumo.
 
 ## Compatibilidad
 
@@ -53,7 +53,7 @@ La primera ISO es amd64; no arranca en CPUs exclusivamente de 32 bits. Los equip
 
 ## Compilar en Debian 13
 
-Se recomiendan 12 GiB libres:
+Se recomiendan 12 GiB libres. La base usa debootstrap minbase para evitar paquetes de sistema innecesarios:
 
 ```bash
 sudo apt update

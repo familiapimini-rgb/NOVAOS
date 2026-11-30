@@ -44,6 +44,9 @@ required=(
  usr/bin/nova-dock-config usr/bin/nova-status usr/bin/nova-profile
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
+ usr/share/backgrounds/novaos/nova-glass.png
+ etc/lightdm/lightdm-gtk-greeter.conf
+ usr/bin/rsvg-convert usr/bin/feh
  usr/share/applications/nova-installer.desktop
  usr/share/applications/nova-finder.desktop
  usr/share/applications/nova-browser.desktop
@@ -72,6 +75,9 @@ INSTALLER_BIN="$(find "$ROOT/usr" \( -type f -o -type l \) -name debian-installe
 
 grep -Fq 'FillStartColor=225;;238;;255;;142' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
+grep -Fq 'background=/usr/share/backgrounds/novaos/nova-glass.png' "$ROOT/etc/lightdm/lightdm-gtk-greeter.conf"
+grep -Fq 'indicators=' "$ROOT/etc/lightdm/lightdm-gtk-greeter.conf"
+grep -Fq 'feh --no-fehbg --bg-fill' "$ROOT/etc/skel/.config/openbox/autostart"
 grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 grep -Fq 'background_color = #17243a 72' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 grep -Fq 'zoom-enabled true' "$ROOT/usr/bin/nova-dock-config"
@@ -94,7 +100,7 @@ for para in status.split("\n\n"):
         installed.add(fields.get("Package",""))
 needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "jgmenu","picom","lightdm","pcmanfm","netsurf-gtk",
-        "debian-installer-launcher","user-setup","sudo","network-manager","pipewire-pulse","zram-tools"}
+        "debian-installer-launcher","user-setup","sudo","librsvg2-bin","network-manager","pipewire-pulse","zram-tools"}
 missing=sorted(needed-installed)
 if missing:
     raise SystemExit("Paquetes faltantes: "+", ".join(missing))

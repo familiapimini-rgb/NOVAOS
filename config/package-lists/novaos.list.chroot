@@ -31,6 +31,7 @@ lightdm-gtk-greeter
 i3lock
 xss-lock
 feh
+librsvg2-bin
 arandr
 lxappearance
 dconf-cli
