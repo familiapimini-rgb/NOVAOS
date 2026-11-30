@@ -33,6 +33,8 @@ feh
 arandr
 lxappearance
 dconf-cli
+dconf-gsettings-backend
+libglib2.0-bin
 dbus-x11
 xterm
 mesa-utils
