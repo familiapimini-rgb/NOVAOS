@@ -190,6 +190,40 @@ Launcher=file:///usr/share/applications/$app.desktop
 EOF
 done
 
+# Select blur strength from installed RAM without removing the glass treatment.
+cat > /usr/bin/nova-profile <<'EOF'
+#!/bin/sh
+set -eu
+MEM_KIB="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+if [ "$MEM_KIB" -lt 2097152 ]; then
+  PROFILE=lite; KERNEL=3x3box
+elif [ "$MEM_KIB" -lt 4194304 ]; then
+  PROFILE=standard; KERNEL=5x5box
+elif [ "$MEM_KIB" -lt 8388608 ]; then
+  PROFILE=plus; KERNEL=7x7box
+else
+  PROFILE=max; KERNEL=9x9box
+fi
+mkdir -p "$HOME/.config/novaos"
+printf '%s\n' "$PROFILE" > "$HOME/.config/novaos/profile"
+cat > "$HOME/.config/picom/picom.conf" <<EOC
+backend = "xrender";
+vsync = false;
+shadow = true;
+shadow-radius = 10;
+shadow-offset-x = -6;
+shadow-offset-y = -6;
+shadow-opacity = 0.22;
+fading = false;
+inactive-opacity = 1.0;
+frame-opacity = 1.0;
+blur-background = true;
+blur-method = "kernel";
+blur-kern = "$KERNEL";
+blur-background-exclude = [];
+EOC
+EOF
+
 # NOVA commands.
 cat > /usr/bin/nova-menu <<'EOF'
 #!/bin/sh
@@ -367,8 +401,8 @@ EOF
 cat > /etc/skel/.config/openbox/autostart <<'EOF'
 #!/bin/sh
 xsetroot -solid "#101827" &
-# Picom is intentionally used in every RAM profile; translucency remains even
-# if an old GPU cannot provide blur.
+# Every profile keeps glass transparency and blur; NOVA only scales blur radius.
+nova-profile
 picom --config "$HOME/.config/picom/picom.conf" --daemon >/dev/null 2>&1 &
 sleep 1
 tint2 -c "$HOME/.config/tint2/nova-bar.conf" &
