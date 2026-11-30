@@ -119,7 +119,7 @@ color_menu_bg = #17243a 82
 color_menu_border = #dbeafe 64
 color_norm_bg = #17243a 0
 color_norm_fg = #f4f7fb 100
-color_sel_bg = #7297c7 155
+color_sel_bg = #7297c7 95
 color_sel_fg = #ffffff 100
 EOF
 cat > /etc/skel/.config/jgmenu/prepend.csv <<'EOF'
@@ -167,11 +167,11 @@ cat > /usr/bin/nova-dock-config <<'EOF'
 #!/bin/sh
 set -eu
 SCHEMA='net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/'
-gsettings set "$SCHEMA" theme 'NOVA-Glass' 2>/dev/null || true
-gsettings set "$SCHEMA" position 'bottom' 2>/dev/null || true
-gsettings set "$SCHEMA" alignment 'center' 2>/dev/null || true
-gsettings set "$SCHEMA" items-alignment 'center' 2>/dev/null || true
-gsettings set "$SCHEMA" hide-mode 'intelligent' 2>/dev/null || true
+gsettings set "$SCHEMA" theme "'NOVA-Glass'" 2>/dev/null || true
+gsettings set "$SCHEMA" position "'bottom'" 2>/dev/null || true
+gsettings set "$SCHEMA" alignment "'center'" 2>/dev/null || true
+gsettings set "$SCHEMA" items-alignment "'center'" 2>/dev/null || true
+gsettings set "$SCHEMA" hide-mode "'intelligent'" 2>/dev/null || true
 gsettings set "$SCHEMA" icon-size 48 2>/dev/null || true
 gsettings set "$SCHEMA" zoom-enabled true 2>/dev/null || true
 gsettings set "$SCHEMA" zoom-percent 145 2>/dev/null || true
@@ -271,7 +271,7 @@ set -eu
 EOF
 cat > /usr/bin/nova-update <<'EOF'
 #!/bin/sh
-exec x-terminal-emulator -e sh -lc 'sudo apt update && sudo apt full-upgrade; echo; read -r -p "Pulsa Enter para cerrar." answer'
+exec x-terminal-emulator -e sh -lc 'sudo apt update && sudo apt full-upgrade; printf "\\nPulsa Enter para cerrar."; read answer'
 EOF
 cat > /usr/bin/nova-location <<'EOF'
 #!/bin/sh
@@ -292,7 +292,7 @@ music="$(playerctl metadata --format '{{artist}} — {{title}}' 2>/dev/null || t
 [ -n "$music" ] || music="Sin reproducción"
 volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%d", $2 * 100}')"
 [ -n "$volume" ] || volume="--"
-brightness="$(brightnessctl -m 2>/dev/null | awk -F, 'NR==1 {gsub(/%/,"",$4); print $4}')"
+brightness="$(brightnessctl -m 2>/dev/null | awk -F, 'NR==1 {gsub(/%/,"",$5); print $5}')"
 [ -n "$brightness" ] || brightness="--"
 printf '♫ %s   ◖ %s%%   ☼ %s%%\n' "$(printf '%s' "$music" | cut -c1-28)" "$volume" "$brightness"
 EOF
