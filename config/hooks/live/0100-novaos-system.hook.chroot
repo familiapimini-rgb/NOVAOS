@@ -3,7 +3,7 @@ set -eu
 
 # Core identity, locale, zram and time.
 mkdir -p /usr/share/backgrounds/novaos /usr/share/plank/themes/NOVA-Glass
-mkdir -p /etc/skel/.config/{openbox,tint2,jgmenu,picom,gtk-3.0,plank/launchers}
+mkdir -p /etc/skel/.config/openbox /etc/skel/.config/tint2 /etc/skel/.config/jgmenu /etc/skel/.config/picom /etc/skel/.config/gtk-3.0 /etc/skel/.config/plank/launchers
 mkdir -p /usr/lib/novaos
 printf '%s\n' 'NOVAOS 1.0.0' 'Debian 13 Trixie amd64' 'NOVA Glass Desktop' > /etc/novaos-release
 grep -q '^es_CO.UTF-8 UTF-8$' /etc/locale.gen || echo 'es_CO.UTF-8 UTF-8' >> /etc/locale.gen
