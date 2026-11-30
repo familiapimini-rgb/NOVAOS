@@ -127,7 +127,7 @@ NOVA Finder,nova-finder,system-file-manager
 NOVA Browser,nova-browser,web-browser
 NOVA Settings,nova-settings,preferences-system
 NOVA Location,nova-location,network-wireless
-Instalar NOVAOS,debian-installer-launcher,system-software-install
+Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher,system-software-install
 ^sep()
 EOF
 cat > /etc/skel/.config/jgmenu/append.csv <<'EOF'
@@ -335,7 +335,7 @@ cat > /usr/share/applications/nova-installer.desktop <<'EOF'
 Type=Application
 Name=Instalar NOVAOS
 Comment=Instalar NOVAOS en el disco
-Exec=debian-installer-launcher
+Exec=su-to-root -X -c /usr/sbin/debian-installer-launcher
 Icon=system-software-install
 Terminal=false
 Categories=System;

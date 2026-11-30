@@ -68,9 +68,13 @@ for p in "${required[@]}"; do
   [[ -s "$ROOT/$p" ]] || { echo "Falta en el sistema Live: $p" >&2; exit 1; }
 done
 
-INSTALLER_BIN="$(find "$ROOT/usr" \( -type f -o -type l \) -name debian-installer-launcher -print -quit)"
+INSTALLER_BIN="$(find "$ROOT/usr" \( -type f -o -type l \) -path '*/debian-installer-launcher' -print -quit)"
 [[ -n "$INSTALLER_BIN" && -x "$INSTALLER_BIN" ]] || {
-  echo "No está instalado el ejecutable debian-installer-launcher." >&2; exit 1;
+  echo "No está instalado /usr/sbin/debian-installer-launcher." >&2; exit 1;
+}
+SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print -quit)"
+[[ -n "$SU_TO_ROOT" && -x "$SU_TO_ROOT" ]] || {
+  echo "Falta su-to-root para ejecutar el instalador gráfico con privilegios." >&2; exit 1;
 }
 
 grep -Fq 'FillStartColor=225;;238;;255;;142' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
@@ -84,7 +88,7 @@ grep -Fq 'zoom-enabled true' "$ROOT/usr/bin/nova-dock-config"
 grep -Fq 'theme "'\''NOVA-Glass'\''"' "$ROOT/usr/bin/nova-dock-config"
 grep -Fq 'gsub(/%/,"",$4); print $4' "$ROOT/usr/bin/nova-status"
 grep -Fq 'color_sel_bg = #7297c7 95' "$ROOT/etc/skel/.config/jgmenu/jgmenurc"
-grep -Fq 'Instalar NOVAOS' "$ROOT/etc/skel/.config/jgmenu/prepend.csv"
+grep -Fq 'Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher' "$ROOT/etc/skel/.config/jgmenu/prepend.csv"
 grep -Fq 'ConditionKernelCommandLine=boot=live' "$ROOT/etc/systemd/system/nova-live-autologin.service"
 
 python3 - "$ROOT" <<'PY'
@@ -103,7 +107,7 @@ for para in status.split("\n\n"):
         installed.add(fields.get("Package",""))
 needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "jgmenu","picom","lightdm","pcmanfm","netsurf-gtk",
-        "debian-installer-launcher","user-setup","sudo","librsvg2-bin","network-manager","pipewire-pulse","zram-tools"}
+        "debian-installer-launcher","user-setup","sudo","menu","librsvg2-bin","network-manager","pipewire-pulse","zram-tools"}
 missing=sorted(needed-installed)
 if missing:
     raise SystemExit("Paquetes faltantes: "+", ".join(missing))

@@ -15,7 +15,7 @@ grep -Eq '^netsurf-gtk$' config/package-lists/novaos.list.chroot
 grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
-grep -Fq 'Instalar NOVAOS,debian-installer-launcher' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'theme "'\''NOVA-Glass'\''"' config/hooks/live/0100-novaos-system.hook.chroot
  grep -Fq 'gsub(/%/,"",$4); print $4' config/hooks/live/0100-novaos-system.hook.chroot
 python3 - <<'PY'
