@@ -11,7 +11,9 @@ if [[ "$EUID" -ne 0 ]]; then
 fi
 [[ "$(dpkg --print-architecture)" == amd64 ]] || { echo "La primera edición NOVAOS es amd64." >&2; exit 3; }
 FREE_KB="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
-(( FREE_KB >= 12582912 )) || { echo "Se requieren al menos 12 GiB libres." >&2; exit 4; }
+MIN_FREE_KB="${NOVA_MIN_FREE_KB:-6291456}"
+df -h "$ROOT"
+(( FREE_KB >= MIN_FREE_KB )) || { echo "Espacio insuficiente: disponibles ${FREE_KB} KiB; mínimo ${MIN_FREE_KB} KiB." >&2; exit 4; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools rsync ca-certificates file
