@@ -6,7 +6,8 @@ required=(README.md LICENSE auto/config config/package-lists/novaos.list.chroot
  config/hooks/live/0100-novaos-system.hook.chroot scripts/build-iso.sh
  scripts/test-live-iso.sh scripts/measure-idle.sh)
 for f in "${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
-for f in auto/config scripts/*.sh config/hooks/live/*.hook.chroot; do sh -n "$f"; done
+for f in auto/config config/hooks/live/*.hook.chroot; do sh -n "$f"; done
+for f in scripts/*.sh; do bash -n "$f"; done
 grep -Eq '^plank$' config/package-lists/novaos.list.chroot
 grep -Eq '^tint2$' config/package-lists/novaos.list.chroot
 grep -Eq '^picom$' config/package-lists/novaos.list.chroot
