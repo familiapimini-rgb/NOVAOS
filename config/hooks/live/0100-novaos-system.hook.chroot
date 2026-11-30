@@ -292,7 +292,7 @@ music="$(playerctl metadata --format '{{artist}} — {{title}}' 2>/dev/null || t
 [ -n "$music" ] || music="Sin reproducción"
 volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%d", $2 * 100}')"
 [ -n "$volume" ] || volume="--"
-brightness="$(brightnessctl -m 2>/dev/null | awk -F, 'NR==1 {gsub(/%/,"",$5); print $5}')"
+brightness="$(brightnessctl -m 2>/dev/null | awk -F, 'NR==1 {gsub(/%/,"",$4); print $4}')"
 [ -n "$brightness" ] || brightness="--"
 printf '♫ %s   ◖ %s%%   ☼ %s%%\n' "$(printf '%s' "$music" | cut -c1-28)" "$volume" "$brightness"
 EOF

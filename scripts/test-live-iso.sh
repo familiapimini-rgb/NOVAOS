@@ -82,7 +82,7 @@ grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/
 grep -Fq 'background_color = #17243a 72' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 grep -Fq 'zoom-enabled true' "$ROOT/usr/bin/nova-dock-config"
 grep -Fq 'theme "'\''NOVA-Glass'\''"' "$ROOT/usr/bin/nova-dock-config"
-grep -Fq 'gsub(/%/,"",$5); print $5' "$ROOT/usr/bin/nova-status"
+grep -Fq 'gsub(/%/,"",$4); print $4' "$ROOT/usr/bin/nova-status"
 grep -Fq 'color_sel_bg = #7297c7 95' "$ROOT/etc/skel/.config/jgmenu/jgmenurc"
 grep -Fq 'Instalar NOVAOS' "$ROOT/etc/skel/.config/jgmenu/prepend.csv"
 grep -Fq 'ConditionKernelCommandLine=boot=live' "$ROOT/etc/systemd/system/nova-live-autologin.service"
