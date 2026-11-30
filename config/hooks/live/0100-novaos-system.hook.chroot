@@ -3,7 +3,7 @@ set -eu
 
 # Core identity, locale, zram and time.
 mkdir -p /usr/share/backgrounds/novaos /usr/share/plank/themes/NOVA-Glass
-mkdir -p /etc/skel/.config/openbox /etc/skel/.config/tint2 /etc/skel/.config/jgmenu /etc/skel/.config/picom /etc/skel/.config/gtk-3.0 /etc/skel/.config/plank/launchers
+mkdir -p /etc/skel/.config/openbox /etc/skel/.config/tint2 /etc/skel/.config/jgmenu /etc/skel/.config/picom /etc/skel/.config/gtk-3.0 /etc/skel/.config/plank/dock1/launchers
 mkdir -p /usr/lib/novaos
 printf '%s\n' 'NOVAOS 1.0.0' 'Debian 13 Trixie amd64' 'NOVA Glass Desktop' > /etc/novaos-release
 grep -q '^es_CO.UTF-8 UTF-8$' /etc/locale.gen || echo 'es_CO.UTF-8 UTF-8' >> /etc/locale.gen
@@ -57,7 +57,7 @@ EOF
 cat > /etc/skel/.config/tint2/nova-bar.conf <<'EOF'
 rounded = 13
 border_width = 1
-background_color = #17243a 184
+background_color = #17243a 72
 border_color = #dbeafe 48
 panel_monitor = all
 panel_position = top center horizontal
@@ -114,7 +114,7 @@ item_height = 36
 item_radius = 9
 font = DejaVu Sans 10
 icon_size = 22
-color_menu_bg = #17243a 232
+color_menu_bg = #17243a 82
 color_menu_border = #dbeafe 64
 color_norm_bg = #17243a 0
 color_norm_fg = #f4f7fb 100
@@ -184,7 +184,7 @@ for item in finder browser settings terminal power; do
     terminal) app=nova-terminal ;;
     power) app=nova-power ;;
   esac
-  cat > "/etc/skel/.config/plank/launchers/nova-$item.dockitem" <<EOF
+  cat > "/etc/skel/.config/plank/dock1/launchers/nova-$item.dockitem" <<EOF
 [PlankDockItemPreferences]
 Launcher=file:///usr/share/applications/$app.desktop
 EOF
@@ -327,6 +327,16 @@ Icon=web-browser
 Terminal=false
 Categories=Network;WebBrowser;
 MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+EOF
+cat > /usr/share/applications/nova-installer.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Instalar NOVAOS
+Comment=Instalar NOVAOS en el disco
+Exec=debian-installer-launcher
+Icon=system-software-install
+Terminal=false
+Categories=System;
 EOF
 cat > /usr/share/applications/nova-settings.desktop <<'EOF'
 [Desktop Entry]

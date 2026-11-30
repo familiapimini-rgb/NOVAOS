@@ -13,7 +13,7 @@ NOVA implementa su propia identidad con software abierto. No instala macOS ni re
 ## Objetivos de ingeniería
 
 - ISO híbrida Live e instalable para BIOS heredado y UEFI x86_64 (amd64).
-- Debian Installer disponible al arrancar y desde el escritorio Live.
+- Debian Installer disponible al arrancar y desde el menú principal glass del escritorio Live.
 - Escritorio X11 mínimo: Openbox, Plank, Tint2, jgmenu y Picom.
 - Meta de RAM para escritorio en reposo: **menos de 1 GiB**, con objetivo de diseño de 500–700 MiB. Esta cifra debe medirse en equipos reales; todavía no es un resultado certificado.
 - Dock, barra y menú glass presentes en todos los perfiles.
@@ -25,7 +25,7 @@ NOVA implementa su propia identidad con software abierto. No instala macOS ni re
 
 - **NOVA Bar:** barra superior glass con menú, ventanas abiertas, bandeja, música MPRIS, volumen, brillo, batería y reloj.
 - **NOVA Dock:** dock glass centrado, zoom, lanzadores y ocultación inteligente.
-- **NOVA Menu:** menú glass con Finder, Browser, Settings, Terminal, Location y Power.
+- **NOVA Menu:** menú glass con Finder, Browser, Settings, Terminal, Location, instalador NOVAOS y Power.
 - **NOVA Finder:** gestor de archivos ligero basado en PCManFM.
 - **NOVA Browser:** NetSurf predeterminado para reducir memoria y espacio. Algunas webs modernas pueden no funcionar plenamente; Firefox ESR puede instalarse en equipos con RAM suficiente.
 - **NOVA Location:** lectura de GPS con receptor compatible y gpsd configurado.
