@@ -94,7 +94,7 @@ for para in status.split("\n\n"):
         installed.add(fields.get("Package",""))
 needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "jgmenu","picom","lightdm","pcmanfm","netsurf-gtk",
-        "debian-installer-launcher","network-manager","pipewire-pulse","zram-tools"}
+        "debian-installer-launcher","user-setup","sudo","network-manager","pipewire-pulse","zram-tools"}
 missing=sorted(needed-installed)
 if missing:
     raise SystemExit("Paquetes faltantes: "+", ".join(missing))
