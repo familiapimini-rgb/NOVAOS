@@ -37,6 +37,7 @@ jobs:
           set -Eeuo pipefail
           docker run --privileged --rm --platform linux/amd64 \
             -e NOVA_MAX_ISO_BYTES=3500000000 \
+            -e NOVA_MIN_FREE_KB=6291456 \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             debian:trixie bash -lc '
               set -Eeuo pipefail
