@@ -24,7 +24,16 @@ lb build 2>&1 | tee "$ROOT/build.log"
 ISO_SOURCE="$ROOT/live-image-amd64.hybrid.iso"
 [[ -s "$ISO_SOURCE" ]] || { echo "live-build no produjo live-image-amd64.hybrid.iso." >&2; exit 5; }
 mkdir -p "$OUT"
-cp "$ISO_SOURCE" "$OUT/NOVAOS-1.0.0-amd64.iso"
+mv -- "$ISO_SOURCE" "$OUT/NOVAOS-1.0.0-amd64.iso"
+# Remove the large live-build working trees before Release packaging needs
+# temporary room for split parts. The final ISO now lives safely in output/.
+if ! lb clean --all; then
+  echo "Aviso: lb clean --all no terminó; limpiando directorios temporales conocidos." >&2
+  rm -rf "$ROOT/chroot" "$ROOT/cache" "$ROOT/binary" "$ROOT/.build"
+fi
+apt-get clean
+rm -rf /var/lib/apt/lists/*
+df -h "$ROOT"
 SIZE="$(stat -c '%s' "$OUT/NOVAOS-1.0.0-amd64.iso")"
 (( SIZE <= MAX_BYTES )) || { echo "ISO supera 3.5 GB: $SIZE bytes." >&2; exit 6; }
 (cd "$OUT" && sha256sum NOVAOS-1.0.0-amd64.iso > NOVAOS-1.0.0-amd64.iso.sha256)

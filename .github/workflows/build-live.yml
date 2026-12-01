@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: novaos-live-${{ github.ref }}
-  cancel-in-progress: true
+  # Queue newer pushes instead of killing an ISO build already in progress.
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -45,6 +46,11 @@ jobs:
               ./scripts/build-iso.sh
             '
           sudo chown -R "$(id -u):$(id -g)" output
+          # Reclaim runner space before QA/release packaging; the ISO remains in the workspace.
+          docker system prune --all --force --volumes
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          df -h "$GITHUB_WORKSPACE"
       - name: Static QA of actual ISO
         run: |
           sudo apt-get update
@@ -74,6 +80,15 @@ jobs:
           # Split only when a future build exceeds a conservative 2,000,000,000-byte threshold.
           if (( SIZE > 2000000000 )); then
             PREFIX="$ISO.part-"
+            # split writes almost one full ISO of additional data. Check capacity first.
+            FREE_BYTES="$(df -PB1 "$ISO" | awk 'NR==2 {print $4}')"
+            REQUIRED_BYTES=$(( SIZE + 536870912 ))
+            if (( FREE_BYTES < REQUIRED_BYTES )); then
+              echo "Espacio insuficiente para dividir la ISO: libres=$FREE_BYTES bytes; requeridos=$REQUIRED_BYTES bytes." >&2
+              df -h "$ISO" >&2
+              exit 1
+            fi
+            rm -f "${PREFIX}"*
             split --bytes=1800M --numeric-suffixes=0 --suffix-length=2 "$ISO" "$PREFIX"
             shopt -s nullglob
             PARTS=( "$PREFIX"* )
@@ -81,7 +96,15 @@ jobs:
               echo "No se pudieron preparar las partes de la ISO." >&2
               exit 1
             }
+            EXPECTED_SHA="$(awk '{print $1}' "$CHECKSUM")"
+            ACTUAL_SHA="$(cat "${PARTS[@]}" | sha256sum | awk '{print $1}')"
+            [[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]] || {
+              echo "La verificación SHA-256 de los fragmentos no coincide." >&2
+              exit 1
+            }
             ASSETS=( "${PARTS[@]}" "$CHECKSUM" )
+            # The original ISO is no longer needed once the parts are verified.
+            rm -f "$ISO"
             NOTES_EXTRA="La ISO se dividió en partes de menos de 2 GiB. En Windows, reconstruir con: copy /b NOVAOS-1.0.0-amd64.iso.part-00+NOVAOS-1.0.0-amd64.iso.part-01 NOVAOS-1.0.0-amd64.iso"
           fi
 
