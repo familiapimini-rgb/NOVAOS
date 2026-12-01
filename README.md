@@ -6,31 +6,39 @@ NOVAOS es un escritorio original inspirado visual y funcionalmente en macOS y Cu
 
 ## Requisito visual obligatorio
 
-**TODAS las ediciones y perfiles tienen el mismo diseño glass:** barra superior translúcida, dock inferior translúcido con zoom, menú de inicio translúcido y superficies con sombras/desenfoque. Nunca se elimina el dock, la barra ni el efecto glass por tener poca RAM. Solo se ajusta la intensidad del blur para conservar fluidez: incluso NOVA Lite mantiene translucidez y zoom del dock.
+**TODAS las ediciones y perfiles tienen el mismo diseño glass:** barra superior translúcida y delgada a todo lo ancho, dock inferior translúcido con zoom, menú principal desplegable junto al botón NOVA y superficies con sombras/desenfoque. Nunca se elimina el dock, la barra ni el efecto glass por tener poca RAM. Solo se ajusta la intensidad del blur para conservar fluidez.
 
-NOVA implementa su propia identidad con software abierto. No instala macOS ni reutiliza el escritorio Cutefish como producto terminado.
+NOVA implementa su propia identidad con software abierto. Reproduce patrones de interacción de escritorios modernos sin instalar macOS ni empaquetar Cutefish como producto terminado.
 
 ## Objetivos de ingeniería
 
 - ISO híbrida Live e instalable para BIOS heredado y UEFI x86_64 (amd64).
 - Debian Installer disponible al arrancar y desde el menú principal glass del escritorio Live.
-- Escritorio X11 mínimo: Openbox, Plank, Tint2, jgmenu y Picom.
+- Escritorio X11 ligero: Openbox, Plank, Tint2, jgmenu y Picom.
 - Meta de RAM para escritorio en reposo: **menos de 1 GiB**, con objetivo de diseño de 500–700 MiB. Esta cifra debe medirse en equipos reales; todavía no es un resultado certificado.
 - Dock, barra y menú glass presentes en todos los perfiles.
 - ISO objetivo <= 3.5 GB para memorias USB de 4 GB.
 - Español Colombia y America/Bogota como valores iniciales.
-- GPS/ubicación cuando hay receptor compatible y se configura gpsd.
+- GPS/ubicación cuando hay receptor compatible y gpsd configurado.
 
-## Escritorio NOVA
+## Experiencia NOVA
 
-- **NOVA Bar:** barra superior glass con menú, ventanas abiertas, bandeja, música MPRIS, volumen, brillo, batería y reloj.
-- **NOVA Dock:** dock glass centrado, zoom, lanzadores y ocultación inteligente.
-- **NOVA Menu:** menú glass con Finder, Browser, Settings, Terminal, Location, instalador NOVAOS y Power.
+- **NOVA Bar:** barra superior glass a todo lo ancho, altura reducida, menú NOVA a la izquierda, bandeja de red/Bluetooth, controles de estado y reloj.
+- **NOVA Dock:** dock inferior glass centrado, más ancho, iconos consistentes, zoom y ocultación inteligente.
+- **NOVA Menu:** menú translúcido desplegado junto al puntero/botón, no en el centro de la pantalla.
+- **NOVA Control Center:** accesos a Wi-Fi, Bluetooth, volumen, brillo, pantallas, apariencia, ubicación y actualizaciones.
+- **NOVA Volume / Brightness:** controles gráficos deslizantes, además de las teclas multimedia y de brillo.
+- **NOVA Device Center:** HardInfo2 para consultar procesador, memoria, gráficos, placa, almacenamiento, USB, red y periféricos detectados.
+- **NOVA Lock:** bloqueo protegido por LightDM/Slick Greeter, con fondo NOVA, usuario/avatar, contraseña, reloj y opciones de energía.
 - **NOVA Finder:** gestor de archivos ligero basado en PCManFM.
 - **NOVA Browser:** NetSurf predeterminado para reducir memoria y espacio. Algunas webs modernas pueden no funcionar plenamente; Firefox ESR puede instalarse en equipos con RAM suficiente.
 - **NOVA Location:** lectura de GPS con receptor compatible y gpsd configurado.
-- **NOVA Settings:** red, Bluetooth, audio, pantalla, apariencia, ubicación y actualizaciones.
-- **NOVA Lock / Power:** bloquear, suspender, cerrar sesión, reiniciar y apagar.
+
+## Integración de hardware
+
+NetworkManager y su applet permiten descubrir y conectar redes Wi-Fi desde la bandeja. Blueman gestiona Bluetooth. PipeWire/WirePlumber suministran audio; NOVA inicia los sockets de usuario y expone control de volumen en el panel y el menú. brightnessctl controla la retroiluminación cuando el firmware del equipo ofrece una interfaz compatible. El inventario de componentes se abre en NOVA Device Center.
+
+El soporte real depende del firmware, controladores y dispositivos presentes en cada equipo. La existencia del panel de control no garantiza que una máquina concreta tenga Wi-Fi, Bluetooth, GPS o control de brillo compatible; esas rutas se prueban físicamente por familia de hardware.
 
 ## Perfiles de hardware
 
@@ -45,29 +53,29 @@ La cifra de RAM se medirá después de iniciar sesión, en reposo y sin navegado
 
 ## Arquitectura inicial
 
-Debian 13 Trixie amd64 + Xorg + Openbox. Plank dibuja el dock con zoom/ocultación; Tint2 dibuja la barra superior; jgmenu aporta el menú glass; Picom compone transparencia y blur. El fondo vectorial NOVA se rasteriza a PNG y se comparte entre la sesión y el greeter LightDM. PCManFM es la base de Finder y NetSurf el navegador de bajo consumo.
+Debian 13 Trixie amd64 + Xorg + Openbox. Plank dibuja el dock con zoom/ocultación; Tint2 dibuja la barra superior; jgmenu presenta el menú glass junto al botón; Picom compone transparencia y blur. NetworkManager y Blueman gestionan conectividad; PipeWire/WirePlumber gestionan audio; YAD proporciona controles deslizantes; HardInfo2 muestra el inventario. LightDM con Slick Greeter proporciona la pantalla de inicio y el bloqueo mediante Light-Locker.
 
 ## Compatibilidad
 
-La primera ISO es amd64; no arranca en CPUs exclusivamente de 32 bits. Los equipos antiguos que sí soportan x86_64 pueden probar esta edición. Una edición Legacy i386 requiere una base Debian distinta y se mantendrá separada. El soporte Wi-Fi, vídeo, audio, cámara, suspensión y periféricos se valida físicamente por familias de equipos.
+La primera ISO es amd64; no arranca en CPUs exclusivamente de 32 bits. Los equipos antiguos que sí soportan x86_64 pueden probar esta edición. Una edición Legacy i386 requiere una base Debian distinta y se mantendrá separada. El soporte Wi-Fi, vídeo, audio, cámara, suspensión, brillo y periféricos se valida físicamente por familias de equipos.
 
 ## Compilar en Debian 13
 
 Se recomiendan 12 GiB libres. La base usa debootstrap minbase para evitar paquetes de sistema innecesarios:
 
-```bash
+\`\`\`bash
 sudo apt update
 sudo apt install -y git live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools
 git clone https://github.com/familiapimini-rgb/NOVAOS.git
 cd NOVAOS
 sudo ./scripts/build-iso.sh
-```
+\`\`\`
 
-Salida: `output/NOVAOS-1.0.0-amd64.iso` y su suma SHA-256.
+Salida: \`output/NOVAOS-1.0.0-amd64.iso\` y su suma SHA-256.
 
 ## Estado
 
-Repositorio independiente de `NOVA-AIO-Edition`. GitHub Actions construye la ISO y comprueba el medio Live, el instalador, el sistema SquashFS y los archivos NOVA. El arranque gráfico, los efectos glass y el consumo de RAM requieren pruebas adicionales en equipos reales antes de declarar estable la versión.
+Repositorio independiente de NOVA-AIO-Edition. GitHub Actions construye la ISO y comprueba el medio Live, el instalador, el sistema SquashFS, el escritorio NOVA, los controles de hardware, el menú y la pantalla de bloqueo configurada. El arranque gráfico, la experiencia interactiva, los dispositivos reales y el consumo de RAM requieren pruebas adicionales en equipos físicos antes de declarar estable la versión.
 
 ## Licencias
 

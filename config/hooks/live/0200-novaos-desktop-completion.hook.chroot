@@ -1,0 +1,488 @@
+#!/bin/sh
+set -eu
+# NOVAOS desktop completion layer. The original working desktop hook stays intact.
+mkdir -p /usr/share/icons/hicolor/scalable/apps /usr/share/pixmaps
+mkdir -p /etc/skel/.config/jgmenu /etc/skel/.config/tint2
+mkdir -p /etc/skel/.config/openbox /etc/skel/.config/plank/dock1/launchers
+mkdir -p /etc/lightdm/lightdm.conf.d
+cp /usr/share/icons/hicolor/scalable/apps/novaos-mark.svg /usr/share/pixmaps/novaos-mark.svg
+
+# NOVA identity icons.
+cat > /usr/share/icons/hicolor/scalable/apps/novaos-mark.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#b9f4ee"/><stop offset="1" stop-color="#4c8fd1"/></linearGradient></defs><rect x="5" y="5" width="118" height="118" rx="34" fill="#17243a" fill-opacity=".94" stroke="#dbeafe" stroke-opacity=".65" stroke-width="3"/><path d="M64 20 76 48 106 53 84 74 90 105 64 90 38 105 44 74 22 53 52 48Z" fill="url(#g)" stroke="#fff" stroke-opacity=".8" stroke-width="2"/><circle cx="64" cy="64" r="10" fill="#fff" fill-opacity=".9"/></svg>
+EOF
+cat > /usr/share/icons/hicolor/scalable/apps/nova-finder.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#b9e8ff"/><stop offset="1" stop-color="#5299d8"/></linearGradient></defs><path d="M13 35a10 10 0 0 1 10-10h30l12 13h40a10 10 0 0 1 10 10v44a10 10 0 0 1-10 10H23a10 10 0 0 1-10-10Z" fill="url(#g)" stroke="#fff" stroke-opacity=".8" stroke-width="3"/><path d="M13 49h102l-10 42a10 10 0 0 1-10 8H23a10 10 0 0 1-10-10Z" fill="#d8f0ff" fill-opacity=".52"/></svg>
+EOF
+cat > /usr/share/icons/hicolor/scalable/apps/nova-control-center.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#d4eaff"/><stop offset="1" stop-color="#7895d7"/></linearGradient></defs><rect x="10" y="10" width="108" height="108" rx="31" fill="#17243a" fill-opacity=".95" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><path d="M64 25v10m0 58v10M25 64h10m58 0h10M36 36l7 7m42 42 7 7m0-56-7 7M43 85l-7 7" stroke="url(#g)" stroke-width="10" stroke-linecap="round"/><circle cx="64" cy="64" r="27" fill="url(#g)" stroke="#fff" stroke-width="3"/><circle cx="64" cy="64" r="10" fill="#17243a"/></svg>
+EOF
+cat > /usr/share/icons/hicolor/scalable/apps/nova-hardware.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#a9eee2"/><stop offset="1" stop-color="#428bc0"/></linearGradient></defs><rect x="29" y="29" width="70" height="70" rx="13" fill="url(#g)" stroke="#fff" stroke-width="4"/><rect x="44" y="44" width="40" height="40" rx="7" fill="#17243a"/><path d="M42 14v15m22-15v15m22-15v15M42 99v15m22-15v15m22-15v15M14 42h15m-15 22h15m-15 22h15M99 42h15m-15 22h15m-15 22h15" stroke="#dcecff" stroke-width="7" stroke-linecap="round"/><path d="m54 56 8 8 14-16" fill="none" stroke="#a9eee2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+EOF
+cat > /usr/share/icons/hicolor/scalable/apps/nova-browser.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#b9f3e7"/><stop offset="1" stop-color="#4c8fc9"/></linearGradient></defs><circle cx="64" cy="64" r="51" fill="url(#g)" stroke="#fff" stroke-width="4"/><path d="M14 64h100M64 13c18 18 25 35 25 51s-7 33-25 51C46 97 39 80 39 64s7-33 25-51Z" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".9"/><path d="M25 37h78M25 91h78" stroke="#fff" stroke-width="3" stroke-opacity=".55"/></svg>
+EOF
+
+# The menu opens by the panel pointer instead of the screen center.
+cat > /etc/skel/.config/jgmenu/jgmenurc <<'EOF'
+stay_alive = 0
+csv_cmd = apps
+tint2_look = 1
+position_mode = pointer
+respect_workarea = 1
+menu_width = 310
+menu_height = 540
+menu_padding = 12
+item_height = 36
+item_radius = 12
+menu_border = 1
+menu_radius = 18
+menu_halign = left
+menu_valign = top
+menu_margin_x = 6
+menu_margin_y = 30
+font = DejaVu Sans 10
+icon_size = 24
+color_menu_bg = #17243a 94
+color_menu_border = #dbeafe 70
+color_norm_bg = #17243a 0
+color_norm_fg = #f4f7fb 100
+color_sel_bg = #668fbd 96
+color_sel_fg = #ffffff 100
+EOF
+cat > /etc/skel/.config/jgmenu/prepend.csv <<'EOF'
+NOVA Control Center,nova-control-center,nova-control-center
+NOVA Finder,nova-finder,nova-finder
+NOVA Browser,nova-browser,nova-browser
+Información del sistema,nova-hardware,nova-hardware
+^sep()
+Wi-Fi y redes,nova-network,network-wireless
+Bluetooth,nova-bluetooth,bluetooth
+Volumen,nova-volume,audio-volume-high
+Brillo,nova-brightness,display-brightness
+Pantallas,nova-display,video-display
+^sep()
+Ubicación GPS,nova-location,mark-location
+Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher,system-software-install
+EOF
+cat > /etc/skel/.config/jgmenu/append.csv <<'EOF'
+^sep()
+Bloquear pantalla,nova-lock,system-lock-screen
+Energía,nova-power-menu,system-shutdown
+EOF
+
+# Slimmer full-width glass menubar with clickable system controls.
+cat > /etc/skel/.config/tint2/nova-bar.conf <<'EOF'
+rounded = 0
+border_width = 0
+background_color = #17243a 78
+border_color = #dbeafe 42
+panel_monitor = all
+panel_position = top center horizontal
+panel_size = 100% 29
+panel_margin = 0 0
+panel_padding = 12 1 12
+panel_dock = 0
+panel_shrink = 0
+wm_menu = 0
+panel_layer = top
+panel_items = LTSBEC
+launcher_padding = 8 0 8
+launcher_background_id = 0
+launcher_icon_size = 22
+launcher_item_app = /usr/share/applications/nova-menu.desktop
+taskbar_mode = single_desktop
+taskbar_padding = 4 0 4
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_hide_different_monitor = 1
+systray_padding = 6 1 6
+systray_background_id = 0
+systray_icon_size = 17
+battery = 1
+battery_font = DejaVu Sans 8
+battery_padding = 6 0
+battery_background_id = 0
+execp = 1
+execp_command = /usr/bin/nova-status
+execp_interval = 3
+execp_font = DejaVu Sans 8
+execp_padding = 9 0
+execp_lclick_command = /usr/bin/nova-control-center
+execp_rclick_command = /usr/bin/nova-volume
+execp_background_id = 0
+clock_format = %a %d %b  %H:%M
+clock_font = DejaVu Sans 9
+clock_padding = 9 0
+clock_background_id = 0
+clock_lclick_command = /usr/bin/nova-control-center
+tooltip = 1
+EOF
+
+# Start PipeWire/WirePlumber in the logged-in user session.
+cat > /usr/bin/nova-audio-start <<'EOF'
+#!/bin/sh
+set -eu
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
+fi
+sleep 1
+if ! wpctl status >/dev/null 2>&1; then
+  if ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then pipewire >/dev/null 2>&1 & fi
+  if ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then wireplumber >/dev/null 2>&1 & fi
+  if ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then pipewire-pulse >/dev/null 2>&1 & fi
+fi
+EOF
+cat > /usr/bin/nova-volume <<'EOF'
+#!/bin/sh
+set -eu
+nova-audio-start >/dev/null 2>&1 || true
+RAW="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{print $2}' || true)"
+[ -n "$RAW" ] || RAW=0.50
+CURRENT="$(awk -v n="$RAW" 'BEGIN {printf "%d", n * 100}')"
+NEW="$(yad --scale --title='NOVA · Sonido' --text='Volumen del sistema' --min-value=0 --max-value=100 --value="$CURRENT" --step=1 --width=390 --button='Cancelar:1' --button='Aplicar:0')" || exit 0
+case "$NEW" in ''|*[!0-9]*) exit 0 ;; esac
+wpctl set-volume @DEFAULT_AUDIO_SINK@ "$NEW%"
+EOF
+cat > /usr/bin/nova-brightness <<'EOF'
+#!/bin/sh
+set -eu
+CURRENT="$(brightnessctl -m 2>/dev/null | awk -F, 'NR==1 {gsub(/%/,"",$4); print $4}')"
+if [ -z "$CURRENT" ]; then
+  yad --info --title='NOVA · Brillo' --text='No se detectó un control de brillo compatible en este equipo.' --button=OK
+  exit 0
+fi
+NEW="$(yad --scale --title='NOVA · Pantalla' --text='Brillo de la pantalla' --min-value=1 --max-value=100 --value="$CURRENT" --step=1 --width=390 --button='Cancelar:1' --button='Aplicar:0')" || exit 0
+case "$NEW" in ''|*[!0-9]*) exit 0 ;; esac
+brightnessctl set "$NEW%"
+EOF
+cat > /usr/bin/nova-network <<'EOF'
+#!/bin/sh
+set -eu
+nmcli radio wifi on >/dev/null 2>&1 || true
+nmcli device wifi rescan >/dev/null 2>&1 || true
+exec nm-connection-editor
+EOF
+cat > /usr/bin/nova-bluetooth <<'EOF'
+#!/bin/sh
+set -eu
+bluetoothctl power on >/dev/null 2>&1 || true
+exec blueman-manager
+EOF
+cat > /usr/bin/nova-display <<'EOF'
+#!/bin/sh
+exec arandr
+EOF
+cat > /usr/bin/nova-hardware <<'EOF'
+#!/bin/sh
+exec hardinfo2
+EOF
+cat > /usr/bin/nova-control-center <<'EOF'
+#!/bin/sh
+set -eu
+{
+  printf '%s\n' 'Wi-Fi y redes,nova-network,network-wireless'
+  printf '%s\n' 'Bluetooth,nova-bluetooth,bluetooth'
+  printf '%s\n' 'Volumen,nova-volume,audio-volume-high'
+  printf '%s\n' 'Brillo,nova-brightness,display-brightness'
+  printf '%s\n' 'Pantallas,nova-display,video-display'
+  printf '%s\n' 'Información del sistema,nova-hardware,nova-hardware'
+  printf '%s\n' 'Apariencia,lxappearance,preferences-desktop-theme'
+  printf '%s\n' 'Archivos,nova-finder,nova-finder'
+  printf '%s\n' 'Ubicación GPS,nova-location,mark-location'
+  printf '%s\n' 'Actualizaciones,nova-update,system-software-update'
+  printf '%s\n' '^sep()'
+  printf '%s\n' 'Bloquear pantalla,nova-lock,system-lock-screen'
+  printf '%s\n' 'Energía,nova-power-menu,system-shutdown'
+} | jgmenu --simple
+EOF
+cat > /usr/bin/nova-settings <<'EOF'
+#!/bin/sh
+exec nova-control-center "$@"
+EOF
+cat > /usr/bin/nova-menu <<'EOF'
+#!/bin/sh
+exec jgmenu_run "$@"
+EOF
+cat > /usr/bin/nova-lock <<'EOF'
+#!/bin/sh
+exec dm-tool lock
+EOF
+cat > /usr/bin/nova-power-menu <<'EOF'
+#!/bin/sh
+set -eu
+{
+  printf '%s\n' 'Bloquear pantalla,nova-lock,system-lock-screen'
+  printf '%s\n' 'Suspender,loginctl suspend,system-suspend'
+  printf '%s\n' 'Cerrar sesión,openbox --exit,system-log-out'
+  printf '%s\n' 'Reiniciar,systemctl reboot,system-reboot'
+  printf '%s\n' 'Apagar,systemctl poweroff,system-shutdown'
+} | jgmenu --simple
+EOF
+cat > /usr/bin/nova-finder <<'EOF'
+#!/bin/sh
+exec pcmanfm "$@"
+EOF
+cat > /usr/bin/nova-browser <<'EOF'
+#!/bin/sh
+exec netsurf-gtk "$@"
+EOF
+cat > /usr/bin/nova-update <<'EOF'
+#!/bin/sh
+exec x-terminal-emulator -e sh -lc 'sudo apt update && sudo apt full-upgrade; printf "\\nPulsa Enter para cerrar."; read answer'
+EOF
+cat > /usr/bin/nova-location <<'EOF'
+#!/bin/sh
+set -eu
+if ! command -v gpspipe >/dev/null 2>&1; then
+  yad --info --title='NOVA · Ubicación' --text='El cliente GPS no está instalado.' --button=OK
+  exit 0
+fi
+if ! timeout 3 gpspipe -w -n 1 >/dev/null 2>&1; then
+  yad --info --title='NOVA · Ubicación' --text='No se detectó un receptor GPS activo. Conecta uno compatible y configura gpsd.' --button=OK
+  exit 0
+fi
+exec x-terminal-emulator -e gpspipe -w
+EOF
+cat > /usr/bin/nova-status <<'EOF'
+#!/bin/sh
+set -u
+music="$(playerctl metadata --format '{{artist}} — {{title}}' 2>/dev/null || true)"
+[ -n "$music" ] || music="NOVA"
+volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%d", $2 * 100}' || true)"
+[ -n "$volume" ] || volume="--"
+brightness="$(brightnessctl -m 2>/dev/null | awk -F, 'NR==1 {gsub(/%/,"",$4); print $4}' || true)"
+[ -n "$brightness" ] || brightness="--"
+printf '♫ %s   ◖ %s%%   ☼ %s%%\n' "$(printf '%s' "$music" | cut -c1-22)" "$volume" "$brightness"
+EOF
+
+# Plank dock: consistent icon size and six useful launchers.
+cat > /usr/bin/nova-dock-config <<'EOF'
+#!/bin/sh
+set -eu
+SCHEMA='net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/'
+gsettings set "$SCHEMA" theme "'NOVA-Glass'" 2>/dev/null || true
+gsettings set "$SCHEMA" position "'bottom'" 2>/dev/null || true
+gsettings set "$SCHEMA" alignment "'center'" 2>/dev/null || true
+gsettings set "$SCHEMA" items-alignment "'center'" 2>/dev/null || true
+gsettings set "$SCHEMA" hide-mode "'intelligent'" 2>/dev/null || true
+gsettings set "$SCHEMA" icon-size 50 2>/dev/null || true
+gsettings set "$SCHEMA" zoom-enabled true 2>/dev/null || true
+gsettings set "$SCHEMA" zoom-percent 150 2>/dev/null || true
+gsettings set "$SCHEMA" show-dock-item false 2>/dev/null || true
+gsettings set "$SCHEMA" dock-items "['nova-finder.dockitem', 'nova-browser.dockitem', 'nova-settings.dockitem', 'nova-hardware.dockitem', 'nova-terminal.dockitem', 'nova-power.dockitem']" 2>/dev/null || true
+EOF
+
+for item in finder browser settings hardware terminal power; do
+  case "$item" in
+    finder) app=nova-finder ;;
+    browser) app=nova-browser ;;
+    settings) app=nova-settings ;;
+    hardware) app=nova-hardware ;;
+    terminal) app=nova-terminal ;;
+    power) app=nova-power ;;
+  esac
+  cat > "/etc/skel/.config/plank/dock1/launchers/nova-$item.dockitem" <<EOF
+[PlankDockItemPreferences]
+Launcher=file:///usr/share/applications/$app.desktop
+EOF
+done
+
+# App entries and user image for LightDM.
+cat > /usr/share/applications/nova-menu.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA
+Comment=Menú principal
+Exec=nova-menu
+Icon=novaos-mark
+Terminal=false
+Categories=System;
+EOF
+cat > /usr/share/applications/nova-finder.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Finder
+Comment=Archivos y carpetas
+Exec=nova-finder %U
+Icon=nova-finder
+Terminal=false
+Categories=System;FileManager;
+MimeType=inode/directory;
+EOF
+cat > /usr/share/applications/nova-browser.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Browser
+Comment=Navegador de bajo consumo
+Exec=nova-browser %U
+Icon=nova-browser
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+EOF
+cat > /usr/share/applications/nova-settings.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Control Center
+Comment=Centro de control del sistema
+Exec=nova-control-center
+Icon=nova-control-center
+Terminal=false
+Categories=Settings;System;
+EOF
+cat > /usr/share/applications/nova-hardware.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Device Center
+Comment=Procesador, memoria, gráficos, placa, red y almacenamiento
+Exec=nova-hardware
+Icon=nova-hardware
+Terminal=false
+Categories=System;Settings;
+EOF
+cat > /usr/share/applications/nova-volume.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Volumen
+Comment=Control de volumen del sistema
+Exec=nova-volume
+Icon=audio-volume-high
+Terminal=false
+Categories=Settings;Audio;
+EOF
+cat > /usr/share/applications/nova-brightness.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Brillo
+Comment=Control de brillo de pantalla
+Exec=nova-brightness
+Icon=display-brightness
+Terminal=false
+Categories=Settings;HardwareSettings;
+EOF
+cat > /usr/share/applications/nova-installer.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Instalar NOVAOS
+Comment=Instalar NOVAOS en el disco
+Exec=su-to-root -X -c /usr/sbin/debian-installer-launcher
+Icon=system-software-install
+Terminal=false
+Categories=System;
+EOF
+cat > /usr/share/applications/nova-terminal.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Terminal
+Comment=Terminal del sistema
+Exec=x-terminal-emulator
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+EOF
+cat > /usr/share/applications/nova-location.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Location
+Comment=Ubicación GPS con receptor compatible
+Exec=nova-location
+Icon=mark-location
+Terminal=false
+Categories=Utility;
+EOF
+cat > /usr/share/applications/nova-control-center.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Control Center
+Comment=Wi-Fi, Bluetooth, sonido, brillo, pantalla y hardware
+Exec=nova-control-center
+Icon=nova-control-center
+Terminal=false
+Categories=Settings;System;
+EOF
+
+# Openbox session: start polkit, PipeWire, NetworkManager applets and Light-Locker.
+cat > /etc/skel/.config/openbox/autostart <<'EOF'
+#!/bin/sh
+xsetroot -solid "#101827" &
+xset s 600 30
+xset s on
+feh --no-fehbg --bg-fill /usr/share/backgrounds/novaos/nova-glass.png >/dev/null 2>&1 &
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS >/dev/null 2>&1 || true
+fi
+if command -v lxpolkit >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x lxpolkit >/dev/null 2>&1; then
+  lxpolkit >/dev/null 2>&1 &
+fi
+nova-audio-start >/dev/null 2>&1 &
+nova-profile
+picom --config "$HOME/.config/picom/picom.conf" --daemon >/dev/null 2>&1 &
+sleep 1
+tint2 -c "$HOME/.config/tint2/nova-bar.conf" &
+nova-dock-config
+plank >/dev/null 2>&1 &
+nm-applet >/dev/null 2>&1 &
+blueman-applet >/dev/null 2>&1 &
+light-locker --lock-on-suspend --lock-after-screensaver=15 --idle-hint >/dev/null 2>&1 &
+EOF
+
+# Slick Greeter is used for both login and lock; it shows account selection, clock and power actions.
+cat > /etc/lightdm/lightdm.conf.d/50-novaos.conf <<'EOF'
+[Seat:*]
+greeter-session=slick-greeter
+user-session=nova
+EOF
+cat > /etc/lightdm/slick-greeter.conf <<'EOF'
+[Greeter]
+background=/usr/share/backgrounds/novaos/nova-glass.png
+background-color=#101827
+draw-user-backgrounds=false
+draw-grid=false
+show-hostname=false
+show-keyboard=true
+show-a11y=false
+show-power=true
+show-clock=true
+clock-format=%A %d %B  %H:%M
+theme-name=Adwaita-dark
+icon-theme-name=Papirus-Dark
+font-name=DejaVu Sans 11
+content-align=center
+logo=/usr/share/pixmaps/novaos-mark.svg
+EOF
+cat > /usr/share/pixmaps/novaos-avatar.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#b9f4ee"/><stop offset="1" stop-color="#4c8fd1"/></linearGradient></defs><circle cx="64" cy="64" r="62" fill="#17243a" stroke="#dbeafe" stroke-width="3"/><circle cx="64" cy="48" r="22" fill="url(#g)"/><path d="M22 111c5-26 20-39 42-39s37 13 42 39" fill="url(#g)"/></svg>
+EOF
+rsvg-convert -w 256 -h 256 -o /usr/share/pixmaps/novaos-avatar.png /usr/share/pixmaps/novaos-avatar.svg
+cp /usr/share/pixmaps/novaos-avatar.png /etc/skel/.face
+
+# Media, brightness, Finder and lock keyboard shortcuts.
+cat > /etc/skel/.config/openbox/rc.xml <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <keyboard>
+    <keybind key="W"><action name="Execute"><command>nova-menu</command></action></keybind>
+    <keybind key="W-f"><action name="Execute"><command>nova-finder</command></action></keybind>
+    <keybind key="W-b"><action name="Execute"><command>nova-browser</command></action></keybind>
+    <keybind key="W-l"><action name="Execute"><command>nova-lock</command></action></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+</command></action></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-</command></action></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute"><command>wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle</command></action></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>brightnessctl set +5%</command></action></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>brightnessctl set 5%-</command></action></keybind>
+    <keybind key="XF86AudioPlay"><action name="Execute"><command>playerctl play-pause</command></action></keybind>
+    <keybind key="XF86AudioNext"><action name="Execute"><command>playerctl next</command></action></keybind>
+    <keybind key="XF86AudioPrev"><action name="Execute"><command>playerctl previous</command></action></keybind>
+  </keyboard>
+</openbox_config>
+EOF
+
+systemctl enable NetworkManager.service bluetooth.service systemd-timesyncd.service lightdm.service 2>/dev/null || true
+systemctl disable gpsd.service gpsd.socket 2>/dev/null || true
+chmod +x /usr/bin/nova-* /etc/skel/.config/openbox/autostart
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi

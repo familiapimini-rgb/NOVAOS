@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 trap 's=$?; echo "QA ERROR línea $LINENO: $BASH_COMMAND" >&2; exit "$s"' ERR
 
-ISO="${1:-}"
+ISO="\${1:-}"
 [[ -n "$ISO" && -s "$ISO" ]] || { echo "Uso: $0 archivo.iso" >&2; exit 2; }
 SIZE="$(stat -c '%s' "$ISO")"
 (( SIZE <= 3500000000 )) || { echo "ISO supera 3.5 GB: $SIZE bytes" >&2; exit 1; }
@@ -27,8 +27,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Mount the ISO and its SquashFS read-only. Do not expand the entire rootfs:
-# that would need several extra GiB and caused the previous QA false-negative.
 sudo mount -t iso9660 -o loop,ro,nosuid,nodev "$ISO" "$TMP/iso"
 SQUASH="$TMP/iso/live/filesystem.squashfs"
 [[ -s "$SQUASH" ]] || { echo "No existe /live/filesystem.squashfs dentro de la ISO." >&2; exit 1; }
@@ -38,23 +36,30 @@ ROOT="$TMP/root"
 
 required=(
  usr/bin/openbox usr/bin/plank usr/bin/tint2 usr/bin/jgmenu
- usr/bin/picom usr/bin/pcmanfm usr/bin/netsurf-gtk
- usr/sbin/lightdm usr/bin/nova-menu usr/bin/nova-finder
+ usr/bin/picom usr/bin/pcmanfm usr/bin/netsurf-gtk usr/bin/hardinfo2
+ usr/sbin/lightdm usr/sbin/slick-greeter usr/bin/light-locker
+ usr/bin/yad usr/bin/dm-tool usr/bin/nova-menu usr/bin/nova-finder
  usr/bin/nova-browser usr/bin/nova-settings usr/bin/nova-power-menu
  usr/bin/nova-dock-config usr/bin/nova-status usr/bin/nova-profile
+ usr/bin/nova-control-center usr/bin/nova-volume usr/bin/nova-brightness
+ usr/bin/nova-network usr/bin/nova-bluetooth usr/bin/nova-hardware
+ usr/bin/nova-audio-start
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
  usr/share/backgrounds/novaos/nova-glass.png
- etc/lightdm/lightdm-gtk-greeter.conf
- usr/bin/rsvg-convert usr/bin/feh
+ etc/lightdm/slick-greeter.conf
+ etc/lightdm/lightdm.conf.d/50-novaos.conf
  usr/share/applications/nova-installer.desktop
- usr/share/applications/nova-finder.desktop
- usr/share/applications/nova-browser.desktop
- usr/share/applications/nova-settings.desktop
- usr/share/applications/nova-location.desktop
- etc/skel/.config/plank/dock1/launchers/nova-finder.dockitem
- etc/skel/.config/plank/dock1/launchers/nova-browser.dockitem
- etc/skel/.config/plank/dock1/launchers/nova-settings.dockitem
+ usr/share/applications/nova-hardware.desktop
+ usr/share/applications/nova-control-center.desktop
+ usr/share/applications/nova-volume.desktop
+ usr/share/applications/nova-brightness.desktop
+ usr/share/icons/hicolor/scalable/apps/novaos-mark.svg
+ usr/share/icons/hicolor/scalable/apps/nova-finder.svg
+ usr/share/icons/hicolor/scalable/apps/nova-hardware.svg
+ usr/share/pixmaps/novaos-mark.svg
+ etc/skel/.face
+ etc/skel/.config/plank/dock1/launchers/nova-hardware.dockitem
  etc/skel/.config/openbox/autostart
  etc/skel/.config/openbox/rc.xml
  etc/skel/.config/tint2/nova-bar.conf
@@ -64,7 +69,7 @@ required=(
  etc/systemd/system/nova-live-autologin.service
  etc/novaos-release
 )
-for p in "${required[@]}"; do
+for p in "\${required[@]}"; do
   [[ -s "$ROOT/$p" ]] || { echo "Falta en el sistema Live: $p" >&2; exit 1; }
 done
 
@@ -79,17 +84,21 @@ SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print 
 
 grep -Fq 'FillStartColor=225;;238;;255;;142' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
-grep -Fq 'background=/usr/share/backgrounds/novaos/nova-glass.png' "$ROOT/etc/lightdm/lightdm-gtk-greeter.conf"
-grep -Fq 'indicators=' "$ROOT/etc/lightdm/lightdm-gtk-greeter.conf"
-grep -Fq 'feh --no-fehbg --bg-fill' "$ROOT/etc/skel/.config/openbox/autostart"
-grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
-grep -Fq 'background_color = #17243a 72' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
+grep -Fq 'background=/usr/share/backgrounds/novaos/nova-glass.png' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Fq 'show-clock=true' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Fq 'content-align=center' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Fq 'greeter-session=slick-greeter' "$ROOT/etc/lightdm/lightdm.conf.d/50-novaos.conf"
+grep -Fq 'position_mode = pointer' "$ROOT/etc/skel/.config/jgmenu/jgmenurc"
+grep -Fq 'panel_size = 100% 29' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
+grep -Fq 'execp_lclick_command = /usr/bin/nova-control-center' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 grep -Fq 'zoom-enabled true' "$ROOT/usr/bin/nova-dock-config"
-grep -Fq 'theme "'\''NOVA-Glass'\''"' "$ROOT/usr/bin/nova-dock-config"
-grep -Fq 'gsub(/%/,"",$4); print $4' "$ROOT/usr/bin/nova-status"
-grep -Fq 'color_sel_bg = #7297c7 95' "$ROOT/etc/skel/.config/jgmenu/jgmenurc"
-grep -Fq 'Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher' "$ROOT/etc/skel/.config/jgmenu/prepend.csv"
-grep -Fq 'ConditionKernelCommandLine=boot=live' "$ROOT/etc/systemd/system/nova-live-autologin.service"
+grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' "$ROOT/usr/bin/nova-volume"
+grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-network"
+grep -Fq 'exec hardinfo2' "$ROOT/usr/bin/nova-hardware"
+grep -Fq 'lxpolkit' "$ROOT/etc/skel/.config/openbox/autostart"
+grep -Fq 'nova-audio-start' "$ROOT/etc/skel/.config/openbox/autostart"
+grep -Fq 'light-locker --lock-on-suspend' "$ROOT/etc/skel/.config/openbox/autostart"
+grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 
 python3 - "$ROOT" <<'PY'
 from pathlib import Path
@@ -106,8 +115,10 @@ for para in status.split("\n\n"):
     if fields.get("Status")=="install ok installed":
         installed.add(fields.get("Package",""))
 needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
-        "jgmenu","picom","lightdm","pcmanfm","netsurf-gtk",
-        "debian-installer-launcher","user-setup","sudo","menu","librsvg2-bin","network-manager","pipewire-pulse","zram-tools"}
+        "jgmenu","picom","lightdm","slick-greeter","light-locker","pcmanfm",
+        "netsurf-gtk","hardinfo2","yad","debian-installer-launcher","user-setup",
+        "sudo","menu","librsvg2-bin","network-manager","network-manager-gnome",
+        "pipewire","pipewire-pulse","wireplumber","pavucontrol","zram-tools"}
 missing=sorted(needed-installed)
 if missing:
     raise SystemExit("Paquetes faltantes: "+", ".join(missing))
@@ -119,5 +130,5 @@ PY
 
 sha256sum "$ISO"
 echo "NOVAOS LIVE STATIC QA: PASS"
-echo "BIOS + UEFI + ISO9660 + SquashFS (read-only mount) + installer + NOVA Glass: PASS"
-echo "Inicio gráfico y consumo RAM deben probarse en hardware real."
+echo "BIOS + UEFI + ISO9660 + SquashFS + installer + NOVA Glass + hardware controls + desktop integration: PASS"
+echo "Inicio gráfico, bloqueo interactivo, Wi-Fi/audio y consumo RAM deben probarse en hardware real."

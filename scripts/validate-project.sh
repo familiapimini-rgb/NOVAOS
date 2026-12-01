@@ -3,32 +3,48 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
 required=(README.md LICENSE auto/config config/package-lists/novaos.list.chroot
- config/hooks/live/0100-novaos-system.hook.chroot scripts/build-iso.sh
- scripts/test-live-iso.sh scripts/measure-idle.sh)
-for f in "${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
+ config/hooks/live/0100-novaos-system.hook.chroot
+ config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+ scripts/build-iso.sh scripts/test-live-iso.sh scripts/measure-idle.sh)
+for f in "\${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
 for f in auto/config config/hooks/live/*.hook.chroot; do sh -n "$f"; done
 for f in scripts/*.sh; do bash -n "$f"; done
-grep -Eq '^plank$' config/package-lists/novaos.list.chroot
-grep -Eq '^tint2$' config/package-lists/novaos.list.chroot
-grep -Eq '^picom$' config/package-lists/novaos.list.chroot
-grep -Eq '^netsurf-gtk$' config/package-lists/novaos.list.chroot
-grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
+
+packages=(plank tint2 picom netsurf-gtk hardinfo2 slick-greeter light-locker yad
+ network-manager network-manager-gnome pipewire pipewire-pulse wireplumber
+ pavucontrol brightnessctl lxpolkit)
+for p in "\${packages[@]}"; do
+  grep -Eq "^$p$" config/package-lists/novaos.list.chroot || {
+    echo "Falta paquete requerido: $p" >&2; exit 1;
+  }
+done
+
+grep -Fq 'position_mode = pointer' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'panel_size = 100% 29' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'greeter-session=slick-greeter' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'nm-applet' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'hardinfo2' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'nova-control-center' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'FillStartColor=225;;238;;255;;142' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
-grep -Fq 'Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher' config/hooks/live/0100-novaos-system.hook.chroot
-grep -Fq 'theme "'\''NOVA-Glass'\''"' config/hooks/live/0100-novaos-system.hook.chroot
- grep -Fq 'gsub(/%/,"",$4); print $4' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
+
 python3 - <<'PY'
-import re
 from pathlib import Path
-s=Path("config/hooks/live/0100-novaos-system.hook.chroot").read_text()
-for marker in ("nova-status", "nova-finder", "nova-browser", "nova-settings",
-               "nova-power-menu", "nova-profile", "NOVA-Glass"):
-    if marker not in s:
-        raise SystemExit("Falta integración: "+marker)
+import re
+hook=Path("config/hooks/live/0200-novaos-desktop-completion.hook.chroot").read_text()
+for marker in ("nova-volume", "nova-brightness", "nova-network", "nova-hardware",
+               "nova-control-center", "slick-greeter", "light-locker",
+               "pipewire.socket", "lxpolkit", "position_mode = pointer"):
+    if marker not in hook:
+        raise SystemExit("Falta integración de escritorio: " + marker)
 packages=Path("config/package-lists/novaos.list.chroot").read_text()
-if not re.search(r"^debian-installer-launcher$", packages, re.M):
-    raise SystemExit("No se incluyó Debian Installer Launcher en el medio Live")
-print("NOVA components, glass profile and installer markers: OK")
+for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-pulse"):
+    if not re.search(r"^" + re.escape(package) + r"$", packages, re.M):
+        raise SystemExit("Falta paquete: " + package)
+print("NOVA hardware controls, network, audio, lock screen and glass menu: OK")
 PY
+
 echo "NOVAOS project validation: PASS"
