@@ -6,7 +6,7 @@ NOVAOS es un escritorio original inspirado visual y funcionalmente en macOS y Cu
 
 ## Requisito visual obligatorio
 
-**TODAS las ediciones y perfiles tienen el mismo diseño glass:** barra superior translúcida y delgada a todo lo ancho, dock inferior translúcido con zoom, menú principal desplegable junto al botón NOVA y superficies con sombras/desenfoque. Nunca se elimina el dock, la barra ni el efecto glass por tener poca RAM. Solo se ajusta la intensidad del blur para conservar fluidez.
+**TODAS las ediciones y perfiles tienen el mismo diseño glass:** barra superior fina y translúcida, dock inferior flotante con transparencia real, desenfoque, zoom y auto-ocultación; menú translúcido junto al botón NOVA; ventanas con controles de color a la izquierda y superficies suaves. Nunca se elimina el dock, la barra ni el efecto glass por tener poca RAM. Solo se ajusta la intensidad del blur para conservar fluidez.
 
 NOVA implementa su propia identidad con software abierto. Reproduce patrones de interacción de escritorios modernos sin instalar macOS ni empaquetar Cutefish como producto terminado.
 
@@ -25,11 +25,12 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 ## Experiencia NOVA
 
 - **NOVA Bar:** barra superior glass a todo lo ancho, altura reducida, menú NOVA a la izquierda, bandeja de red/Bluetooth, controles de estado y reloj.
-- **NOVA Dock:** dock inferior glass centrado, ancho y de perfil bajo, iconos consistentes, zoom suave y auto-ocultación al retirar el puntero.
+- **NOVA Dock:** dock inferior horizontal, más ancho que alto, centrado y flotante; tema glass con menor opacidad para que el fondo se difumine a través del dock, zoom suave y auto-ocultación real. Tamaños compacto/estándar/ancho.
 - **NOVA Menu:** menú translúcido desplegado junto al puntero/botón, no en el centro de la pantalla.
 - **NOVA Control Center:** accesos a Wi-Fi, Bluetooth, volumen, brillo, pantallas, apariencia, ubicación y actualizaciones.
 - **NOVA Volume / Brightness:** controles gráficos deslizantes, además de las teclas multimedia y de brillo.
 - **NOVA Device Center:** HardInfo2 para consultar procesador, memoria, gráficos, placa, almacenamiento, USB, red y periféricos detectados.
+- **NOVA Drivers:** diagnóstico de dispositivos PCI/USB, módulos del kernel, errores de firmware y recomendación NVIDIA cuando aplique; no instala controladores propietarios sin autorización.
 - **NOVA Lock:** bloqueo protegido por LightDM/Slick Greeter, con fondo NOVA, usuario/avatar, contraseña, reloj y opciones de energía.
 - **NOVA Finder:** gestor de archivos ligero basado en PCManFM.
 - **NOVA Personalize:** perfil Auto/Eco/Equilibrado/Visual, tamaño y ocultación del dock, fondos Golden Gate y apariencia clara/oscura.
@@ -39,9 +40,9 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 
 ## Integración de hardware
 
-NetworkManager y su applet permiten descubrir y conectar redes Wi-Fi desde la bandeja. Blueman gestiona Bluetooth. PipeWire/WirePlumber suministran audio; NOVA inicia los sockets de usuario y expone control de volumen en el panel y el menú. brightnessctl controla la retroiluminación cuando el firmware del equipo ofrece una interfaz compatible. El inventario de componentes se abre en NOVA Device Center.
+NetworkManager y su applet permiten descubrir y conectar redes Wi-Fi desde la bandeja. Blueman gestiona Bluetooth. PipeWire/WirePlumber y ALSA UCM suministran audio. NOVA integra firmware de Debian para familias Intel, AMD, NVIDIA, Realtek, Broadcom, Atheros, MediaTek, Qualcomm, Samsung y otros adaptadores comunes; incluye controladores Xorg AMDGPU, Radeon, Intel y Nouveau, además de los módulos del kernel Linux. brightnessctl controla la retroiluminación cuando el firmware del equipo ofrece una interfaz compatible. El inventario de componentes se abre en NOVA Device Center.
 
-El soporte real depende del firmware, controladores y dispositivos presentes en cada equipo. La existencia del panel de control no garantiza que una máquina concreta tenga Wi-Fi, Bluetooth, GPS o control de brillo compatible; esas rutas se prueban físicamente por familia de hardware.
+NOVA Drivers muestra los módulos asociados a los dispositivos y errores de firmware del arranque. NVIDIA propietario se evalúa mediante nvidia-detect y se instala por separado solo cuando el modelo lo requiere. No existe un paquete que garantice todos los controladores para cualquier equipo: el soporte depende del chipset, firmware, kernel, BIOS/UEFI y pruebas físicas.
 
 ## Perfiles de hardware
 

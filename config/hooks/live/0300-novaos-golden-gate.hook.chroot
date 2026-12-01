@@ -6,6 +6,97 @@ BG=/usr/share/backgrounds/novaos
 mkdir -p "$BG" /etc/plymouth /usr/share/plymouth/themes/nova-golden-gate \
   /usr/share/sounds/novaos /usr/lib/novaos
 mkdir -p /etc/skel/.config/novaos /etc/skel/.config/gtk-3.0
+mkdir -p /usr/share/themes/NOVA-MacGlass/openbox-3
+
+# macOS-inspired Openbox chrome with left-side red/yellow/green traffic lights.
+cat > /usr/share/themes/NOVA-MacGlass/openbox-3/themerc <<'EOF'
+padding.width: 7
+padding.height: 5
+border.width: 1
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.handle.width: 0
+window.*.border.color: #263b50
+window.*.client.color: #101f30
+window.active.title.bg: Flat Gradient Vertical
+window.active.title.bg.color: #2d4964
+window.active.title.bg.colorTo: #182d43
+window.active.label.bg: Parentrelative
+window.active.label.text.color: #f5f8fc
+window.inactive.title.bg: Flat Gradient Vertical
+window.inactive.title.bg.color: #293a4b
+window.inactive.title.bg.colorTo: #1c2b3b
+window.inactive.label.bg: Parentrelative
+window.inactive.label.text.color: #c4cfda
+window.label.text.justify: Center
+window.active.button.*.bg: Parentrelative
+window.inactive.button.*.bg: Parentrelative
+window.active.button.close.image.color: #ff5f57
+window.active.button.iconify.image.color: #febc2e
+window.active.button.max.image.color: #28c840
+window.inactive.button.close.image.color: #b77b79
+window.inactive.button.iconify.image.color: #b49a62
+window.inactive.button.max.image.color: #719b7b
+window.active.button.hover.bg: Flat Solid
+window.active.button.hover.bg.color: #3d5871
+window.inactive.button.hover.bg: Parentrelative
+menu.border.width: 1
+menu.border.color: #526a80
+menu.items.bg: Flat Solid
+menu.items.bg.color: #172b40
+menu.items.text.color: #edf4fb
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: #426987
+menu.items.active.text.color: #ffffff
+menu.separator.color: #53697d
+menu.separator.width: 1
+menu.separator.padding.height: 5
+EOF
+cat > /usr/share/themes/NOVA-MacGlass/openbox-3/close.xbm <<'EOF'
+#define close_width 7
+#define close_height 7
+static unsigned char close_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
+EOF
+cat > /usr/share/themes/NOVA-MacGlass/openbox-3/iconify.xbm <<'EOF'
+#define iconify_width 7
+#define iconify_height 7
+static unsigned char iconify_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
+EOF
+cat > /usr/share/themes/NOVA-MacGlass/openbox-3/max.xbm <<'EOF'
+#define max_width 7
+#define max_height 7
+static unsigned char max_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
+EOF
+cat > /usr/share/themes/NOVA-MacGlass/openbox-3/max_toggled.xbm <<'EOF'
+#define max_toggled_width 7
+#define max_toggled_height 7
+static unsigned char max_toggled_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
+EOF
+cat > /etc/skel/.config/openbox/rc.xml <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <theme>
+    <name>NOVA-MacGlass</name>
+    <titleLayout>CIML</titleLayout>
+    <keepBorder>yes</keepBorder>
+    <animateIconify>yes</animateIconify>
+  </theme>
+  <keyboard>
+    <keybind key="W"><action name="Execute"><command>nova-menu</command></action></keybind>
+    <keybind key="W-f"><action name="Execute"><command>nova-finder</command></action></keybind>
+    <keybind key="W-b"><action name="Execute"><command>nova-browser</command></action></keybind>
+    <keybind key="W-l"><action name="Execute"><command>nova-lock</command></action></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+</command></action></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-</command></action></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute"><command>wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle</command></action></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>brightnessctl set +5%</command></action></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>brightnessctl set 5%-</command></action></keybind>
+    <keybind key="XF86AudioPlay"><action name="Execute"><command>playerctl play-pause</command></action></keybind>
+    <keybind key="XF86AudioNext"><action name="Execute"><command>playerctl next</command></action></keybind>
+    <keybind key="XF86AudioPrev"><action name="Execute"><command>playerctl previous</command></action></keybind>
+  </keyboard>
+</openbox_config>
+EOF
 
 # Original Golden Gate Bridge artwork: sunset edition.
 cat > "$BG/nova-golden-gate.svg" <<'EOF'
@@ -167,16 +258,16 @@ cat > /usr/share/plank/themes/NOVA-Glass/dock.theme <<'EOF'
 TopRoundness=15
 BottomRoundness=15
 LineWidth=1
-OuterStrokeColor=250;;203;;164;;92
-FillStartColor=232;;242;;250;;145
-FillEndColor=16;;34;;55;;190
-InnerStrokeColor=255;;255;;255;;48
+OuterStrokeColor=255;;225;;202;;52
+FillStartColor=230;;242;;252;;78
+FillEndColor=18;;37;;58;;112
+InnerStrokeColor=255;;255;;255;;38
 
 [PlankDockTheme]
-HorizPadding=12
-TopPadding=2
-BottomPadding=2
-ItemPadding=3
+HorizPadding=16
+TopPadding=1
+BottomPadding=1
+ItemPadding=2
 IndicatorSize=4
 IconShadowSize=1
 UrgentBounceHeight=1.3
@@ -198,9 +289,9 @@ PROFILE="$(cat "$HOME/.config/novaos/profile" 2>/dev/null || echo standard)"
 SIZE="$(cat "$HOME/.config/novaos/dock-size" 2>/dev/null || echo auto)"
 HIDE="$(cat "$HOME/.config/novaos/dock-hide" 2>/dev/null || echo auto)"
 case "$SIZE" in
-  compact) ICON=38 ;;
-  wide) ICON=44 ;;
-  *) case "$PROFILE" in lite) ICON=38 ;; plus|max) ICON=44 ;; *) ICON=42 ;; esac ;;
+  compact) ICON=36 ;;
+  wide) ICON=50 ;;
+  *) case "$PROFILE" in lite) ICON=38 ;; plus|max) ICON=48 ;; *) ICON=44 ;; esac ;;
 esac
 case "$HIDE" in
   smart) MODE=intelligent ;;
@@ -212,13 +303,13 @@ gsettings set "$SCHEMA" position "'bottom'" 2>/dev/null || true
 gsettings set "$SCHEMA" alignment "'center'" 2>/dev/null || true
 gsettings set "$SCHEMA" items-alignment "'center'" 2>/dev/null || true
 gsettings set "$SCHEMA" hide-mode "'$MODE'" 2>/dev/null || true
-gsettings set "$SCHEMA" unhide-delay 80 2>/dev/null || true
-gsettings set "$SCHEMA" hide-delay 260 2>/dev/null || true
+gsettings set "$SCHEMA" unhide-delay 90 2>/dev/null || true
+gsettings set "$SCHEMA" hide-delay 220 2>/dev/null || true
 gsettings set "$SCHEMA" icon-size "$ICON" 2>/dev/null || true
 gsettings set "$SCHEMA" zoom-enabled true 2>/dev/null || true
-gsettings set "$SCHEMA" zoom-percent 122 2>/dev/null || true
+gsettings set "$SCHEMA" zoom-percent 135 2>/dev/null || true
 gsettings set "$SCHEMA" show-dock-item false 2>/dev/null || true
-gsettings set "$SCHEMA" dock-items "['nova-finder.dockitem', 'nova-browser.dockitem', 'nova-settings.dockitem', 'nova-personalize.dockitem', 'nova-hardware.dockitem', 'nova-terminal.dockitem', 'nova-power.dockitem']" 2>/dev/null || true
+gsettings set "$SCHEMA" dock-items "['nova-finder.dockitem', 'nova-browser.dockitem', 'nova-settings.dockitem', 'nova-personalize.dockitem', 'nova-hardware.dockitem', 'nova-drivers.dockitem', 'nova-terminal.dockitem', 'nova-power.dockitem']" 2>/dev/null || true
 EOF
 
 # Hardware-aware blur profiles with a user-selectable override.
@@ -323,23 +414,23 @@ printf '%s\n' "$STYLE" > "$HOME/.config/novaos/appearance"
 if [ "$STYLE" = light ]; then
   cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
 [Settings]
-gtk-theme-name=Adwaita
+gtk-theme-name=Arc
 gtk-icon-theme-name=Papirus
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=0
 EOL
-  sed -i 's/#14283e 78/#eaf1f6 94/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
-  sed -i 's/#14283e 94/#eaf1f6 97/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 96/#e4a06e 96/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+  sed -i 's/#14283e 58/#eaf1f6 58/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#14283e 76/#eaf1f6 82/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 90/#e4a06e 90/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
 else
   cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
 [Settings]
-gtk-theme-name=Adwaita-dark
+gtk-theme-name=Arc-Dark
 gtk-icon-theme-name=Papirus-Dark
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=1
 EOL
-  sed -i 's/#eaf1f6 94/#14283e 78/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
-  sed -i 's/#eaf1f6 97/#14283e 94/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 96/#d77d6b 96/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+  sed -i 's/#eaf1f6 58/#14283e 58/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 82/#14283e 76/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 90/#d77d6b 90/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
 fi
 
 /usr/bin/nova-profile
@@ -363,6 +454,41 @@ command -v aplay >/dev/null 2>&1 || exit 0
 aplay -q "$SOUND" >/dev/null 2>&1 || true
 EOF
 
+# Driver diagnostics: list devices, kernel modules and firmware warnings without modifying the system.
+cat > /usr/bin/nova-drivers <<'EOF'
+#!/bin/sh
+set -eu
+REPORT="$(mktemp)"
+trap 'rm -f "$REPORT"' EXIT
+{
+  echo 'NOVAOS · DRIVERS & DEVICES'
+  echo '==========================='
+  echo
+  echo 'Kernel:'
+  uname -r
+  echo
+  echo 'PCI devices and active kernel drivers:'
+  if command -v lspci >/dev/null 2>&1; then lspci -nnk || true; else echo 'pciutils not installed'; fi
+  echo
+  echo 'USB devices:'
+  if command -v lsusb >/dev/null 2>&1; then lsusb || true; else echo 'usbutils not installed'; fi
+  echo
+  echo 'NVIDIA driver recommendation (no changes are made):'
+  if command -v nvidia-detect >/dev/null 2>&1; then nvidia-detect 2>&1 || true; else echo 'nvidia-detect not installed'; fi
+  echo
+  echo 'Firmware errors from this boot:'
+  if command -v journalctl >/dev/null 2>&1; then
+    journalctl -k -b --no-pager 2>/dev/null | grep -iE 'firmware.*(failed|missing|not found)|failed to load.*firmware' | tail -n 40 || echo 'No accessible firmware errors found.'
+  else
+    echo 'journalctl is unavailable.'
+  fi
+  echo
+  echo 'NOVAOS includes common Linux kernel drivers and firmware. Proprietary NVIDIA drivers are not installed automatically; verify the model and recommendation first.'
+} > "$REPORT"
+yad --text-info --title='NOVA · Drivers y dispositivos' --filename="$REPORT" --width=980 --height=700 --button='Cerrar:0'
+EOF
+chmod +x /usr/bin/nova-drivers
+
 # Consistent menu and Control Center entries.
 cat > /usr/bin/nova-control-center <<'EOF'
 #!/bin/sh
@@ -374,6 +500,7 @@ set -eu
   printf '%s\n' 'Brillo,nova-brightness,display-brightness'
   printf '%s\n' 'Pantallas,nova-display,video-display'
   printf '%s\n' 'Información del sistema,nova-hardware,nova-hardware'
+  printf '%s\n' 'Drivers y dispositivos,nova-drivers,computer'
   printf '%s\n' 'Personalizar NOVA,nova-personalize,preferences-desktop-theme'
   printf '%s\n' 'Apariencia,lxappearance,preferences-desktop-theme'
   printf '%s\n' 'Archivos,nova-finder,nova-finder'
@@ -388,7 +515,7 @@ EOF
 cat > /etc/skel/.config/jgmenu/jgmenurc <<'EOF'
 stay_alive = 0
 csv_cmd = apps
-tint2_look = 1
+tint2_look = 0
 position_mode = pointer
 respect_workarea = 1
 menu_width = 330
@@ -404,11 +531,11 @@ menu_margin_x = 7
 menu_margin_y = 30
 font = DejaVu Sans 10
 icon_size = 25
-color_menu_bg = #14283e 94
-color_menu_border = #eab486 76
+color_menu_bg = #14283e 76
+color_menu_border = #eab486 55
 color_norm_bg = #14283e 0
 color_norm_fg = #f8f3ed 100
-color_sel_bg = #d77d6b 96
+color_sel_bg = #d77d6b 90
 color_sel_fg = #ffffff 100
 EOF
 cat > /etc/skel/.config/jgmenu/prepend.csv <<'EOF'
@@ -417,6 +544,7 @@ Personalizar NOVA,nova-personalize,preferences-desktop-theme
 NOVA Finder,nova-finder,nova-finder
 NOVA Browser,nova-browser,nova-browser
 Información del sistema,nova-hardware,nova-hardware
+Drivers y dispositivos,nova-drivers,computer
 ^sep()
 Wi-Fi y redes,nova-network,network-wireless
 Bluetooth,nova-bluetooth,bluetooth
@@ -429,8 +557,8 @@ EOF
 cat > /etc/skel/.config/tint2/nova-bar.conf <<'EOF'
 rounded = 0
 border_width = 0
-background_color = #14283e 78
-border_color = #eab486 44
+background_color = #14283e 58
+border_color = #eab486 35
 panel_monitor = all
 panel_position = top center horizontal
 panel_size = 100% 28
@@ -482,7 +610,7 @@ printf '%s\n' nova-golden-gate.png > /etc/skel/.config/novaos/wallpaper
 printf '%s\n' dark > /etc/skel/.config/novaos/appearance
 cat > /etc/skel/.config/gtk-3.0/settings.ini <<'EOF'
 [Settings]
-gtk-theme-name=Adwaita-dark
+gtk-theme-name=Arc-Dark
 gtk-icon-theme-name=Papirus-Dark
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=1
@@ -527,7 +655,7 @@ show-a11y=false
 show-power=true
 show-clock=true
 clock-format=%A %d %B  %H:%M
-theme-name=Adwaita-dark
+theme-name=Arc-Dark
 icon-theme-name=Papirus-Dark
 font-name=DejaVu Sans 11
 content-align=center
@@ -543,6 +671,20 @@ Icon=preferences-desktop-theme
 Terminal=false
 Categories=Settings;DesktopSettings;
 EOF
+cat > /usr/share/applications/nova-drivers.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=NOVA Drivers
+Comment=Diagnóstico de dispositivos, módulos y firmware
+Exec=nova-drivers
+Icon=computer
+Terminal=false
+Categories=System;Settings;
+EOF
+cat > /etc/skel/.config/plank/dock1/launchers/nova-drivers.dockitem <<'EOF'
+[PlankDockItemPreferences]
+Launcher=file:///usr/share/applications/nova-drivers.desktop
+EOF
 
 # Keep a distinct NOVA identity in the icon theme.
 cat > /usr/share/icons/hicolor/scalable/apps/novaos-mark.svg <<'EOF'
@@ -551,7 +693,7 @@ EOF
 cp /usr/share/icons/hicolor/scalable/apps/novaos-mark.svg /usr/share/pixmaps/novaos-mark.svg
 
 chmod +x /usr/bin/nova-dock-config /usr/bin/nova-profile /usr/bin/nova-personalize \
-  /usr/bin/nova-startup-sound /etc/skel/.config/openbox/autostart
+  /usr/bin/nova-startup-sound /usr/bin/nova-drivers /etc/skel/.config/openbox/autostart
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi

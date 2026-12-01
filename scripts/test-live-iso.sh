@@ -43,10 +43,15 @@ required=(
  usr/bin/nova-dock-config usr/bin/nova-status usr/bin/nova-profile
  usr/bin/nova-control-center usr/bin/nova-volume usr/bin/nova-brightness
  usr/bin/nova-network usr/bin/nova-bluetooth usr/bin/nova-hardware
- usr/bin/nova-audio-start usr/bin/nova-personalize usr/bin/nova-startup-sound
+ usr/bin/nova-audio-start usr/bin/nova-personalize usr/bin/nova-startup-sound usr/bin/nova-drivers
  usr/sbin/plymouth-set-default-theme
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
+ usr/share/themes/NOVA-MacGlass/openbox-3/themerc
+ usr/share/themes/NOVA-MacGlass/openbox-3/close.xbm
+ usr/share/themes/NOVA-MacGlass/openbox-3/iconify.xbm
+ usr/share/themes/NOVA-MacGlass/openbox-3/max.xbm
+ usr/share/themes/NOVA-MacGlass/openbox-3/max_toggled.xbm
  usr/share/backgrounds/novaos/nova-golden-gate.png
  usr/share/backgrounds/novaos/nova-golden-gate-night.png
  usr/share/sounds/novaos/startup.wav
@@ -61,6 +66,7 @@ required=(
  usr/share/applications/nova-installer.desktop
  usr/share/applications/nova-hardware.desktop
  usr/share/applications/nova-control-center.desktop
+ usr/share/applications/nova-drivers.desktop
  usr/share/applications/nova-volume.desktop
  usr/share/applications/nova-brightness.desktop
  usr/share/icons/hicolor/scalable/apps/novaos-mark.svg
@@ -69,6 +75,7 @@ required=(
  usr/share/pixmaps/novaos-mark.svg
  etc/skel/.face
  etc/skel/.config/plank/dock1/launchers/nova-hardware.dockitem
+ etc/skel/.config/plank/dock1/launchers/nova-drivers.dockitem
  etc/skel/.config/openbox/autostart
  etc/skel/.config/openbox/rc.xml
  etc/skel/.config/tint2/nova-bar.conf
@@ -91,7 +98,8 @@ SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print 
   echo "Falta su-to-root para ejecutar el instalador gráfico con privilegios." >&2; exit 1;
 }
 
-grep -Fq 'FillStartColor=232;;242;;250;;145' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
+grep -Fq 'FillStartColor=230;;242;;252;;78' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
+grep -Fq 'FillEndColor=18;;37;;58;;112' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
 grep -Fq 'background=/usr/share/backgrounds/novaos/nova-golden-gate.png' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'show-clock=true' "$ROOT/etc/lightdm/slick-greeter.conf"
@@ -101,6 +109,16 @@ grep -Fq 'position_mode = pointer' "$ROOT/etc/skel/.config/jgmenu/jgmenurc"
 grep -Fq 'panel_size = 100% 28' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 grep -Fq 'execp_lclick_command = /usr/bin/nova-control-center' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
 grep -Fq 'zoom-enabled true' "$ROOT/usr/bin/nova-dock-config"
+grep -Fq 'MODE=auto' "$ROOT/usr/bin/nova-dock-config"
+grep -Fq 'ICON=50' "$ROOT/usr/bin/nova-dock-config"
+grep -Fq 'zoom-percent 135' "$ROOT/usr/bin/nova-dock-config"
+grep -Fq '<titleLayout>CIML</titleLayout>' "$ROOT/etc/skel/.config/openbox/rc.xml"
+grep -Fq 'window.active.button.close.image.color: #ff5f57' "$ROOT/usr/share/themes/NOVA-MacGlass/openbox-3/themerc"
+grep -Fq 'gtk-theme-name=Arc-Dark' "$ROOT/etc/skel/.config/gtk-3.0/settings.ini"
+grep -Fq 'nvidia-detect' "$ROOT/usr/bin/nova-drivers"
+grep -Fq 's/#14283e 58/#eaf1f6 58/' "$ROOT/usr/bin/nova-personalize"
+grep -Fq 's/#14283e 76/#eaf1f6 82/' "$ROOT/usr/bin/nova-personalize"
+grep -Fq 'close_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c }' "$ROOT/usr/share/themes/NOVA-MacGlass/openbox-3/close.xbm"
 grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' "$ROOT/usr/bin/nova-volume"
 grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-network"
 grep -Fq 'exec hardinfo2' "$ROOT/usr/bin/nova-hardware"
@@ -131,7 +149,14 @@ needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "jgmenu","picom","lightdm","slick-greeter","light-locker","pcmanfm",
         "netsurf-gtk","hardinfo2","yad","debian-installer-launcher","user-setup",
         "sudo","menu","librsvg2-bin","plymouth","plymouth-themes","network-manager","network-manager-gnome",
-        "pipewire","pipewire-pulse","wireplumber","pavucontrol","zram-tools"}
+        "pipewire","pipewire-pulse","wireplumber","pavucontrol","zram-tools","arc-theme","nvidia-detect",
+        "alsa-ucm-conf","xserver-xorg-video-amdgpu","xserver-xorg-video-radeon",
+        "xserver-xorg-video-intel","xserver-xorg-video-nouveau",
+        "firmware-intel-graphics","firmware-intel-misc","firmware-intel-sound",
+        "firmware-mediatek","firmware-nvidia-graphics","firmware-nvidia-gsp",
+        "firmware-qcom-soc","firmware-qcom-media","firmware-libertas",
+        "firmware-samsung","firmware-ti-connectivity","firmware-cirrus",
+        "firmware-bnx2","firmware-bnx2x","firmware-cavium","firmware-qlogic"}
 missing=sorted(needed-installed)
 if missing:
     raise SystemExit("Paquetes faltantes: "+", ".join(missing))
