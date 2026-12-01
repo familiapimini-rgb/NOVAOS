@@ -86,9 +86,37 @@ for name in nova-nature-alpine nova-nature-forest nova-nature-coastal; do
   rsvg-convert -w 1920 -h 1080 -o "$BG/$name.png" "$BG/$name.svg"
 done
 
-# The desktop and login screen now start with an original Cutefish-inspired nature scene.
-printf '%s\n' nova-nature-alpine.png > /etc/skel/.config/novaos/wallpaper
-sed -i 's#background=/usr/share/backgrounds/novaos/nova-golden-gate.png#background=/usr/share/backgrounds/novaos/nova-nature-alpine.png#' /etc/lightdm/slick-greeter.conf
+# Download real landscape photography; original SVG renders remain as offline-safe fallback files.
+download_wallpaper() {
+  url="$1"
+  target="$2"
+  tmp="$BG/$target.download"
+  if curl --fail --location --silent --show-error --retry 3 --retry-delay 2 \
+      --connect-timeout 20 --max-time 150 "$url" --output "$tmp" &&
+      [ -s "$tmp" ]; then
+    mv -f "$tmp" "$BG/$target"
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+download_wallpaper \
+  'https://images.unsplash.com/photo-1750626917560-1976e4e3df6d?auto=format&fit=crop&fm=jpg&q=88&w=2560' \
+  nova-nature-alpine.jpg || true
+download_wallpaper \
+  'https://images.unsplash.com/photo-1762010969741-c4cdb20aacde?auto=format&fit=crop&fm=jpg&q=88&w=2560' \
+  nova-nature-forest.jpg || true
+download_wallpaper \
+  'https://images.unsplash.com/photo-1653663149141-0359c75e591a?auto=format&fit=crop&fm=jpg&q=88&w=2560' \
+  nova-nature-coastal.jpg || true
+
+DEFAULT_WALL=nova-nature-alpine.png
+if [ -s "$BG/nova-nature-alpine.jpg" ]; then
+  DEFAULT_WALL=nova-nature-alpine.jpg
+fi
+printf '%s\n' "$DEFAULT_WALL" > /etc/skel/.config/novaos/wallpaper
+sed -i "s#background=/usr/share/backgrounds/novaos/nova-golden-gate.png#background=$BG/$DEFAULT_WALL#" /etc/lightdm/slick-greeter.conf
+# Plymouth keeps the guaranteed local PNG; desktop and greeter use the photograph when available.
 cp "$BG/nova-nature-alpine.png" /usr/share/plymouth/themes/nova-golden-gate/background.png
 sed -i 's/GOLDEN GATE EDITION/NATURE EDITION/' /usr/share/plymouth/themes/nova-golden-gate/logo.svg
 rsvg-convert -w 420 -h 118 -o /usr/share/plymouth/themes/nova-golden-gate/logo.png /usr/share/plymouth/themes/nova-golden-gate/logo.svg
@@ -223,13 +251,296 @@ EOF
 cat > /usr/bin/nova-hardware-enable <<'EOF'
 #!/bin/sh
 set -u
+log() {
+  logger -t NOVA-Hardware "$*" 2>/dev/null || true
+}
+# Load laptop touchpad modules where present.
 for module in i2c_hid_acpi i2c_hid hid_multitouch elan_i2c; do
-  modprobe "$module" >/dev/null 2>&1 || true
+  modprobe -b "$module" >/dev/null 2>&1 || true
 done
+# Re-run kernel modalias matching for PCI/USB/platform/I2C devices.
+# Only drivers whose IDs match detected hardware are loaded; no generic driver is forced.
+for modalias in /sys/bus/pci/devices/*/modalias \
+                /sys/bus/usb/devices/*/modalias \
+                /sys/bus/platform/devices/*/modalias \
+                /sys/bus/i2c/devices/*/modalias; do
+  [ -r "$modalias" ] || continue
+  device_alias="$(cat "$modalias" 2>/dev/null)" || continue
+  [ -n "$device_alias" ] || continue
+  modprobe -b "$device_alias" >/dev/null 2>&1 || true
+done
+udevadm settle --timeout=20 >/dev/null 2>&1 || true
+# Radios can appear after the firmware and driver probe completes.
 rfkill unblock all >/dev/null 2>&1 || true
 nmcli networking on >/dev/null 2>&1 || true
 nmcli radio wifi on >/dev/null 2>&1 || true
 bluetoothctl power on >/dev/null 2>&1 || true
+sleep 2
+rfkill unblock all >/dev/null 2>&1 || true
+nmcli radio wifi on >/dev/null 2>&1 || true
+if nmcli -t -f TYPE device 2>/dev/null | grep -q '^wifi
+cat > /etc/systemd/system/nova-hardware-enable.service <<'EOF'
+[Unit]
+Description=NOVAOS hardware radios and laptop input recovery
+Wants=NetworkManager.service bluetooth.service
+After=systemd-modules-load.service systemd-udev-trigger.service NetworkManager.service bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nova-hardware-enable
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/modules-load.d/nova-laptop-input.conf <<'EOF'
+i2c_hid_acpi
+i2c_hid
+hid_multitouch
+elan_i2c
+EOF
+cat > /etc/X11/xorg.conf.d/40-nova-libinput.conf <<'EOF'
+Section "InputClass"
+    Identifier "NOVA libinput touchpads"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "on"
+    Option "NaturalScrolling" "true"
+    Option "AccelProfile" "adaptive"
+EndSection
+EOF
+cat > /etc/NetworkManager/conf.d/10-novaos-hardware.conf <<'EOF'
+[keyfile]
+unmanaged-devices=none
+
+[device]
+wifi.scan-rand-mac-address=no
+EOF
+
+# Network, Bluetooth and audio entry points use the same recovery path.
+cat > /usr/bin/nova-network <<'EOF'
+#!/bin/sh
+set -eu
+rfkill unblock wifi >/dev/null 2>&1 || true
+nmcli networking on >/dev/null 2>&1 || true
+nmcli radio wifi on >/dev/null 2>&1 || true
+nmcli device wifi rescan >/dev/null 2>&1 || true
+exec nm-connection-editor
+EOF
+cat > /usr/bin/nova-bluetooth <<'EOF'
+#!/bin/sh
+set -eu
+bluetoothctl power on >/dev/null 2>&1 || true
+exec blueman-manager
+EOF
+cat > /usr/bin/nova-audio-start <<'EOF'
+#!/bin/sh
+set -u
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
+fi
+sleep 1
+if ! wpctl status >/dev/null 2>&1; then
+  if ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then pipewire >/dev/null 2>&1 & fi
+  if ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then wireplumber >/dev/null 2>&1 & fi
+  if ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then pipewire-pulse >/dev/null 2>&1 & fi
+fi
+EOF
+
+# Driver Center now diagnoses radios, ELAN/libinput, kernel modules, firmware and audio.
+cat > /usr/bin/nova-drivers <<'EOF'
+#!/bin/sh
+set -eu
+REPORT="$(mktemp)"
+trap 'rm -f "$REPORT"' EXIT
+{
+  echo 'NOVAOS · DIAGNÓSTICO DE HARDWARE'
+  echo '================================'
+  echo
+  echo 'PCI DEVICES AND ACTIVE KERNEL DRIVERS'
+  lspci -nnk 2>&1 || true
+  echo
+  echo 'USB DEVICES'
+  lsusb 2>&1 || true
+  echo
+  echo 'RADIO BLOCKS (a hard block requires the physical switch/Fn key/BIOS)'
+  rfkill list all 2>&1 || true
+  echo
+  echo 'NETWORK INTERFACES'
+  ip -brief link 2>&1 || true
+  echo
+  echo 'NETWORKMANAGER DEVICES'
+  nmcli -f DEVICE,TYPE,STATE,CONNECTION device 2>&1 || true
+  echo
+  echo 'WIFI RADIO'
+  nmcli radio all 2>&1 || true
+  echo
+  echo 'WIRELESS PHY / INTERFACES'
+  iw dev 2>&1 || true
+  echo
+  echo 'TOUCHPADS / LIBINPUT'
+  libinput list-devices 2>&1 || true
+  echo
+  echo 'ELAN / I2C / HID MODULES'
+  lsmod | grep -E '(^|_)(elan_i2c|i2c_hid|i2c_hid_acpi|hid_multitouch)(_| |$)' || true
+  echo
+  echo 'AUDIO DEVICES'
+  cat /proc/asound/cards 2>&1 || true
+  wpctl status 2>&1 || true
+  echo
+  echo 'AUDIO SERVICES'
+  systemctl --user --no-pager --full status pipewire pipewire-pulse wireplumber 2>&1 || true
+  echo
+  echo 'FIRMWARE ERRORS FROM THIS BOOT'
+  journalctl -k -b --no-pager 2>/dev/null | grep -iE 'firmware.*(failed|missing|not found)|failed to load.*firmware' | tail -n 35 || true
+  echo
+  echo 'NVIDIA DRIVER RECOMMENDATION (diagnostic only)'
+  nvidia-detect 2>&1 || true
+  echo
+  echo 'NOVAOS does not install proprietary drivers blindly. Linux kernel drivers load by hardware ID; firmware must match the exact chipset.'
+} > "$REPORT"
+yad --text-info --title='NOVA · Drivers y dispositivos' --filename="$REPORT" --width=1050 --height=760 --button='Cerrar:0'
+EOF
+
+# New wallpaper selector and consistent compositor reinitialization.
+cat > /usr/bin/nova-personalize <<'EOF'
+#!/bin/sh
+set -eu
+mkdir -p "$HOME/.config/novaos" "$HOME/.config/gtk-3.0"
+PERF="$(cat "$HOME/.config/novaos/performance" 2>/dev/null || echo auto)"
+HIDE="$(cat "$HOME/.config/novaos/dock-hide" 2>/dev/null || echo auto)"
+SIZE="$(cat "$HOME/.config/novaos/dock-size" 2>/dev/null || echo auto)"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-nature-alpine.png)"
+STYLE="$(cat "$HOME/.config/novaos/appearance" 2>/dev/null || echo dark)"
+case "$PERF" in eco) PERF_UI=Eco ;; balanced) PERF_UI=Balanced ;; visual) PERF_UI=Visual ;; *) PERF_UI=Auto ;; esac
+case "$HIDE" in smart) HIDE_UI='Smart-hide' ;; always) HIDE_UI='Always visible' ;; *) HIDE_UI='Auto-hide' ;; esac
+case "$SIZE" in compact) SIZE_UI=Compact ;; wide) SIZE_UI=Wide ;; *) SIZE_UI=Standard ;; esac
+case "$WALL" in
+  nova-nature-forest.jpg|nova-nature-forest.png) WALL_UI='Forest Mist' ;;
+  nova-nature-coastal.jpg|nova-nature-coastal.png) WALL_UI='Coastal Blue' ;;
+  nova-golden-gate.png) WALL_UI='Golden Gate Sunset' ;;
+  nova-golden-gate-night.png) WALL_UI='Golden Gate Night' ;;
+  *) WALL_UI='Alpine Lake' ;;
+esac
+case "$STYLE" in light) STYLE_UI='Light Glass' ;; *) STYLE_UI='Dark Glass' ;; esac
+RESULT="$(yad --form --title='NOVA · Personalización' --center --width=540 \
+  --text='Paisajes originales, dock flotante y cristal translúcido con desenfoque real.' \
+  --separator='|' \
+  --field='Performance:CB' "$PERF_UI!Auto!Eco!Balanced!Visual" \
+  --field='Dock behavior:CB' "$HIDE_UI!Auto-hide!Smart-hide!Always visible" \
+  --field='Dock size:CB' "$SIZE_UI!Compact!Standard!Wide" \
+  --field='Wallpaper:CB' "$WALL_UI!Alpine Lake!Forest Mist!Coastal Blue!Golden Gate Sunset!Golden Gate Night" \
+  --field='Appearance:CB' "$STYLE_UI!Dark Glass!Light Glass" \
+  --button='Cancel:1' --button='Apply:0')" || exit 0
+IFS='|' read -r PERF_UI HIDE_UI SIZE_UI WALL_UI STYLE_UI <<EOF_RESULT
+$RESULT
+EOF_RESULT
+case "$PERF_UI" in Eco) PERF=eco ;; Balanced) PERF=balanced ;; Visual) PERF=visual ;; *) PERF=auto ;; esac
+case "$HIDE_UI" in 'Smart-hide') HIDE=smart ;; 'Always visible') HIDE=always ;; *) HIDE=auto ;; esac
+case "$SIZE_UI" in Compact) SIZE=compact ;; Wide) SIZE=wide ;; *) SIZE=auto ;; esac
+case "$WALL_UI" in
+  'Forest Mist')
+    WALL=nova-nature-forest.png
+    [ -s /usr/share/backgrounds/novaos/nova-nature-forest.jpg ] && WALL=nova-nature-forest.jpg
+    ;;
+  'Coastal Blue')
+    WALL=nova-nature-coastal.png
+    [ -s /usr/share/backgrounds/novaos/nova-nature-coastal.jpg ] && WALL=nova-nature-coastal.jpg
+    ;;
+  'Golden Gate Sunset') WALL=nova-golden-gate.png ;;
+  'Golden Gate Night') WALL=nova-golden-gate-night.png ;;
+  *)
+    WALL=nova-nature-alpine.png
+    [ -s /usr/share/backgrounds/novaos/nova-nature-alpine.jpg ] && WALL=nova-nature-alpine.jpg
+    ;;
+esac
+case "$STYLE_UI" in 'Light Glass') STYLE=light ;; *) STYLE=dark ;; esac
+printf '%s\n' "$PERF" > "$HOME/.config/novaos/performance"
+printf '%s\n' "$HIDE" > "$HOME/.config/novaos/dock-hide"
+printf '%s\n' "$SIZE" > "$HOME/.config/novaos/dock-size"
+printf '%s\n' "$WALL" > "$HOME/.config/novaos/wallpaper"
+printf '%s\n' "$STYLE" > "$HOME/.config/novaos/appearance"
+if [ "$STYLE" = light ]; then
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Arc
+gtk-icon-theme-name=Papirus
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=0
+EOL
+  sed -i 's/#14283e 42/#eaf1f6 42/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#14283e 62/#eaf1f6 72/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 90/#e4a06e 90/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+else
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Arc-Dark
+gtk-icon-theme-name=Papirus-Dark
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=1
+EOL
+  sed -i 's/#eaf1f6 42/#14283e 42/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 72/#14283e 62/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 90/#d77d6b 90/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+fi
+/usr/bin/nova-profile
+/usr/bin/nova-dock-config
+WALL_PATH="/usr/share/backgrounds/novaos/$WALL"
+if [ ! -s "$WALL_PATH" ]; then
+  case "$WALL" in
+    nova-nature-forest.jpg) WALL_PATH=/usr/share/backgrounds/novaos/nova-nature-forest.png ;;
+    nova-nature-coastal.jpg) WALL_PATH=/usr/share/backgrounds/novaos/nova-nature-coastal.png ;;
+    nova-nature-alpine.jpg) WALL_PATH=/usr/share/backgrounds/novaos/nova-nature-alpine.png ;;
+  esac
+fi
+[ -s "$WALL_PATH" ] && feh --bg-fill "$WALL_PATH" >/dev/null 2>&1 || true
+/usr/bin/nova-compositor-start >/dev/null 2>&1 || true
+yad --info --title='NOVA · Aplicado' --width=390 \
+  --text="Preferencias aplicadas.\nPerfil: $(cat "$HOME/.config/novaos/profile").\nCompositor: $(cat "$HOME/.config/novaos/compositor" 2>/dev/null || echo auto)." \
+  --button=OK
+EOF
+
+# Login, session and every installed desktop start use the new services and compositor.
+cat > /etc/skel/.config/openbox/autostart <<'EOF'
+#!/bin/sh
+xsetroot -solid "#101827" &
+xset s 600 30
+xset s on
+mkdir -p "$HOME/.config/novaos"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-nature-alpine.png)"
+feh --no-fehbg --bg-fill "/usr/share/backgrounds/novaos/$WALL" >/dev/null 2>&1 &
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS >/dev/null 2>&1 || true
+fi
+if command -v lxpolkit >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x lxpolkit >/dev/null 2>&1; then
+  lxpolkit >/dev/null 2>&1 &
+fi
+nova-audio-start >/dev/null 2>&1 &
+nova-profile
+nova-compositor-start >/dev/null 2>&1 &
+sleep 1
+tint2 -c "$HOME/.config/tint2/nova-bar.conf" &
+nova-dock-config
+plank >/dev/null 2>&1 &
+nm-applet >/dev/null 2>&1 &
+blueman-applet >/dev/null 2>&1 &
+light-locker --lock-on-suspend --lock-after-screensaver=15 --idle-hint >/dev/null 2>&1 &
+nova-startup-sound >/dev/null 2>&1 &
+EOF
+
+# Startup uses the same GLX/XRender detector as the personalization panel.
+sed -i 's#picom --config "$HOME/.config/picom/picom.conf" --daemon >/dev/null 2>&1 || true#/usr/bin/nova-compositor-start >/dev/null 2>&1 || true#' /usr/bin/nova-personalize 2>/dev/null || true
+
+chmod +x /usr/bin/nova-profile /usr/bin/nova-compositor-start /usr/bin/nova-hardware-enable \
+  /usr/bin/nova-network /usr/bin/nova-bluetooth /usr/bin/nova-audio-start \
+  /usr/bin/nova-drivers /usr/bin/nova-personalize /etc/skel/.config/openbox/autostart
+
+systemctl enable nova-hardware-enable.service NetworkManager.service bluetooth.service 2>/dev/null || true
+systemctl enable alsa-restore.service 2>/dev/null || true
+; then
+  log 'Wi-Fi device detected; NetworkManager radio enabled.'
+else
+  log 'No Wi-Fi interface reported. Check chipset ID, firmware errors, BIOS and hardware radio switch with nova-drivers.'
+fi
+log "rfkill: $(rfkill list 2>/dev/null | tr '\n' ';' | cut -c1-500)"
 exit 0
 EOF
 cat > /etc/systemd/system/nova-hardware-enable.service <<'EOF'
