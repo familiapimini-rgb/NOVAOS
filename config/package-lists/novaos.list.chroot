@@ -46,6 +46,10 @@ dbus-x11
 xterm
 mesa-utils
 xserver-xorg-video-all
+xserver-xorg-video-amdgpu
+xserver-xorg-video-radeon
+xserver-xorg-video-intel
+xserver-xorg-video-nouveau
 
 # Finder, browser, iconos y fuentes
 pcmanfm
@@ -56,6 +60,7 @@ netsurf-gtk
 hardinfo2
 adwaita-icon-theme
 papirus-icon-theme
+arc-theme
 fonts-dejavu-core
 fonts-noto-core
 
@@ -67,6 +72,7 @@ blueman
 pipewire
 pipewire-audio
 pipewire-pulse
+alsa-ucm-conf
 wireplumber
 pavucontrol
 alsa-utils
@@ -85,6 +91,22 @@ gpsd-clients
 firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
+firmware-intel-graphics
+firmware-intel-misc
+firmware-intel-sound
+firmware-mediatek
+firmware-nvidia-graphics
+firmware-nvidia-gsp
+firmware-qcom-soc
+firmware-qcom-media
+firmware-libertas
+firmware-samsung
+firmware-ti-connectivity
+firmware-cirrus
+firmware-bnx2
+firmware-bnx2x
+firmware-cavium
+firmware-qlogic
 firmware-amd-graphics
 firmware-iwlwifi
 firmware-realtek
@@ -97,6 +119,7 @@ amd64-microcode
 # Diagnostico
 pciutils
 usbutils
+nvidia-detect
 dmidecode
 lshw
 rfkill
