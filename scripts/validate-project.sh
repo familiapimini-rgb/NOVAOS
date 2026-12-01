@@ -21,7 +21,7 @@ for p in "${packages[@]}"; do
 done
 
 grep -Fq 'position_mode = pointer' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
-grep -Fq 'panel_size = 100% 29' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+grep -Fq 'panel_size = 100% 28' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'greeter-session=slick-greeter' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'nm-applet' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
@@ -36,6 +36,7 @@ grep -Fq 'Plymouth.SetBootProgressFunction' config/hooks/live/0300-novaos-golden
 grep -Fq 'MODE=auto' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'icon-size "$ICON"' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'nova-personalize' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'background=/usr/share/backgrounds/novaos/nova-golden-gate.png' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 
 python3 - <<'PY'
 from pathlib import Path
@@ -50,6 +51,27 @@ packages=Path("config/package-lists/novaos.list.chroot").read_text()
 for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-pulse"):
     if not re.search(r"^" + re.escape(package) + r"$", packages, re.M):
         raise SystemExit("Falta paquete: " + package)
+# Ensure ISO QA assertions match the final (last-applied) desktop hook, not an older base hook.
+final_hook=Path("config/hooks/live/0300-novaos-golden-gate.hook.chroot").read_text()
+iso_test=Path("scripts/test-live-iso.sh").read_text()
+def final_heredoc(target):
+    marker=f"cat > {target} <<'EOF'\\n"
+    blocks=re.findall(re.escape(marker)+r"(.*?)\\nEOF", final_hook, re.S)
+    if not blocks:
+        raise SystemExit("No se encontró configuración final generada: "+target)
+    return blocks[-1]
+greeter=final_heredoc("/etc/lightdm/slick-greeter.conf")
+tint2=final_heredoc("/etc/skel/.config/tint2/nova-bar.conf")
+background=re.search(r"^background=(.+)$", greeter, re.M)
+panel_size=re.search(r"^panel_size = (.+)$", tint2, re.M)
+if not background or not panel_size:
+    raise SystemExit("La configuración final de Slick Greeter o Tint2 está incompleta")
+for setting in ("background="+background.group(1), "panel_size = "+panel_size.group(1)):
+    if f"grep -Fq '{setting}'" not in iso_test:
+        raise SystemExit("La QA de ISO no coincide con la configuración final: "+setting)
+if "nova-glass.png" in iso_test:
+    raise SystemExit("La QA aún contiene una referencia obsoleta a nova-glass.png")
+print("ISO QA assertions match final Slick Greeter wallpaper and Tint2 panel height: OK")
 print("NOVA hardware controls, network, audio, lock screen and glass menu: OK")
 PY
 
