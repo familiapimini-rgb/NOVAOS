@@ -55,8 +55,8 @@ for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-p
 final_hook=Path("config/hooks/live/0300-novaos-golden-gate.hook.chroot").read_text()
 iso_test=Path("scripts/test-live-iso.sh").read_text()
 def final_heredoc(target):
-    marker=f"cat > {target} <<'EOF'\\n"
-    blocks=re.findall(re.escape(marker)+r"(.*?)\\nEOF", final_hook, re.S)
+    marker=f"cat > {target} <<'EOF'"+chr(10)
+    blocks=re.findall(re.escape(marker)+r"(.*?)"+chr(10)+r"EOF", final_hook, re.S)
     if not blocks:
         raise SystemExit("No se encontró configuración final generada: "+target)
     return blocks[-1]
