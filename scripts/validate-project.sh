@@ -18,7 +18,8 @@ packages=(plank tint2 picom netsurf-gtk hardinfo2 slick-greeter light-locker yad
  firmware-intel-graphics firmware-intel-misc firmware-intel-sound firmware-mediatek
  firmware-nvidia-graphics firmware-nvidia-gsp firmware-qcom-soc firmware-qcom-media
  firmware-libertas firmware-samsung firmware-ti-connectivity firmware-cirrus
- firmware-bnx2 firmware-bnx2x firmware-cavium firmware-qlogic alsa-ucm-conf)
+ firmware-bnx2 firmware-bnx2x firmware-cavium firmware-qlogic alsa-ucm-conf
+ firmware-linux firmware-linux-free firmware-linux-nonfree xserver-xorg-video-vesa xserver-xorg-video-fbdev)
 for p in "${packages[@]}"; do
   grep -Eq "^$p$" config/package-lists/novaos.list.chroot || {
     echo "Falta paquete requerido: $p" >&2; exit 1;

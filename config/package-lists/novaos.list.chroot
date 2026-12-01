@@ -127,3 +127,9 @@ htop
 less
 nano
 parted
+# Universal baseline and fallback graphics compatibility
+firmware-linux
+firmware-linux-free
+firmware-linux-nonfree
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
