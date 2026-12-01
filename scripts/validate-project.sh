@@ -40,7 +40,7 @@ grep -Fq 'nova-personalize' config/hooks/live/0300-novaos-golden-gate.hook.chroo
 python3 - <<'PY'
 from pathlib import Path
 import re
-hook=Path("config/hooks/live/0200-novaos-desktop-completion.hook.chroot").read_text()
+hook=(Path("config/hooks/live/0200-novaos-desktop-completion.hook.chroot").read_text() + "\n" + Path("config/hooks/live/0300-novaos-golden-gate.hook.chroot").read_text())
 for marker in ("nova-volume", "nova-brightness", "nova-network", "nova-hardware",
                "nova-control-center", "nova-personalize", "nova-golden-gate", "startup.wav", "slick-greeter", "light-locker",
                "pipewire.socket", "lxpolkit", "position_mode = pointer"):
