@@ -45,6 +45,8 @@ required=(
  usr/bin/nova-network usr/bin/nova-bluetooth usr/bin/nova-hardware
  usr/bin/nova-audio-start usr/bin/nova-personalize usr/bin/nova-startup-sound usr/bin/nova-drivers
  usr/bin/nova-compositor-start usr/bin/nova-hardware-enable
+ usr/sbin/ethtool
+ usr/sbin/ip
  etc/systemd/system/nova-hardware-enable.service
  etc/modules-load.d/nova-laptop-input.conf
  etc/X11/xorg.conf.d/40-nova-libinput.conf
@@ -52,6 +54,9 @@ required=(
  usr/share/backgrounds/novaos/nova-nature-alpine.png
  usr/share/backgrounds/novaos/nova-nature-forest.png
  usr/share/backgrounds/novaos/nova-nature-coastal.png
+ usr/share/backgrounds/novaos/nova-nature-alpine.jpg
+ usr/share/backgrounds/novaos/nova-nature-forest.jpg
+ usr/share/backgrounds/novaos/nova-nature-coastal.jpg
  usr/sbin/plymouth-set-default-theme
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
@@ -109,7 +114,7 @@ SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print 
 grep -Fq 'FillStartColor=232;;244;;255;;58' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'FillEndColor=16;;34;;55;;86' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
-grep -Fq 'background=/usr/share/backgrounds/novaos/nova-nature-alpine.png' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Eq 'background=.*/nova-nature-alpine\.(jpg|png)' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'show-clock=true' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'content-align=center' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'greeter-session=slick-greeter' "$ROOT/etc/lightdm/lightdm.conf.d/50-novaos.conf"
@@ -131,12 +136,13 @@ grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' "$ROOT/usr/bin/nova-volume"
 grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-network"
 grep -Fq 'rfkill unblock all' "$ROOT/usr/bin/nova-hardware-enable"
 grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-hardware-enable"
+grep -Fq 'modprobe -b "$device_alias"' "$ROOT/usr/bin/nova-hardware-enable"
 grep -Fq 'bluetoothctl power on' "$ROOT/usr/bin/nova-hardware-enable"
 grep -Fq 'backend = "glx";' "$ROOT/usr/bin/nova-profile"
 grep -Fq 'blur-method = "dual_kawase";' "$ROOT/usr/bin/nova-profile"
 if grep -Fq 'glx-no-stencil = true;' "$ROOT/usr/bin/nova-profile"; then echo 'GLX blur must retain the stencil buffer' >&2; exit 1; fi
 grep -Fq 'backend = "xrender";' "$ROOT/usr/bin/nova-compositor-start"
-grep -Fq 'nova-nature-alpine.png' "$ROOT/etc/skel/.config/novaos/wallpaper"
+grep -Eq 'nova-nature-alpine\.(jpg|png)' "$ROOT/etc/skel/.config/novaos/wallpaper"
 grep -Fq 'elan_i2c' "$ROOT/etc/modules-load.d/nova-laptop-input.conf"
 grep -Fq 'Driver "libinput"' "$ROOT/etc/X11/xorg.conf.d/40-nova-libinput.conf"
 grep -Fq 'exec hardinfo2' "$ROOT/usr/bin/nova-hardware"
@@ -174,7 +180,7 @@ needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "firmware-mediatek","firmware-nvidia-graphics","firmware-nvidia-gsp",
         "firmware-qcom-soc","firmware-qcom-media","firmware-libertas",
         "firmware-samsung","firmware-ti-connectivity","firmware-cirrus",
-        "firmware-bnx2","firmware-bnx2x","firmware-cavium","firmware-qlogic"}
+        "firmware-bnx2","firmware-bnx2x","firmware-cavium","firmware-qlogic","firmware-ipw2x00","firmware-zd1211","firmware-carl9170","firmware-ath9k-htc","atmel-firmware","ethtool","iproute2"}
 missing=sorted(needed-installed)
 if missing:
     raise SystemExit("Paquetes faltantes: "+", ".join(missing))
