@@ -106,8 +106,8 @@ SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print 
   echo "Falta su-to-root para ejecutar el instalador gráfico con privilegios." >&2; exit 1;
 }
 
-grep -Fq 'FillStartColor=230;;242;;252;;78' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
-grep -Fq 'FillEndColor=18;;37;;58;;112' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
+grep -Fq 'FillStartColor=232;;244;;255;;58' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
+grep -Fq 'FillEndColor=16;;34;;55;;86' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
 grep -Fq 'background=/usr/share/backgrounds/novaos/nova-nature-alpine.png' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'show-clock=true' "$ROOT/etc/lightdm/slick-greeter.conf"
@@ -146,7 +146,7 @@ grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/
 grep -Fq 'MODE=auto' "$ROOT/usr/bin/nova-dock-config"
 grep -Fq 'Plymouth.SetBootProgressFunction' "$ROOT/usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.script"
 grep -Fq 'nova-startup-sound' "$ROOT/etc/skel/.config/openbox/autostart"
-grep -Fq 'nova-golden-gate.png' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Fq 'nova-nature-alpine.png' "$ROOT/etc/lightdm/slick-greeter.conf"
 
 python3 - "$ROOT" <<'PY'
 from pathlib import Path
