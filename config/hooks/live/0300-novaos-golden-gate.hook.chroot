@@ -55,22 +55,22 @@ EOF
 cat > /usr/share/themes/NOVA-MacGlass/openbox-3/close.xbm <<'EOF'
 #define close_width 7
 #define close_height 7
-static unsigned char close_bits[] = { 0x1c, 0x22, 0x41, 0x41, 0x41, 0x22, 0x1c };
+static unsigned char close_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
 EOF
 cat > /usr/share/themes/NOVA-MacGlass/openbox-3/iconify.xbm <<'EOF'
 #define iconify_width 7
 #define iconify_height 7
-static unsigned char iconify_bits[] = { 0x1c, 0x22, 0x41, 0x41, 0x41, 0x22, 0x1c };
+static unsigned char iconify_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
 EOF
 cat > /usr/share/themes/NOVA-MacGlass/openbox-3/max.xbm <<'EOF'
 #define max_width 7
 #define max_height 7
-static unsigned char max_bits[] = { 0x1c, 0x22, 0x41, 0x41, 0x41, 0x22, 0x1c };
+static unsigned char max_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
 EOF
 cat > /usr/share/themes/NOVA-MacGlass/openbox-3/max_toggled.xbm <<'EOF'
 #define max_toggled_width 7
 #define max_toggled_height 7
-static unsigned char max_toggled_bits[] = { 0x1c, 0x22, 0x41, 0x41, 0x41, 0x22, 0x1c };
+static unsigned char max_toggled_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c };
 EOF
 cat > /etc/skel/.config/openbox/rc.xml <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -419,8 +419,8 @@ gtk-icon-theme-name=Papirus
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=0
 EOL
-  sed -i 's/#14283e 78/#eaf1f6 94/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
-  sed -i 's/#14283e 94/#eaf1f6 97/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 96/#e4a06e 96/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+  sed -i 's/#14283e 58/#eaf1f6 58/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#14283e 76/#eaf1f6 82/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 90/#e4a06e 90/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
 else
   cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
 [Settings]
@@ -429,8 +429,8 @@ gtk-icon-theme-name=Papirus-Dark
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=1
 EOL
-  sed -i 's/#eaf1f6 94/#14283e 78/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
-  sed -i 's/#eaf1f6 97/#14283e 94/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 96/#d77d6b 96/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+  sed -i 's/#eaf1f6 58/#14283e 58/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 82/#14283e 76/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 90/#d77d6b 90/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
 fi
 
 /usr/bin/nova-profile
