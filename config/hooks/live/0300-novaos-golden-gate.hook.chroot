@@ -3,7 +3,7 @@ set -eu
 
 # NOVA 1.1 visual refresh: Golden Gate, auto-hide dock, Plymouth and user tuning.
 BG=/usr/share/backgrounds/novaos
-mkdir -p "$BG" /usr/share/plymouth/themes/nova-golden-gate \
+mkdir -p "$BG" /etc/plymouth /usr/share/plymouth/themes/nova-golden-gate \
   /usr/share/sounds/novaos /usr/lib/novaos
 mkdir -p /etc/skel/.config/novaos /etc/skel/.config/gtk-3.0
 
@@ -328,8 +328,8 @@ gtk-icon-theme-name=Papirus
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=0
 EOL
-  sed -i 's/#17243a 78/#eaf1f6 94/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
-  sed -i 's/#17243a 94/#eaf1f6 97/; s/#f4f7fb 100/#1b2d40 100/; s/#668fbd 96/#e4a06e 96/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+  sed -i 's/#14283e 78/#eaf1f6 94/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#14283e 94/#eaf1f6 97/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 96/#e4a06e 96/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
 else
   cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
 [Settings]
@@ -338,8 +338,8 @@ gtk-icon-theme-name=Papirus-Dark
 gtk-font-name=DejaVu Sans 10
 gtk-application-prefer-dark-theme=1
 EOL
-  sed -i 's/#eaf1f6 94/#17243a 78/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
-  sed -i 's/#eaf1f6 97/#17243a 94/; s/#1b2d40 100/#f4f7fb 100/; s/#e4a06e 96/#668fbd 96/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+  sed -i 's/#eaf1f6 94/#14283e 78/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 97/#14283e 94/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 96/#d77d6b 96/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
 fi
 
 /usr/bin/nova-profile

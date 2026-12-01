@@ -44,7 +44,7 @@ required=(
  usr/bin/nova-control-center usr/bin/nova-volume usr/bin/nova-brightness
  usr/bin/nova-network usr/bin/nova-bluetooth usr/bin/nova-hardware
  usr/bin/nova-audio-start usr/bin/nova-personalize usr/bin/nova-startup-sound
- usr/bin/plymouth-set-default-theme
+ usr/sbin/plymouth-set-default-theme
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
  usr/share/backgrounds/novaos/nova-golden-gate.png
