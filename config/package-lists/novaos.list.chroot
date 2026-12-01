@@ -67,15 +67,25 @@ fonts-noto-core
 # Red, Bluetooth, audio, brillo, energia
 network-manager
 network-manager-gnome
+wpasupplicant
+iw
+wireless-regdb
 bluez
 blueman
 pipewire
 pipewire-audio
+pipewire-alsa
+rtkit
+libspa-0.2-bluetooth
 pipewire-pulse
 alsa-ucm-conf
 wireplumber
 pavucontrol
 alsa-utils
+xserver-xorg-input-libinput
+libinput-tools
+i2c-tools
+evtest
 playerctl
 brightnessctl
 acpi
