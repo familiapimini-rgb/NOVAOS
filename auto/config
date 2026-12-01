@@ -12,5 +12,5 @@ lb config noauto \
   --debian-installer-gui false \
   --apt-recommends false \
   --iso-volume NOVAOS_1_0_0 \
-  --bootappend-live "boot=live components username=user locales=es_CO.UTF-8 keyboard-layouts=latam timezone=America/Bogota" \
+  --bootappend-live "boot=live components username=user locales=es_CO.UTF-8 keyboard-layouts=latam timezone=America/Bogota quiet splash" \
   "$@"

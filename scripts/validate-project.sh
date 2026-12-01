@@ -5,6 +5,7 @@ cd "$ROOT"
 required=(README.md LICENSE auto/config config/package-lists/novaos.list.chroot
  config/hooks/live/0100-novaos-system.hook.chroot
  config/hooks/live/0200-novaos-desktop-completion.hook.chroot
+ config/hooks/live/0300-novaos-golden-gate.hook.chroot
  scripts/build-iso.sh scripts/test-live-iso.sh scripts/measure-idle.sh)
 for f in "${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
 for f in auto/config config/hooks/live/*.hook.chroot; do sh -n "$f"; done
@@ -12,7 +13,7 @@ for f in scripts/*.sh; do bash -n "$f"; done
 
 packages=(plank tint2 picom netsurf-gtk hardinfo2 slick-greeter light-locker yad
  network-manager network-manager-gnome pipewire pipewire-pulse wireplumber
- pavucontrol brightnessctl lxpolkit)
+ pavucontrol brightnessctl lxpolkit plymouth plymouth-themes)
 for p in "${packages[@]}"; do
   grep -Eq "^$p$" config/package-lists/novaos.list.chroot || {
     echo "Falta paquete requerido: $p" >&2; exit 1;
@@ -30,13 +31,18 @@ grep -Fq 'FillStartColor=225;;238;;255;;142' config/hooks/live/0100-novaos-syste
 grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'Theme=nova-golden-gate' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'Plymouth.SetBootProgressFunction' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'MODE=auto' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'icon-size "$ICON"' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'nova-personalize' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 
 python3 - <<'PY'
 from pathlib import Path
 import re
 hook=Path("config/hooks/live/0200-novaos-desktop-completion.hook.chroot").read_text()
 for marker in ("nova-volume", "nova-brightness", "nova-network", "nova-hardware",
-               "nova-control-center", "slick-greeter", "light-locker",
+               "nova-control-center", "nova-personalize", "nova-golden-gate", "startup.wav", "slick-greeter", "light-locker",
                "pipewire.socket", "lxpolkit", "position_mode = pointer"):
     if marker not in hook:
         raise SystemExit("Falta integración de escritorio: " + marker)

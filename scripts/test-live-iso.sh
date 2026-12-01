@@ -43,10 +43,19 @@ required=(
  usr/bin/nova-dock-config usr/bin/nova-status usr/bin/nova-profile
  usr/bin/nova-control-center usr/bin/nova-volume usr/bin/nova-brightness
  usr/bin/nova-network usr/bin/nova-bluetooth usr/bin/nova-hardware
- usr/bin/nova-audio-start
+ usr/bin/nova-audio-start usr/bin/nova-personalize usr/bin/nova-startup-sound
+ usr/bin/plymouth-set-default-theme
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
- usr/share/backgrounds/novaos/nova-glass.png
+ usr/share/backgrounds/novaos/nova-golden-gate.png
+ usr/share/backgrounds/novaos/nova-golden-gate-night.png
+ usr/share/sounds/novaos/startup.wav
+ usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.plymouth
+ usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.script
+ usr/share/plymouth/themes/nova-golden-gate/logo.png
+ usr/share/plymouth/themes/nova-golden-gate/progress-track.png
+ usr/share/plymouth/themes/nova-golden-gate/progress-fill.png
+ etc/plymouth/plymouthd.conf
  etc/lightdm/slick-greeter.conf
  etc/lightdm/lightdm.conf.d/50-novaos.conf
  usr/share/applications/nova-installer.desktop
@@ -99,6 +108,10 @@ grep -Fq 'lxpolkit' "$ROOT/etc/skel/.config/openbox/autostart"
 grep -Fq 'nova-audio-start' "$ROOT/etc/skel/.config/openbox/autostart"
 grep -Fq 'light-locker --lock-on-suspend' "$ROOT/etc/skel/.config/openbox/autostart"
 grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/nova-bar.conf"
+grep -Fq 'MODE=auto' "$ROOT/usr/bin/nova-dock-config"
+grep -Fq 'Plymouth.SetBootProgressFunction' "$ROOT/usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.script"
+grep -Fq 'nova-startup-sound' "$ROOT/etc/skel/.config/openbox/autostart"
+grep -Fq 'nova-golden-gate.png' "$ROOT/etc/lightdm/slick-greeter.conf"
 
 python3 - "$ROOT" <<'PY'
 from pathlib import Path
@@ -117,7 +130,7 @@ for para in status.split("\n\n"):
 needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "jgmenu","picom","lightdm","slick-greeter","light-locker","pcmanfm",
         "netsurf-gtk","hardinfo2","yad","debian-installer-launcher","user-setup",
-        "sudo","menu","librsvg2-bin","network-manager","network-manager-gnome",
+        "sudo","menu","librsvg2-bin","plymouth","plymouth-themes","network-manager","network-manager-gnome",
         "pipewire","pipewire-pulse","wireplumber","pavucontrol","zram-tools"}
 missing=sorted(needed-installed)
 if missing:
@@ -130,5 +143,5 @@ PY
 
 sha256sum "$ISO"
 echo "NOVAOS LIVE STATIC QA: PASS"
-echo "BIOS + UEFI + ISO9660 + SquashFS + installer + NOVA Glass + hardware controls + desktop integration: PASS"
+echo "BIOS + UEFI + ISO9660 + SquashFS + installer + NOVA Golden Gate Plymouth + auto-hide dock + startup sound + personalization + hardware controls: PASS"
 echo "Inicio gráfico, bloqueo interactivo, Wi-Fi/audio y consumo RAM deben probarse en hardware real."

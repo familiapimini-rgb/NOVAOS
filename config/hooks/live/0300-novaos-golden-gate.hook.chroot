@@ -1,0 +1,557 @@
+#!/bin/sh
+set -eu
+
+# NOVA 1.1 visual refresh: Golden Gate, auto-hide dock, Plymouth and user tuning.
+BG=/usr/share/backgrounds/novaos
+mkdir -p "$BG" /usr/share/plymouth/themes/nova-golden-gate \
+  /usr/share/sounds/novaos /usr/lib/novaos
+mkdir -p /etc/skel/.config/novaos /etc/skel/.config/gtk-3.0
+
+# Original Golden Gate Bridge artwork: sunset edition.
+cat > "$BG/nova-golden-gate.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#172942"/><stop offset=".36" stop-color="#64758a"/><stop offset=".67" stop-color="#e69b83"/><stop offset="1" stop-color="#f7c69c"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff0c9" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd4a8" stop-opacity=".36"/><stop offset="1" stop-color="#ffd4a8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#365b70"/><stop offset=".45" stop-color="#1d435a"/><stop offset="1" stop-color="#102b43"/></linearGradient>
+ <linearGradient id="bridge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5a06f"/><stop offset="1" stop-color="#b94f48"/></linearGradient>
+ <linearGradient id="mist" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e8b9a7" stop-opacity="0"/><stop offset=".5" stop-color="#f5d5c3" stop-opacity=".42"/><stop offset="1" stop-color="#e8b9a7" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<circle cx="1460" cy="390" r="310" fill="url(#sun)"/>
+<path d="M0 635 Q170 560 340 605 T700 600 Q1030 520 1280 602 T1920 570 V810 H0Z" fill="#647481" opacity=".55"/>
+<path d="M0 685 Q250 570 470 665 T900 630 T1430 650 T1920 610 V850 H0Z" fill="#344f65" opacity=".72"/>
+<!-- San Francisco skyline -->
+<g fill="#233d52" opacity=".86">
+ <path d="M40 693v-50h26v-40h34v90h22v-62h35v62h27v-112h25v112h22v-78h42v78h19v-51h24v51h22v-94h31v94h23v-61h31v61h25v-43h22v43h35v-72h24v72h24v-52h34v52h24v-84h25v84h18v-57h38v57z"/>
+ <path d="M255 602v-56h8v-13h7v13h8v56M503 619v-86h8v-17h8v17h8v86M680 640v-90h6v-16h8v16h7v90"/>
+</g>
+<!-- Bay water -->
+<path d="M0 744 Q380 708 720 760 T1390 742 T1920 750 V1080 H0Z" fill="url(#water)"/>
+<path d="M0 825 Q370 785 740 827 T1460 817 T1920 826" fill="none" stroke="#e7b9a3" stroke-opacity=".25" stroke-width="5"/>
+<path d="M0 910 Q360 880 700 918 T1300 907 T1920 920" fill="none" stroke="#9dc3cf" stroke-opacity=".23" stroke-width="4"/>
+<path d="M120 1000h600m90 0h240m90 0h490M210 865h340m110 0h290m120 0h310" stroke="#f3c7aa" stroke-opacity=".18" stroke-width="4"/>
+<!-- Golden Gate suspension bridge -->
+<g fill="none" stroke="#9e4946" stroke-linecap="round" stroke-linejoin="round" opacity=".45">
+ <path d="M210 675 Q960 104 1710 675" stroke-width="18"/>
+ <path d="M525 350V742 M1395 350V742" stroke-width="28"/>
+ <path d="M485 385h80m-80 52h80m-80 52h80m-80 52h80m-80 52h80m-80 52h80" stroke-width="10"/>
+ <path d="M1355 385h80m-80 52h80m-80 52h80m-80 52h80m-80 52h80m-80 52h80" stroke-width="10"/>
+</g>
+<g fill="none" stroke="url(#bridge)" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M205 655 Q960 95 1715 655" stroke-width="13"/>
+ <path d="M525 310V748 M1395 310V748" stroke-width="22"/>
+ <path d="M487 358h76m-76 52h76m-76 52h76m-76 52h76m-76 52h76m-76 52h76" stroke-width="7"/>
+ <path d="M1357 358h76m-76 52h76m-76 52h76m-76 52h76m-76 52h76m-76 52h76" stroke-width="7"/>
+ <path d="M205 655 Q960 95 1715 655" stroke="#ffd2a6" stroke-width="3" opacity=".7"/>
+ <path d="M525 310h-33m33 0h33m837 0h-33m33 0h33" stroke-width="10"/>
+ <path d="M210 655L525 310L1395 310L1710 655" stroke="#e9956d" stroke-width="5" opacity=".9"/>
+ <!-- Vertical suspender cables -->
+ <path d="M300 590V620 M370 540V620 M440 488V620 M610 395V620 M690 345V620 M770 300V620 M850 258V620 M930 230V620 M1010 230V620 M1090 258V620 M1170 300V620 M1250 345V620 M1330 395V620 M1480 488V620 M1550 540V620 M1620 590V620" stroke-width="4" opacity=".92"/>
+</g>
+<path d="M130 665 Q960 640 1790 665" stroke="#f7b17e" stroke-width="18" fill="none"/>
+<path d="M130 676 Q960 651 1790 676" stroke="#f9d2ae" stroke-width="3" fill="none" opacity=".8"/>
+<!-- Headlands and coastal haze -->
+<path d="M0 744 Q190 675 375 725 Q510 755 610 745 L610 810H0Z" fill="#1a4053" opacity=".9"/>
+<path d="M1510 740 Q1690 650 1920 704 V830H1510Z" fill="#1b4055" opacity=".88"/>
+<rect y="620" width="1920" height="160" fill="url(#mist)" opacity=".6"/>
+</svg>
+EOF
+rsvg-convert -w 1920 -h 1080 -o "$BG/nova-golden-gate.png" "$BG/nova-golden-gate.svg"
+
+# Night variation, keeping the same recognizable bridge composition.
+sed \
+  -e 's/#172942/#08172d/g' \
+  -e 's/#64758a/#1b3b59/g' \
+  -e 's/#e69b83/#4d6c83/g' \
+  -e 's/#f7c69c/#162f4a/g' \
+  -e 's/#fff0c9/#f4c18b/g' \
+  -e 's/#ffd4a8/#f2a56c/g' \
+  -e 's/#365b70/#18384f/g' \
+  -e 's/#1d435a/#102b43/g' \
+  -e 's/#102b43/#071b30/g' \
+  -e 's/#f5a06f/#d77e63/g' \
+  -e 's/#b94f48/#853f49/g' \
+  "$BG/nova-golden-gate.svg" > "$BG/nova-golden-gate-night.svg"
+rsvg-convert -w 1920 -h 1080 -o "$BG/nova-golden-gate-night.png" "$BG/nova-golden-gate-night.svg"
+
+# NOVA wordmark and progress indicator for Plymouth.
+cat > /usr/share/plymouth/themes/nova-golden-gate/logo.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="118" viewBox="0 0 420 118">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe3b4"/><stop offset=".55" stop-color="#f6a875"/><stop offset="1" stop-color="#d66c62"/></linearGradient></defs>
+<rect x="2" y="2" width="114" height="114" rx="32" fill="#132942" fill-opacity=".72" stroke="#f7d4b3" stroke-opacity=".75" stroke-width="2"/>
+<path d="M59 20 72 48 103 53 80 75 86 105 59 90 32 105 38 75 15 53 46 48Z" fill="url(#gold)" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+<circle cx="59" cy="64" r="10" fill="#fff5df"/>
+<text x="139" y="77" fill="#fff4e8" font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="600" letter-spacing="7">NOVA</text>
+<text x="144" y="101" fill="#f7c6a5" font-family="DejaVu Sans, sans-serif" font-size="12" letter-spacing="5">GOLDEN GATE EDITION</text>
+</svg>
+EOF
+cat > /usr/share/plymouth/themes/nova-golden-gate/progress-track.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="10"><rect x="1" y="1" width="418" height="8" rx="4" fill="#f8eee5" fill-opacity=".28" stroke="#fff" stroke-opacity=".32"/></svg>
+EOF
+cat > /usr/share/plymouth/themes/nova-golden-gate/progress-fill.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="416" height="6"><defs><linearGradient id="p"><stop stop-color="#f5d6a8"/><stop offset=".55" stop-color="#f2a779"/><stop offset="1" stop-color="#db7369"/></linearGradient></defs><rect width="416" height="6" rx="3" fill="url(#p)"/></svg>
+EOF
+rsvg-convert -w 420 -h 118 -o /usr/share/plymouth/themes/nova-golden-gate/logo.png /usr/share/plymouth/themes/nova-golden-gate/logo.svg
+rsvg-convert -w 420 -h 10 -o /usr/share/plymouth/themes/nova-golden-gate/progress-track.png /usr/share/plymouth/themes/nova-golden-gate/progress-track.svg
+rsvg-convert -w 416 -h 6 -o /usr/share/plymouth/themes/nova-golden-gate/progress-fill.png /usr/share/plymouth/themes/nova-golden-gate/progress-fill.svg
+cp "$BG/nova-golden-gate-night.png" /usr/share/plymouth/themes/nova-golden-gate/background.png
+
+cat > /usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.plymouth <<'EOF'
+[Plymouth Theme]
+Name=NOVA Golden Gate
+Description=NOVAOS centered logo and progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/nova-golden-gate
+ScriptFile=/usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.script
+EOF
+cat > /usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.script <<'EOF'
+Window.SetBackgroundTopColor (0.035, 0.075, 0.13);
+Window.SetBackgroundBottomColor (0.015, 0.035, 0.075);
+
+background_image = Image ("background.png");
+background_scaled = background_image.Scale (Window.GetWidth (), Window.GetHeight ());
+background_sprite = Sprite (background_scaled);
+background_sprite.SetPosition (0, 0, -100);
+
+logo_image = Image ("logo.png");
+logo_sprite = Sprite (logo_image);
+logo_sprite.SetPosition (Window.GetWidth () / 2 - logo_image.GetWidth () / 2,
+                         Window.GetHeight () / 2 - 88, 10);
+
+track_image = Image ("progress-track.png");
+track_sprite = Sprite (track_image);
+track_x = Window.GetWidth () / 2 - track_image.GetWidth () / 2;
+track_y = Window.GetHeight () / 2 + 54;
+track_sprite.SetPosition (track_x, track_y, 20);
+
+fill_original = Image ("progress-fill.png");
+fill_sprite = Sprite ();
+fill_sprite.SetPosition (track_x + 2, track_y + 2, 21);
+current_width = 0;
+
+fun progress_callback (duration, progress)
+{
+  width = Math.Int (fill_original.GetWidth () * progress);
+  if (width < 1) width = 1;
+  if (width > fill_original.GetWidth ()) width = fill_original.GetWidth ();
+  if (width != current_width)
+  {
+    fill_image = fill_original.Scale (width, fill_original.GetHeight ());
+    fill_sprite.SetImage (fill_image);
+    current_width = width;
+  }
+}
+
+Plymouth.SetBootProgressFunction (progress_callback);
+EOF
+
+cat > /etc/plymouth/plymouthd.conf <<'EOF'
+[Daemon]
+Theme=nova-golden-gate
+ShowDelay=0
+DeviceTimeout=8
+EOF
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  plymouth-set-default-theme -R nova-golden-gate
+fi
+if command -v update-initramfs >/dev/null 2>&1; then
+  update-initramfs -u -k all
+fi
+
+# Thin, wide, translucent dock. AUTO is true mouse-away auto-hide, not window-only intelligent hide.
+cat > /usr/share/plank/themes/NOVA-Glass/dock.theme <<'EOF'
+[PlankTheme]
+TopRoundness=15
+BottomRoundness=15
+LineWidth=1
+OuterStrokeColor=250;;203;;164;;92
+FillStartColor=232;;242;;250;;145
+FillEndColor=16;;34;;55;;190
+InnerStrokeColor=255;;255;;255;;48
+
+[PlankDockTheme]
+HorizPadding=12
+TopPadding=2
+BottomPadding=2
+ItemPadding=3
+IndicatorSize=4
+IconShadowSize=1
+UrgentBounceHeight=1.3
+LaunchBounceHeight=0.8
+ActiveBounceHeight=0.8
+GlowSize=0
+FadeOpacity=1
+FadeTime=180
+HideTime=180
+CascadeHide=true
+EOF
+
+cat > /usr/bin/nova-dock-config <<'EOF'
+#!/bin/sh
+set -eu
+SCHEMA='net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/'
+mkdir -p "$HOME/.config/novaos"
+PROFILE="$(cat "$HOME/.config/novaos/profile" 2>/dev/null || echo standard)"
+SIZE="$(cat "$HOME/.config/novaos/dock-size" 2>/dev/null || echo auto)"
+HIDE="$(cat "$HOME/.config/novaos/dock-hide" 2>/dev/null || echo auto)"
+case "$SIZE" in
+  compact) ICON=38 ;;
+  wide) ICON=44 ;;
+  *) case "$PROFILE" in lite) ICON=38 ;; plus|max) ICON=44 ;; *) ICON=42 ;; esac ;;
+esac
+case "$HIDE" in
+  smart) MODE=intelligent ;;
+  always) MODE=none ;;
+  *) MODE=auto ;;
+esac
+gsettings set "$SCHEMA" theme "'NOVA-Glass'" 2>/dev/null || true
+gsettings set "$SCHEMA" position "'bottom'" 2>/dev/null || true
+gsettings set "$SCHEMA" alignment "'center'" 2>/dev/null || true
+gsettings set "$SCHEMA" items-alignment "'center'" 2>/dev/null || true
+gsettings set "$SCHEMA" hide-mode "'$MODE'" 2>/dev/null || true
+gsettings set "$SCHEMA" unhide-delay 80 2>/dev/null || true
+gsettings set "$SCHEMA" hide-delay 260 2>/dev/null || true
+gsettings set "$SCHEMA" icon-size "$ICON" 2>/dev/null || true
+gsettings set "$SCHEMA" zoom-enabled true 2>/dev/null || true
+gsettings set "$SCHEMA" zoom-percent 122 2>/dev/null || true
+gsettings set "$SCHEMA" show-dock-item false 2>/dev/null || true
+gsettings set "$SCHEMA" dock-items "['nova-finder.dockitem', 'nova-browser.dockitem', 'nova-settings.dockitem', 'nova-personalize.dockitem', 'nova-hardware.dockitem', 'nova-terminal.dockitem', 'nova-power.dockitem']" 2>/dev/null || true
+EOF
+
+# Hardware-aware blur profiles with a user-selectable override.
+cat > /usr/bin/nova-profile <<'EOF'
+#!/bin/sh
+set -eu
+MEM_KIB="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+REQUESTED="$(cat "$HOME/.config/novaos/performance" 2>/dev/null || echo auto)"
+GPU=0
+for dev in /dev/dri/renderD*; do
+  [ -e "$dev" ] && GPU=1
+done
+
+case "$REQUESTED" in
+  eco) PROFILE=lite; KERNEL=3x3box ;;
+  balanced)
+    if [ "$MEM_KIB" -lt 4194304 ]; then PROFILE=standard; KERNEL=5x5box
+    else PROFILE=plus; KERNEL=7x7box; fi
+    ;;
+  visual)
+    if [ "$MEM_KIB" -lt 2097152 ]; then PROFILE=lite; KERNEL=3x3box
+    elif [ "$MEM_KIB" -lt 4194304 ]; then PROFILE=standard; KERNEL=5x5box
+    else PROFILE=max; KERNEL=9x9box; fi
+    ;;
+  *)
+    if [ "$MEM_KIB" -lt 2097152 ]; then PROFILE=lite; KERNEL=3x3box
+    elif [ "$MEM_KIB" -lt 4194304 ]; then PROFILE=standard; KERNEL=5x5box
+    elif [ "$MEM_KIB" -lt 8388608 ]; then PROFILE=plus; KERNEL=7x7box
+    else PROFILE=max; KERNEL=9x9box; fi
+    if [ "$GPU" -eq 0 ]; then
+      case "$PROFILE" in
+        max) PROFILE=plus; KERNEL=7x7box ;;
+        plus) PROFILE=standard; KERNEL=5x5box ;;
+      esac
+    fi
+    ;;
+esac
+
+mkdir -p "$HOME/.config/novaos" "$HOME/.config/picom"
+printf '%s\n' "$PROFILE" > "$HOME/.config/novaos/profile"
+printf '%s\n' "$MEM_KIB" > "$HOME/.config/novaos/detected-memory-kib"
+cat > "$HOME/.config/picom/picom.conf" <<EOC
+backend = "xrender";
+vsync = false;
+shadow = true;
+shadow-radius = 9;
+shadow-offset-x = -4;
+shadow-offset-y = -4;
+shadow-opacity = 0.20;
+fading = true;
+fade-delta = 5;
+inactive-opacity = 1.0;
+frame-opacity = 1.0;
+blur-background = true;
+blur-method = "kernel";
+blur-kern = "$KERNEL";
+blur-background-exclude = [];
+EOC
+EOF
+
+# NOVA personalization: visual taste, dock behavior, and hardware-aware performance.
+cat > /usr/bin/nova-personalize <<'EOF'
+#!/bin/sh
+set -eu
+mkdir -p "$HOME/.config/novaos" "$HOME/.config/gtk-3.0"
+PERF="$(cat "$HOME/.config/novaos/performance" 2>/dev/null || echo auto)"
+HIDE="$(cat "$HOME/.config/novaos/dock-hide" 2>/dev/null || echo auto)"
+SIZE="$(cat "$HOME/.config/novaos/dock-size" 2>/dev/null || echo auto)"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-golden-gate.png)"
+STYLE="$(cat "$HOME/.config/novaos/appearance" 2>/dev/null || echo dark)"
+case "$PERF" in eco) PERF_UI=Eco ;; balanced) PERF_UI=Balanced ;; visual) PERF_UI=Visual ;; *) PERF_UI=Auto ;; esac
+case "$HIDE" in smart) HIDE_UI='Smart-hide' ;; always) HIDE_UI='Always visible' ;; *) HIDE_UI='Auto-hide' ;; esac
+case "$SIZE" in compact) SIZE_UI=Compact ;; wide) SIZE_UI=Wide ;; *) SIZE_UI=Standard ;; esac
+case "$WALL" in nova-golden-gate-night.png) WALL_UI='Golden Gate Night' ;; *) WALL_UI='Golden Gate Sunset' ;; esac
+case "$STYLE" in light) STYLE_UI='Light Glass' ;; *) STYLE_UI='Dark Glass' ;; esac
+
+RESULT="$(yad --form --title='NOVA · Personalización' --center --width=520 \
+  --text='Elige la apariencia y el equilibrio entre fluidez y efectos visuales.' \
+  --separator='|' \
+  --field='Performance:CB' "$PERF_UI!Auto!Eco!Balanced!Visual" \
+  --field='Dock behavior:CB' "$HIDE_UI!Auto-hide!Smart-hide!Always visible" \
+  --field='Dock size:CB' "$SIZE_UI!Compact!Standard!Wide" \
+  --field='Wallpaper:CB' "$WALL_UI!Golden Gate Sunset!Golden Gate Night" \
+  --field='Appearance:CB' "$STYLE_UI!Dark Glass!Light Glass" \
+  --button='Cancel:1' --button='Apply:0')" || exit 0
+
+IFS='|' read -r PERF_UI HIDE_UI SIZE_UI WALL_UI STYLE_UI <<EOF_RESULT
+$RESULT
+EOF_RESULT
+case "$PERF_UI" in Eco) PERF=eco ;; Balanced) PERF=balanced ;; Visual) PERF=visual ;; *) PERF=auto ;; esac
+case "$HIDE_UI" in 'Smart-hide') HIDE=smart ;; 'Always visible') HIDE=always ;; *) HIDE=auto ;; esac
+case "$SIZE_UI" in Compact) SIZE=compact ;; Wide) SIZE=wide ;; *) SIZE=auto ;; esac
+case "$WALL_UI" in 'Golden Gate Night') WALL=nova-golden-gate-night.png ;; *) WALL=nova-golden-gate.png ;; esac
+case "$STYLE_UI" in 'Light Glass') STYLE=light ;; *) STYLE=dark ;; esac
+
+printf '%s\n' "$PERF" > "$HOME/.config/novaos/performance"
+printf '%s\n' "$HIDE" > "$HOME/.config/novaos/dock-hide"
+printf '%s\n' "$SIZE" > "$HOME/.config/novaos/dock-size"
+printf '%s\n' "$WALL" > "$HOME/.config/novaos/wallpaper"
+printf '%s\n' "$STYLE" > "$HOME/.config/novaos/appearance"
+
+if [ "$STYLE" = light ]; then
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Adwaita
+gtk-icon-theme-name=Papirus
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=0
+EOL
+  sed -i 's/#17243a 78/#eaf1f6 94/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#17243a 94/#eaf1f6 97/; s/#f4f7fb 100/#1b2d40 100/; s/#668fbd 96/#e4a06e 96/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+else
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Adwaita-dark
+gtk-icon-theme-name=Papirus-Dark
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=1
+EOL
+  sed -i 's/#eaf1f6 94/#17243a 78/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 97/#17243a 94/; s/#1b2d40 100/#f4f7fb 100/; s/#e4a06e 96/#668fbd 96/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+fi
+
+/usr/bin/nova-profile
+/usr/bin/nova-dock-config
+WALL_PATH="/usr/share/backgrounds/novaos/$WALL"
+[ -s "$WALL_PATH" ] && feh --bg-fill "$WALL_PATH" >/dev/null 2>&1 || true
+pkill -x picom 2>/dev/null || true
+picom --config "$HOME/.config/picom/picom.conf" --daemon >/dev/null 2>&1 || true
+yad --info --title='NOVA · Aplicado' --width=380 \
+  --text="Preferencias aplicadas.\nPerfil detectado: $(cat "$HOME/.config/novaos/profile").\nLos cambios de tema GTK se reflejan al abrir de nuevo las aplicaciones." \
+  --button=OK
+EOF
+
+cat > /usr/bin/nova-startup-sound <<'EOF'
+#!/bin/sh
+set -eu
+SOUND=/usr/share/sounds/novaos/startup.wav
+[ -s "$SOUND" ] || exit 0
+sleep 2
+command -v aplay >/dev/null 2>&1 || exit 0
+aplay -q "$SOUND" >/dev/null 2>&1 || true
+EOF
+
+# Consistent menu and Control Center entries.
+cat > /usr/bin/nova-control-center <<'EOF'
+#!/bin/sh
+set -eu
+{
+  printf '%s\n' 'Wi-Fi y redes,nova-network,network-wireless'
+  printf '%s\n' 'Bluetooth,nova-bluetooth,bluetooth'
+  printf '%s\n' 'Volumen,nova-volume,audio-volume-high'
+  printf '%s\n' 'Brillo,nova-brightness,display-brightness'
+  printf '%s\n' 'Pantallas,nova-display,video-display'
+  printf '%s\n' 'Información del sistema,nova-hardware,nova-hardware'
+  printf '%s\n' 'Personalizar NOVA,nova-personalize,preferences-desktop-theme'
+  printf '%s\n' 'Apariencia,lxappearance,preferences-desktop-theme'
+  printf '%s\n' 'Archivos,nova-finder,nova-finder'
+  printf '%s\n' 'Ubicación GPS,nova-location,mark-location'
+  printf '%s\n' 'Actualizaciones,nova-update,system-software-update'
+  printf '%s\n' '^sep()'
+  printf '%s\n' 'Bloquear pantalla,nova-lock,system-lock-screen'
+  printf '%s\n' 'Energía,nova-power-menu,system-shutdown'
+} | jgmenu --simple
+EOF
+
+cat > /etc/skel/.config/jgmenu/jgmenurc <<'EOF'
+stay_alive = 0
+csv_cmd = apps
+tint2_look = 1
+position_mode = pointer
+respect_workarea = 1
+menu_width = 330
+menu_height = 570
+menu_padding = 14
+item_height = 38
+item_radius = 12
+menu_border = 1
+menu_radius = 18
+menu_halign = left
+menu_valign = top
+menu_margin_x = 7
+menu_margin_y = 30
+font = DejaVu Sans 10
+icon_size = 25
+color_menu_bg = #14283e 94
+color_menu_border = #eab486 76
+color_norm_bg = #14283e 0
+color_norm_fg = #f8f3ed 100
+color_sel_bg = #d77d6b 96
+color_sel_fg = #ffffff 100
+EOF
+cat > /etc/skel/.config/jgmenu/prepend.csv <<'EOF'
+NOVA Control Center,nova-control-center,nova-control-center
+Personalizar NOVA,nova-personalize,preferences-desktop-theme
+NOVA Finder,nova-finder,nova-finder
+NOVA Browser,nova-browser,nova-browser
+Información del sistema,nova-hardware,nova-hardware
+^sep()
+Wi-Fi y redes,nova-network,network-wireless
+Bluetooth,nova-bluetooth,bluetooth
+Volumen,nova-volume,audio-volume-high
+Brillo,nova-brightness,display-brightness
+Pantallas,nova-display,video-display
+^sep()
+Instalar NOVAOS,su-to-root -X -c /usr/sbin/debian-installer-launcher,system-software-install
+EOF
+cat > /etc/skel/.config/tint2/nova-bar.conf <<'EOF'
+rounded = 0
+border_width = 0
+background_color = #14283e 78
+border_color = #eab486 44
+panel_monitor = all
+panel_position = top center horizontal
+panel_size = 100% 28
+panel_margin = 0 0
+panel_padding = 12 1 12
+panel_dock = 0
+panel_shrink = 0
+wm_menu = 0
+panel_layer = top
+panel_items = LTSBEC
+launcher_padding = 8 0 8
+launcher_background_id = 0
+launcher_icon_size = 22
+launcher_item_app = /usr/share/applications/nova-menu.desktop
+taskbar_mode = single_desktop
+taskbar_padding = 4 0 4
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_hide_different_monitor = 1
+systray_padding = 6 1 6
+systray_background_id = 0
+systray_icon_size = 17
+battery = 1
+battery_font = DejaVu Sans 8
+battery_padding = 6 0
+battery_background_id = 0
+execp = 1
+execp_command = /usr/bin/nova-status
+execp_interval = 3
+execp_font = DejaVu Sans 8
+execp_padding = 9 0
+execp_lclick_command = /usr/bin/nova-control-center
+execp_rclick_command = /usr/bin/nova-volume
+execp_background_id = 0
+clock_format = %a %d %b  %H:%M
+clock_font = DejaVu Sans 9
+clock_padding = 9 0
+clock_background_id = 0
+clock_lclick_command = /usr/bin/nova-control-center
+tooltip = 1
+EOF
+
+# Golden Gate becomes the desktop and login identity; preferences remain user-specific.
+printf '%s\n' auto > /etc/skel/.config/novaos/performance
+printf '%s\n' auto > /etc/skel/.config/novaos/dock-hide
+printf '%s\n' auto > /etc/skel/.config/novaos/dock-size
+printf '%s\n' nova-golden-gate.png > /etc/skel/.config/novaos/wallpaper
+printf '%s\n' dark > /etc/skel/.config/novaos/appearance
+cat > /etc/skel/.config/gtk-3.0/settings.ini <<'EOF'
+[Settings]
+gtk-theme-name=Adwaita-dark
+gtk-icon-theme-name=Papirus-Dark
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=1
+EOF
+
+cat > /etc/skel/.config/openbox/autostart <<'EOF'
+#!/bin/sh
+xsetroot -solid "#101827" &
+xset s 600 30
+xset s on
+mkdir -p "$HOME/.config/novaos"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-golden-gate.png)"
+feh --no-fehbg --bg-fill "/usr/share/backgrounds/novaos/$WALL" >/dev/null 2>&1 &
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS >/dev/null 2>&1 || true
+fi
+if command -v lxpolkit >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x lxpolkit >/dev/null 2>&1; then
+  lxpolkit >/dev/null 2>&1 &
+fi
+nova-audio-start >/dev/null 2>&1 &
+nova-profile
+picom --config "$HOME/.config/picom/picom.conf" --daemon >/dev/null 2>&1 &
+sleep 1
+tint2 -c "$HOME/.config/tint2/nova-bar.conf" &
+nova-dock-config
+plank >/dev/null 2>&1 &
+nm-applet >/dev/null 2>&1 &
+blueman-applet >/dev/null 2>&1 &
+light-locker --lock-on-suspend --lock-after-screensaver=15 --idle-hint >/dev/null 2>&1 &
+nova-startup-sound >/dev/null 2>&1 &
+EOF
+
+cat > /etc/lightdm/slick-greeter.conf <<'EOF'
+[Greeter]
+background=/usr/share/backgrounds/novaos/nova-golden-gate.png
+background-color=#101827
+draw-user-backgrounds=false
+draw-grid=false
+show-hostname=false
+show-keyboard=true
+show-a11y=false
+show-power=true
+show-clock=true
+clock-format=%A %d %B  %H:%M
+theme-name=Adwaita-dark
+icon-theme-name=Papirus-Dark
+font-name=DejaVu Sans 11
+content-align=center
+logo=/usr/share/pixmaps/novaos-mark.svg
+EOF
+cat > /usr/share/applications/nova-personalize.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Personalizar NOVA
+Comment=Rendimiento, dock, fondo y apariencia
+Exec=nova-personalize
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+EOF
+
+# Keep a distinct NOVA identity in the icon theme.
+cat > /usr/share/icons/hicolor/scalable/apps/novaos-mark.svg <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#ffe6bd"/><stop offset=".5" stop-color="#f1a476"/><stop offset="1" stop-color="#c85d5d"/></linearGradient></defs><rect x="5" y="5" width="118" height="118" rx="34" fill="#14283e" stroke="#f8d2ae" stroke-opacity=".85" stroke-width="3"/><path d="M64 18 77 48 108 53 85 75 91 107 64 91 37 107 43 75 20 53 51 48Z" fill="url(#g)" stroke="#fff" stroke-opacity=".8" stroke-width="2"/><circle cx="64" cy="64" r="10" fill="#fff5df"/></svg>
+EOF
+cp /usr/share/icons/hicolor/scalable/apps/novaos-mark.svg /usr/share/pixmaps/novaos-mark.svg
+
+chmod +x /usr/bin/nova-dock-config /usr/bin/nova-profile /usr/bin/nova-personalize \
+  /usr/bin/nova-startup-sound /etc/skel/.config/openbox/autostart
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi

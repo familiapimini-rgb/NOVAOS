@@ -15,6 +15,7 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 - ISO híbrida Live e instalable para BIOS heredado y UEFI x86_64 (amd64).
 - Debian Installer disponible al arrancar y desde el menú principal glass del escritorio Live.
 - Escritorio X11 ligero: Openbox, Plank, Tint2, jgmenu y Picom.
+- El perfil automático adapta el blur a la RAM y a la presencia de render node DRM; el usuario puede sobrescribirlo desde NOVA Personalize.
 - Meta de RAM para escritorio en reposo: **menos de 1 GiB**, con objetivo de diseño de 500–700 MiB. Esta cifra debe medirse en equipos reales; todavía no es un resultado certificado.
 - Dock, barra y menú glass presentes en todos los perfiles.
 - ISO objetivo <= 3.5 GB para memorias USB de 4 GB.
@@ -24,13 +25,15 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 ## Experiencia NOVA
 
 - **NOVA Bar:** barra superior glass a todo lo ancho, altura reducida, menú NOVA a la izquierda, bandeja de red/Bluetooth, controles de estado y reloj.
-- **NOVA Dock:** dock inferior glass centrado, más ancho, iconos consistentes, zoom y ocultación inteligente.
+- **NOVA Dock:** dock inferior glass centrado, ancho y de perfil bajo, iconos consistentes, zoom suave y auto-ocultación al retirar el puntero.
 - **NOVA Menu:** menú translúcido desplegado junto al puntero/botón, no en el centro de la pantalla.
 - **NOVA Control Center:** accesos a Wi-Fi, Bluetooth, volumen, brillo, pantallas, apariencia, ubicación y actualizaciones.
 - **NOVA Volume / Brightness:** controles gráficos deslizantes, además de las teclas multimedia y de brillo.
 - **NOVA Device Center:** HardInfo2 para consultar procesador, memoria, gráficos, placa, almacenamiento, USB, red y periféricos detectados.
 - **NOVA Lock:** bloqueo protegido por LightDM/Slick Greeter, con fondo NOVA, usuario/avatar, contraseña, reloj y opciones de energía.
 - **NOVA Finder:** gestor de archivos ligero basado en PCManFM.
+- **NOVA Personalize:** perfil Auto/Eco/Equilibrado/Visual, tamaño y ocultación del dock, fondos Golden Gate y apariencia clara/oscura.
+- **NOVA Boot:** Plymouth con logo NOVA centrado y barra de progreso horizontal bajo el logo; al entrar al escritorio suena un tono original de inicio.
 - **NOVA Browser:** NetSurf predeterminado para reducir memoria y espacio. Algunas webs modernas pueden no funcionar plenamente; Firefox ESR puede instalarse en equipos con RAM suficiente.
 - **NOVA Location:** lectura de GPS con receptor compatible y gpsd configurado.
 
@@ -53,7 +56,7 @@ La cifra de RAM se medirá después de iniciar sesión, en reposo y sin navegado
 
 ## Arquitectura inicial
 
-Debian 13 Trixie amd64 + Xorg + Openbox. Plank dibuja el dock con zoom/ocultación; Tint2 dibuja la barra superior; jgmenu presenta el menú glass junto al botón; Picom compone transparencia y blur. NetworkManager y Blueman gestionan conectividad; PipeWire/WirePlumber gestionan audio; YAD proporciona controles deslizantes; HardInfo2 muestra el inventario. LightDM con Slick Greeter proporciona la pantalla de inicio y el bloqueo mediante Light-Locker.
+Debian 13 Trixie amd64 + Xorg + Openbox + Plymouth. Plank dibuja el dock horizontal con zoom y auto-ocultación; Tint2 dibuja la barra superior; jgmenu presenta el menú glass junto al botón; Picom compone transparencia y blur. NetworkManager y Blueman gestionan conectividad; PipeWire/WirePlumber gestionan audio; YAD proporciona controles deslizantes; HardInfo2 muestra el inventario. LightDM con Slick Greeter proporciona la pantalla de inicio y el bloqueo mediante Light-Locker.
 
 ## Compatibilidad
 
@@ -75,7 +78,7 @@ Salida: \`output/NOVAOS-1.0.0-amd64.iso\` y su suma SHA-256.
 
 ## Estado
 
-Repositorio independiente de NOVA-AIO-Edition. GitHub Actions construye la ISO y comprueba el medio Live, el instalador, el sistema SquashFS, el escritorio NOVA, los controles de hardware, el menú y la pantalla de bloqueo configurada. El arranque gráfico, la experiencia interactiva, los dispositivos reales y el consumo de RAM requieren pruebas adicionales en equipos físicos antes de declarar estable la versión.
+Repositorio independiente de NOVA-AIO-Edition. GitHub Actions construye la ISO y comprueba el medio Live, el instalador, el sistema SquashFS, el escritorio NOVA, los controles de hardware, el menú y la pantalla de bloqueo configurada. El arranque gráfico con Plymouth, la experiencia interactiva del nuevo personalizador, el sonido de inicio, los dispositivos reales y el consumo de RAM requieren pruebas adicionales en equipos físicos antes de declarar estable la versión.
 
 ## Licencias
 
