@@ -1,0 +1,469 @@
+#!/bin/sh
+set -eu
+
+# NOVAOS 1.2: nature wallpapers, real GLX glass with a safe fallback,
+# radio recovery, ELAN/I2C touchpad support, and complete audio plumbing.
+BG=/usr/share/backgrounds/novaos
+mkdir -p "$BG" /etc/NetworkManager/conf.d /etc/modules-load.d \
+  /etc/X11/xorg.conf.d /etc/systemd/system /etc/skel/.config/novaos \
+  /etc/skel/.config/picom /usr/share/themes/NOVA-MacGlass/openbox-3 \
+  /usr/share/plymouth/themes/nova-golden-gate
+
+# Original nature wallpapers: Alpine Lake, Forest Mist, and Coastal Blue.
+cat > "$BG/nova-nature-alpine.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#142b49"/><stop offset=".42" stop-color="#6a9db2"/><stop offset=".76" stop-color="#d7c8b0"/><stop offset="1" stop-color="#f2d9ba"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff4d8" stop-opacity=".92"/><stop offset=".35" stop-color="#ffe0b8" stop-opacity=".42"/><stop offset="1" stop-color="#ffe0b8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="mountain" x2="0" y2="1"><stop stop-color="#d4e2e2"/><stop offset=".35" stop-color="#6b8793"/><stop offset="1" stop-color="#294a5c"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#6ca5ae"/><stop offset=".45" stop-color="#326d7b"/><stop offset="1" stop-color="#12384d"/></linearGradient>
+ <linearGradient id="shore" x2="0" y2="1"><stop stop-color="#486b65"/><stop offset="1" stop-color="#102f37"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<circle cx="1425" cy="310" r="300" fill="url(#sun)"/>
+<path d="M0 660 205 440 330 535 580 265 760 500 970 210 1190 510 1390 295 1600 525 1770 370 1920 540V820H0Z" fill="#587786" opacity=".72"/>
+<path d="m430 430 150-165 100 134-92-53-46 41-44-34zM820 390l150-180 143 202-112-66-64 57-47-45zM1265 460l125-165 119 146-94-54-49 45-42-32z" fill="#edf0e5" opacity=".9"/>
+<path d="M0 690 225 545 400 640 650 430 845 650 1080 420 1290 650 1515 475 1740 660 1920 560V830H0Z" fill="#294b5d" opacity=".82"/>
+<path d="M0 730Q350 675 680 735T1320 725T1920 715V1080H0Z" fill="url(#water)"/>
+<path d="M0 770Q420 730 820 776T1580 765T1920 760" fill="none" stroke="#d7e7dc" stroke-opacity=".34" stroke-width="5"/>
+<path d="M0 865Q420 825 850 870T1660 860T1920 855M180 950h400m110 0h330m125 0h420M350 1010h300m180 0h410m130 0h260" fill="none" stroke="#c2ded7" stroke-opacity=".2" stroke-width="5"/>
+<path d="M0 760Q140 725 275 750L420 840 590 1080H0ZM1920 750Q1750 710 1610 755L1450 850 1320 1080H1920Z" fill="url(#shore)"/>
+<g fill="#102e32">
+ <path d="M90 835l55-210 55 210h-31v80h-48v-80zM230 860l45-175 45 175h-25v70h-40v-70zM350 895l65-250 65 250h-35v95h-60v-95zM1710 850l60-225 60 225h-34v88h-52v-88zM1830 890l48-180 42 180h-24v70h-40v-70z"/>
+</g>
+<path d="M0 1020Q220 940 430 1010T850 1020T1300 1000T1920 1015V1080H0Z" fill="#0b2530" opacity=".6"/>
+</svg>
+EOF
+cat > "$BG/nova-nature-forest.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#142f3d"/><stop offset=".48" stop-color="#65928d"/><stop offset=".78" stop-color="#c7cbb2"/><stop offset="1" stop-color="#d8d4bd"/></linearGradient>
+ <radialGradient id="mist"><stop stop-color="#f5efd8" stop-opacity=".78"/><stop offset="1" stop-color="#f5efd8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#6f9f91"/><stop offset=".5" stop-color="#315f58"/><stop offset="1" stop-color="#163e3c"/></linearGradient>
+ <linearGradient id="pine" x2="0" y2="1"><stop stop-color="#496f60"/><stop offset="1" stop-color="#102e2b"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<circle cx="950" cy="390" r="330" fill="url(#mist)"/>
+<path d="M0 640Q250 515 480 625T960 580T1440 615T1920 560V830H0Z" fill="#557a70" opacity=".7"/>
+<path d="M0 690Q260 600 520 690T1030 650T1510 685T1920 640V850H0Z" fill="#2d5a50" opacity=".86"/>
+<path d="M0 720Q480 660 920 735T1920 710V1080H0Z" fill="url(#lake)"/>
+<path d="M0 770Q380 732 780 776T1500 768T1920 760M0 865Q420 835 820 870T1590 862T1920 855M150 950h430m170 0h360m130 0h450" fill="none" stroke="#d2e4c9" stroke-opacity=".24" stroke-width="5"/>
+<path d="M0 730Q220 670 390 735L520 1080H0ZM1920 720Q1720 660 1540 730L1410 1080H1920Z" fill="#183c34"/>
+<g fill="url(#pine)">
+ <path d="M35 760 110 495 185 760h-48v170H83V760zM175 780l70-250 70 250h-42v180h-56V780zM340 810l90-330 90 330h-52v200h-76V810zM1480 795l80-295 80 295h-46v190h-68V795zM1650 770l72-265 72 265h-42v180h-60V770zM1810 810l75-280 75 280h-43v190h-64V810z"/>
+</g>
+<g fill="#0e2929" opacity=".95">
+ <path d="M540 830l55-210 55 210h-32v150h-46V830zM680 815l65-240 65 240h-38v170h-54V815zM1210 820l62-230 62 230h-36v170h-52V820zM1340 850l53-195 53 195h-30v150h-46V850z"/>
+</g>
+<path d="M0 1030Q370 950 700 1010T1370 1010T1920 995V1080H0Z" fill="#0a2727" opacity=".7"/>
+</svg>
+EOF
+cat > "$BG/nova-nature-coastal.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#173b5b"/><stop offset=".45" stop-color="#70aab4"/><stop offset=".78" stop-color="#e8c6a2"/><stop offset="1" stop-color="#f5d9bb"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff3d5" stop-opacity=".9"/><stop offset=".5" stop-color="#f8dfbd" stop-opacity=".34"/><stop offset="1" stop-color="#f8dfbd" stop-opacity="0"/></radialGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#4d96a5"/><stop offset=".55" stop-color="#1d6077"/><stop offset="1" stop-color="#0b354e"/></linearGradient>
+ <linearGradient id="cliff" x2="0" y2="1"><stop stop-color="#8ca49a"/><stop offset=".5" stop-color="#46685f"/><stop offset="1" stop-color="#183d3a"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<circle cx="1320" cy="330" r="330" fill="url(#sun)"/>
+<path d="M0 600Q230 520 410 585T820 560T1210 590T1650 555T1920 580V800H0Z" fill="#658d8f" opacity=".65"/>
+<path d="M0 680Q350 625 720 680T1430 670T1920 650V1080H0Z" fill="url(#sea)"/>
+<path d="M0 755Q430 720 800 760T1530 745T1920 740M0 855Q350 825 710 860T1430 850T1920 840M160 960h420m140 0h390m145 0h400" fill="none" stroke="#d9e8d7" stroke-opacity=".24" stroke-width="5"/>
+<path d="M0 400Q170 420 300 540L410 670 470 770 590 830 720 900 750 1080H0Z" fill="url(#cliff)"/>
+<path d="M0 520Q210 520 350 650L420 750 500 820 620 870 750 920" fill="none" stroke="#d5d7bd" stroke-opacity=".46" stroke-width="9"/>
+<path d="M1920 470Q1710 475 1600 560L1510 680 1430 770 1320 835 1210 900 1170 1080H1920Z" fill="url(#cliff)"/>
+<path d="M1920 570Q1740 585 1610 700L1500 795 1390 860 1230 925" fill="none" stroke="#d5d7bd" stroke-opacity=".38" stroke-width="8"/>
+<path d="M390 650Q510 700 600 790T790 865M1600 690Q1490 750 1410 820T1220 900" fill="none" stroke="#a8c4b7" stroke-opacity=".28" stroke-width="18"/>
+<path d="M690 1020Q960 950 1230 1020" fill="none" stroke="#d8e7d9" stroke-opacity=".2" stroke-width="7"/>
+<g fill="#173c38">
+ <path d="M150 650l45-160 45 160h-26v100h-38V650zM300 750l52-185 52 185h-31v115h-42V750zM1580 760l55-200 55 200h-33v125h-44V760zM1740 650l45-165 45 165h-26v105h-38V650z"/>
+</g>
+</svg>
+EOF
+for name in nova-nature-alpine nova-nature-forest nova-nature-coastal; do
+  rsvg-convert -w 1920 -h 1080 -o "$BG/$name.png" "$BG/$name.svg"
+done
+
+# The desktop and login screen now start with an original Cutefish-inspired nature scene.
+printf '%s\n' nova-nature-alpine.png > /etc/skel/.config/novaos/wallpaper
+sed -i 's#background=/usr/share/backgrounds/novaos/nova-golden-gate.png#background=/usr/share/backgrounds/novaos/nova-nature-alpine.png#' /etc/lightdm/slick-greeter.conf
+cp "$BG/nova-nature-alpine.png" /usr/share/plymouth/themes/nova-golden-gate/background.png
+sed -i 's/GOLDEN GATE EDITION/NATURE EDITION/' /usr/share/plymouth/themes/nova-golden-gate/logo.svg
+rsvg-convert -w 420 -h 118 -o /usr/share/plymouth/themes/nova-golden-gate/logo.png /usr/share/plymouth/themes/nova-golden-gate/logo.svg
+
+# More visible macOS-like glass: thin frosted top bar and flatter floating dock.
+cat > /usr/share/plank/themes/NOVA-Glass/dock.theme <<'EOF'
+[PlankTheme]
+TopRoundness=19
+BottomRoundness=19
+LineWidth=1
+OuterStrokeColor=232;;246;;255;;74
+FillStartColor=232;;244;;255;;58
+FillEndColor=16;;34;;55;;86
+InnerStrokeColor=255;;255;;255;;48
+
+[PlankDockTheme]
+HorizPadding=19
+TopPadding=0
+BottomPadding=0
+ItemPadding=2
+IndicatorSize=4
+IconShadowSize=1
+UrgentBounceHeight=1.25
+LaunchBounceHeight=0.8
+ActiveBounceHeight=0.8
+GlowSize=0
+FadeOpacity=1
+FadeTime=190
+HideTime=190
+CascadeHide=true
+EOF
+sed -i \
+  -e 's/background_color = #14283e 58/background_color = #14283e 42/' \
+  -e 's/border_color = #eab486 35/border_color = #dbeafe 28/' \
+  /etc/skel/.config/tint2/nova-bar.conf
+sed -i \
+  -e 's/color_menu_bg = #14283e 76/color_menu_bg = #14283e 62/' \
+  -e 's/color_menu_border = #eab486 55/color_menu_border = #dbeafe 48/' \
+  /etc/skel/.config/jgmenu/jgmenurc
+
+# OpenGL compositor: real backdrop blur, rounded surfaces, and a tested XRender fallback.
+cat > /usr/bin/nova-profile <<'EOF'
+#!/bin/sh
+set -eu
+MEM_KIB="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+REQUESTED="$(cat "$HOME/.config/novaos/performance" 2>/dev/null || echo auto)"
+GPU=0
+for dev in /dev/dri/renderD*; do [ -e "$dev" ] && GPU=1; done
+case "$REQUESTED" in
+  eco) PROFILE=lite; STRENGTH=2 ;;
+  balanced)
+    if [ "$MEM_KIB" -lt 4194304 ]; then PROFILE=standard; STRENGTH=3
+    else PROFILE=plus; STRENGTH=4; fi ;;
+  visual)
+    if [ "$MEM_KIB" -lt 2097152 ]; then PROFILE=lite; STRENGTH=2
+    elif [ "$MEM_KIB" -lt 4194304 ]; then PROFILE=standard; STRENGTH=4
+    else PROFILE=max; STRENGTH=6; fi ;;
+  *)
+    if [ "$MEM_KIB" -lt 2097152 ]; then PROFILE=lite; STRENGTH=2
+    elif [ "$MEM_KIB" -lt 4194304 ]; then PROFILE=standard; STRENGTH=3
+    elif [ "$MEM_KIB" -lt 8388608 ]; then PROFILE=plus; STRENGTH=4
+    else PROFILE=max; STRENGTH=6; fi
+    if [ "$GPU" -eq 0 ] && [ "$STRENGTH" -gt 3 ]; then STRENGTH=3; fi ;;
+esac
+mkdir -p "$HOME/.config/novaos" "$HOME/.config/picom" "$HOME/.cache/novaos"
+printf '%s\n' "$PROFILE" > "$HOME/.config/novaos/profile"
+printf '%s\n' "$MEM_KIB" > "$HOME/.config/novaos/detected-memory-kib"
+cat > "$HOME/.config/picom/picom.conf" <<EOC
+backend = "glx";
+vsync = true;
+glx-no-stencil = true;
+shadow = true;
+shadow-radius = 13;
+shadow-offset-x = -5;
+shadow-offset-y = -5;
+shadow-opacity = 0.24;
+fading = true;
+fade-delta = 4;
+frame-opacity = 0.90;
+inactive-opacity = 1.0;
+blur-method = "dual_kawase";
+blur-strength = $STRENGTH;
+corner-radius = 15;
+detect-rounded-corners = true;
+detect-client-opacity = true;
+rules = (
+  { match = "window_type = 'dock'"; blur-background = true; corner-radius = 19; shadow = true; },
+  { match = "window_type = 'menu' || window_type = 'dropdown_menu' || window_type = 'popup_menu'"; blur-background = true; corner-radius = 15; opacity = 0.92; shadow = true; },
+  { match = "window_type = 'normal'"; corner-radius = 15; shadow = true; }
+);
+EOC
+EOF
+
+cat > /usr/bin/nova-compositor-start <<'EOF'
+#!/bin/sh
+set -u
+CONF="$HOME/.config/picom/picom.conf"
+FALLBACK="$HOME/.config/picom/picom-xrender.conf"
+mkdir -p "$HOME/.cache/novaos" "$HOME/.config/picom"
+pkill -x picom 2>/dev/null || true
+if picom --config "$CONF" --daemon >"$HOME/.cache/novaos/picom-glx.log" 2>&1; then
+  sleep 1
+  if pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; then
+    printf '%s\n' glx > "$HOME/.config/novaos/compositor"
+    exit 0
+  fi
+fi
+cat > "$FALLBACK" <<'EOC'
+backend = "xrender";
+vsync = false;
+shadow = true;
+shadow-radius = 9;
+shadow-offset-x = -4;
+shadow-offset-y = -4;
+shadow-opacity = 0.20;
+frame-opacity = 0.90;
+inactive-opacity = 1.0;
+blur-background = true;
+blur-method = "kernel";
+blur-kern = "3x3box";
+EOC
+picom --config "$FALLBACK" --daemon >"$HOME/.cache/novaos/picom-xrender.log" 2>&1 || true
+sleep 1
+if pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; then
+  printf '%s\n' xrender > "$HOME/.config/novaos/compositor"
+  exit 0
+fi
+printf '%s\n' none > "$HOME/.config/novaos/compositor"
+exit 1
+EOF
+
+# Re-enable software-blocked radios at every boot and let udev load the Wi-Fi chipset driver.
+cat > /usr/bin/nova-hardware-enable <<'EOF'
+#!/bin/sh
+set -u
+for module in i2c_hid_acpi i2c_hid hid_multitouch elan_i2c; do
+  modprobe "$module" >/dev/null 2>&1 || true
+done
+rfkill unblock all >/dev/null 2>&1 || true
+nmcli networking on >/dev/null 2>&1 || true
+nmcli radio wifi on >/dev/null 2>&1 || true
+bluetoothctl power on >/dev/null 2>&1 || true
+exit 0
+EOF
+cat > /etc/systemd/system/nova-hardware-enable.service <<'EOF'
+[Unit]
+Description=NOVAOS hardware radios and laptop input recovery
+Wants=NetworkManager.service bluetooth.service
+After=systemd-modules-load.service systemd-udev-trigger.service NetworkManager.service bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nova-hardware-enable
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/modules-load.d/nova-laptop-input.conf <<'EOF'
+i2c_hid_acpi
+i2c_hid
+hid_multitouch
+elan_i2c
+EOF
+cat > /etc/X11/xorg.conf.d/40-nova-libinput.conf <<'EOF'
+Section "InputClass"
+    Identifier "NOVA libinput touchpads"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "on"
+    Option "NaturalScrolling" "true"
+    Option "AccelProfile" "adaptive"
+EndSection
+EOF
+cat > /etc/NetworkManager/conf.d/10-novaos-hardware.conf <<'EOF'
+[keyfile]
+unmanaged-devices=none
+
+[device]
+wifi.scan-rand-mac-address=no
+EOF
+
+# Network, Bluetooth and audio entry points use the same recovery path.
+cat > /usr/bin/nova-network <<'EOF'
+#!/bin/sh
+set -eu
+rfkill unblock wifi >/dev/null 2>&1 || true
+nmcli networking on >/dev/null 2>&1 || true
+nmcli radio wifi on >/dev/null 2>&1 || true
+nmcli device wifi rescan >/dev/null 2>&1 || true
+exec nm-connection-editor
+EOF
+cat > /usr/bin/nova-bluetooth <<'EOF'
+#!/bin/sh
+set -eu
+bluetoothctl power on >/dev/null 2>&1 || true
+exec blueman-manager
+EOF
+cat > /usr/bin/nova-audio-start <<'EOF'
+#!/bin/sh
+set -u
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
+fi
+sleep 1
+if ! wpctl status >/dev/null 2>&1; then
+  pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1 || pipewire >/dev/null 2>&1 &
+  pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1 || wireplumber >/dev/null 2>&1 &
+  pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1 || pipewire-pulse >/dev/null 2>&1 &
+fi
+EOF
+
+# Driver Center now diagnoses radios, ELAN/libinput, kernel modules, firmware and audio.
+cat > /usr/bin/nova-drivers <<'EOF'
+#!/bin/sh
+set -eu
+REPORT="$(mktemp)"
+trap 'rm -f "$REPORT"' EXIT
+{
+  echo 'NOVAOS · DIAGNÓSTICO DE HARDWARE'
+  echo '================================'
+  echo
+  echo 'PCI DEVICES AND ACTIVE KERNEL DRIVERS'
+  lspci -nnk 2>&1 || true
+  echo
+  echo 'USB DEVICES'
+  lsusb 2>&1 || true
+  echo
+  echo 'RADIO BLOCKS (a hard block requires the physical switch/Fn key/BIOS)'
+  rfkill list all 2>&1 || true
+  echo
+  echo 'NETWORKMANAGER DEVICES'
+  nmcli -f DEVICE,TYPE,STATE,CONNECTION device 2>&1 || true
+  echo
+  echo 'WIFI RADIO'
+  nmcli radio all 2>&1 || true
+  echo
+  echo 'TOUCHPADS / LIBINPUT'
+  libinput list-devices 2>&1 || true
+  echo
+  echo 'ELAN / I2C / HID MODULES'
+  lsmod | grep -E '(^|_)(elan_i2c|i2c_hid|i2c_hid_acpi|hid_multitouch)(_| |$)' || true
+  echo
+  echo 'AUDIO DEVICES'
+  cat /proc/asound/cards 2>&1 || true
+  wpctl status 2>&1 || true
+  echo
+  echo 'AUDIO SERVICES'
+  systemctl --user --no-pager --full status pipewire pipewire-pulse wireplumber 2>&1 || true
+  echo
+  echo 'FIRMWARE ERRORS FROM THIS BOOT'
+  journalctl -k -b --no-pager 2>/dev/null | grep -iE 'firmware.*(failed|missing|not found)|failed to load.*firmware' | tail -n 35 || true
+  echo
+  echo 'NVIDIA DRIVER RECOMMENDATION (diagnostic only)'
+  nvidia-detect 2>&1 || true
+  echo
+  echo 'NOVAOS does not install proprietary drivers blindly. Linux kernel drivers load by hardware ID; firmware must match the exact chipset.'
+} > "$REPORT"
+yad --text-info --title='NOVA · Drivers y dispositivos' --filename="$REPORT" --width=1050 --height=760 --button='Cerrar:0'
+EOF
+
+# New wallpaper selector and consistent compositor reinitialization.
+cat > /usr/bin/nova-personalize <<'EOF'
+#!/bin/sh
+set -eu
+mkdir -p "$HOME/.config/novaos" "$HOME/.config/gtk-3.0"
+PERF="$(cat "$HOME/.config/novaos/performance" 2>/dev/null || echo auto)"
+HIDE="$(cat "$HOME/.config/novaos/dock-hide" 2>/dev/null || echo auto)"
+SIZE="$(cat "$HOME/.config/novaos/dock-size" 2>/dev/null || echo auto)"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-nature-alpine.png)"
+STYLE="$(cat "$HOME/.config/novaos/appearance" 2>/dev/null || echo dark)"
+case "$PERF" in eco) PERF_UI=Eco ;; balanced) PERF_UI=Balanced ;; visual) PERF_UI=Visual ;; *) PERF_UI=Auto ;; esac
+case "$HIDE" in smart) HIDE_UI='Smart-hide' ;; always) HIDE_UI='Always visible' ;; *) HIDE_UI='Auto-hide' ;; esac
+case "$SIZE" in compact) SIZE_UI=Compact ;; wide) SIZE_UI=Wide ;; *) SIZE_UI=Standard ;; esac
+case "$WALL" in
+  nova-nature-forest.png) WALL_UI='Forest Mist' ;;
+  nova-nature-coastal.png) WALL_UI='Coastal Blue' ;;
+  nova-golden-gate.png) WALL_UI='Golden Gate Sunset' ;;
+  nova-golden-gate-night.png) WALL_UI='Golden Gate Night' ;;
+  *) WALL_UI='Alpine Lake' ;;
+esac
+case "$STYLE" in light) STYLE_UI='Light Glass' ;; *) STYLE_UI='Dark Glass' ;; esac
+RESULT="$(yad --form --title='NOVA · Personalización' --center --width=540 \
+  --text='Paisajes originales, dock flotante y cristal translúcido con desenfoque real.' \
+  --separator='|' \
+  --field='Performance:CB' "$PERF_UI!Auto!Eco!Balanced!Visual" \
+  --field='Dock behavior:CB' "$HIDE_UI!Auto-hide!Smart-hide!Always visible" \
+  --field='Dock size:CB' "$SIZE_UI!Compact!Standard!Wide" \
+  --field='Wallpaper:CB' "$WALL_UI!Alpine Lake!Forest Mist!Coastal Blue!Golden Gate Sunset!Golden Gate Night" \
+  --field='Appearance:CB' "$STYLE_UI!Dark Glass!Light Glass" \
+  --button='Cancel:1' --button='Apply:0')" || exit 0
+IFS='|' read -r PERF_UI HIDE_UI SIZE_UI WALL_UI STYLE_UI <<EOF_RESULT
+$RESULT
+EOF_RESULT
+case "$PERF_UI" in Eco) PERF=eco ;; Balanced) PERF=balanced ;; Visual) PERF=visual ;; *) PERF=auto ;; esac
+case "$HIDE_UI" in 'Smart-hide') HIDE=smart ;; 'Always visible') HIDE=always ;; *) HIDE=auto ;; esac
+case "$SIZE_UI" in Compact) SIZE=compact ;; Wide) SIZE=wide ;; *) SIZE=auto ;; esac
+case "$WALL_UI" in
+  'Forest Mist') WALL=nova-nature-forest.png ;;
+  'Coastal Blue') WALL=nova-nature-coastal.png ;;
+  'Golden Gate Sunset') WALL=nova-golden-gate.png ;;
+  'Golden Gate Night') WALL=nova-golden-gate-night.png ;;
+  *) WALL=nova-nature-alpine.png ;;
+esac
+case "$STYLE_UI" in 'Light Glass') STYLE=light ;; *) STYLE=dark ;; esac
+printf '%s\n' "$PERF" > "$HOME/.config/novaos/performance"
+printf '%s\n' "$HIDE" > "$HOME/.config/novaos/dock-hide"
+printf '%s\n' "$SIZE" > "$HOME/.config/novaos/dock-size"
+printf '%s\n' "$WALL" > "$HOME/.config/novaos/wallpaper"
+printf '%s\n' "$STYLE" > "$HOME/.config/novaos/appearance"
+if [ "$STYLE" = light ]; then
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Arc
+gtk-icon-theme-name=Papirus
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=0
+EOL
+  sed -i 's/#14283e 42/#eaf1f6 42/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#14283e 62/#eaf1f6 72/; s/#f8f3ed 100/#1b2d40 100/; s/#d77d6b 90/#e4a06e 90/; s/#ffffff 100/#17283a 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+else
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Arc-Dark
+gtk-icon-theme-name=Papirus-Dark
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=1
+EOL
+  sed -i 's/#eaf1f6 42/#14283e 42/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 72/#14283e 62/; s/#1b2d40 100/#f8f3ed 100/; s/#e4a06e 90/#d77d6b 90/; s/#17283a 100/#ffffff 100/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+fi
+/usr/bin/nova-profile
+/usr/bin/nova-dock-config
+WALL_PATH="/usr/share/backgrounds/novaos/$WALL"
+[ -s "$WALL_PATH" ] && feh --bg-fill "$WALL_PATH" >/dev/null 2>&1 || true
+/usr/bin/nova-compositor-start >/dev/null 2>&1 || true
+yad --info --title='NOVA · Aplicado' --width=390 \
+  --text="Preferencias aplicadas.\nPerfil: $(cat "$HOME/.config/novaos/profile").\nCompositor: $(cat "$HOME/.config/novaos/compositor" 2>/dev/null || echo auto)." \
+  --button=OK
+EOF
+
+# Login, session and every installed desktop start use the new services and compositor.
+cat > /etc/skel/.config/openbox/autostart <<'EOF'
+#!/bin/sh
+xsetroot -solid "#101827" &
+xset s 600 30
+xset s on
+mkdir -p "$HOME/.config/novaos"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-nature-alpine.png)"
+feh --no-fehbg --bg-fill "/usr/share/backgrounds/novaos/$WALL" >/dev/null 2>&1 &
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS >/dev/null 2>&1 || true
+fi
+if command -v lxpolkit >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x lxpolkit >/dev/null 2>&1; then
+  lxpolkit >/dev/null 2>&1 &
+fi
+nova-audio-start >/dev/null 2>&1 &
+nova-profile
+nova-compositor-start >/dev/null 2>&1 &
+sleep 1
+tint2 -c "$HOME/.config/tint2/nova-bar.conf" &
+nova-dock-config
+plank >/dev/null 2>&1 &
+nm-applet >/dev/null 2>&1 &
+blueman-applet >/dev/null 2>&1 &
+light-locker --lock-on-suspend --lock-after-screensaver=15 --idle-hint >/dev/null 2>&1 &
+nova-startup-sound >/dev/null 2>&1 &
+EOF
+
+# Startup uses the same GLX/XRender detector as the personalization panel.
+sed -i 's#picom --config "$HOME/.config/picom/picom.conf" --daemon >/dev/null 2>&1 || true#/usr/bin/nova-compositor-start >/dev/null 2>&1 || true#' /usr/bin/nova-personalize 2>/dev/null || true
+
+chmod +x /usr/bin/nova-profile /usr/bin/nova-compositor-start /usr/bin/nova-hardware-enable \
+  /usr/bin/nova-network /usr/bin/nova-bluetooth /usr/bin/nova-audio-start \
+  /usr/bin/nova-drivers /usr/bin/nova-personalize /etc/skel/.config/openbox/autostart
+
+systemctl enable nova-hardware-enable.service NetworkManager.service bluetooth.service 2>/dev/null || true
+systemctl enable alsa-restore.service 2>/dev/null || true
