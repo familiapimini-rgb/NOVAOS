@@ -91,7 +91,7 @@ SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print 
   echo "Falta su-to-root para ejecutar el instalador gráfico con privilegios." >&2; exit 1;
 }
 
-grep -Fq 'FillStartColor=225;;238;;255;;142' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
+grep -Fq 'FillStartColor=232;;242;;250;;145' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
 grep -Fq 'background=/usr/share/backgrounds/novaos/nova-glass.png' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'show-clock=true' "$ROOT/etc/lightdm/slick-greeter.conf"
