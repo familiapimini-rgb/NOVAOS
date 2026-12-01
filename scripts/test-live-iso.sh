@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 trap 's=$?; echo "QA ERROR línea $LINENO: $BASH_COMMAND" >&2; exit "$s"' ERR
 
-ISO="\${1:-}"
+ISO="${1:-}"
 [[ -n "$ISO" && -s "$ISO" ]] || { echo "Uso: $0 archivo.iso" >&2; exit 2; }
 SIZE="$(stat -c '%s' "$ISO")"
 (( SIZE <= 3500000000 )) || { echo "ISO supera 3.5 GB: $SIZE bytes" >&2; exit 1; }
@@ -69,7 +69,7 @@ required=(
  etc/systemd/system/nova-live-autologin.service
  etc/novaos-release
 )
-for p in "\${required[@]}"; do
+for p in "${required[@]}"; do
   [[ -s "$ROOT/$p" ]] || { echo "Falta en el sistema Live: $p" >&2; exit 1; }
 done
 

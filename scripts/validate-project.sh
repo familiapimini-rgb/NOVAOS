@@ -6,14 +6,14 @@ required=(README.md LICENSE auto/config config/package-lists/novaos.list.chroot
  config/hooks/live/0100-novaos-system.hook.chroot
  config/hooks/live/0200-novaos-desktop-completion.hook.chroot
  scripts/build-iso.sh scripts/test-live-iso.sh scripts/measure-idle.sh)
-for f in "\${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
+for f in "${required[@]}"; do [[ -s "$f" ]] || { echo "Falta: $f" >&2; exit 1; }; done
 for f in auto/config config/hooks/live/*.hook.chroot; do sh -n "$f"; done
 for f in scripts/*.sh; do bash -n "$f"; done
 
 packages=(plank tint2 picom netsurf-gtk hardinfo2 slick-greeter light-locker yad
  network-manager network-manager-gnome pipewire pipewire-pulse wireplumber
  pavucontrol brightnessctl lxpolkit)
-for p in "\${packages[@]}"; do
+for p in "${packages[@]}"; do
   grep -Eq "^$p$" config/package-lists/novaos.list.chroot || {
     echo "Falta paquete requerido: $p" >&2; exit 1;
   }
