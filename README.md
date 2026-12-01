@@ -84,3 +84,16 @@ Repositorio independiente de NOVA-AIO-Edition. GitHub Actions construye la ISO y
 ## Licencias
 
 El código NOVA es original y se publica bajo MIT. Los paquetes de terceros conservan sus licencias y avisos. NOVA recrea patrones visuales de macOS/Cutefish sin copiar código privado, marcas ni recursos propietarios de Apple.
+
+
+## Proyecto: visión, misión y público objetivo
+
+NOVAOS existe para prolongar la vida útil de computadores modestos con un escritorio Linux gratuito, ligero, adaptable y moderno. Su misión es democratizar el acceso a la informática y reducir el reemplazo prematuro de hardware mediante reutilización, eficiencia y una experiencia amigable.
+
+
+- **Dirigido a:** estudiantes, hogares, familias, pequeños negocios, técnicos reacondicionadores, personas que migran a Linux y entusiastas.
+- **Usos:** navegación ligera, documentos, PDFs, tareas, gestión de archivos, multimedia compatible, conectividad y diagnóstico básico.
+- **Visión:** un sistema donde la eficiencia no sacrifique belleza y donde la belleza no exija hardware costoso; con un ecosistema NOVA y NOVA AI opcional como posible evolución.
+- **Principios:** ligereza, belleza funcional, accesibilidad, adaptabilidad, reutilización, transparencia y libertad.
+
+La descripción extendida, visión, misión, objetivos, público, usos, filosofía, limitaciones y futuro de NOVA AI está en [docs/VISION-MISION-PUBLICO.md](docs/VISION-MISION-PUBLICO.md).
