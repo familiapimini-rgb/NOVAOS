@@ -97,11 +97,13 @@ if not background or not panel_size:
 # The 0400 hook intentionally changes the desktop/login default from Golden Gate to Alpine Nature.
 nature_hook=Path("config/hooks/live/0400-novaos-hardware-nature.hook.chroot").read_text()
 background_value=background.group(1)
-if "background=/usr/share/backgrounds/novaos/nova-golden-gate.png" in nature_hook:
-    background_value=background_value.replace("nova-golden-gate.png", "nova-nature-alpine.png")
-for setting in ("background="+background_value, "panel_size = "+panel_size.group(1)):
-    if f"grep -Fq '{setting}'" not in iso_test:
-        raise SystemExit("La QA de ISO no coincide con la configuración final: "+setting)
+# 0400 prefers the downloaded Alpine JPG when reachable and uses the bundled PNG otherwise.
+background_check="grep -Eq 'background=.*/nova-nature-alpine\\.(jpg|png)' \"$ROOT/etc/lightdm/slick-greeter.conf\""
+if background_check not in iso_test:
+    raise SystemExit("La QA de ISO no acepta las variantes fotográfica y de respaldo del fondo Alpine")
+panel_check=f"grep -Fq 'panel_size = {panel_size.group(1)}' \"$ROOT/etc/skel/.config/tint2/nova-bar.conf\""
+if panel_check not in iso_test:
+    raise SystemExit("La QA de ISO no coincide con la altura del panel: "+panel_size.group(1))
 if "nova-glass.png" in iso_test:
     raise SystemExit("La QA aún contiene una referencia obsoleta a nova-glass.png")
 print("ISO QA assertions match final Slick Greeter wallpaper and Tint2 panel height: OK")
