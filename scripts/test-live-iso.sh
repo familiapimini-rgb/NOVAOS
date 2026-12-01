@@ -153,7 +153,7 @@ grep -Fq 'panel_position = top center horizontal' "$ROOT/etc/skel/.config/tint2/
 grep -Fq 'MODE=auto' "$ROOT/usr/bin/nova-dock-config"
 grep -Fq 'Plymouth.SetBootProgressFunction' "$ROOT/usr/share/plymouth/themes/nova-golden-gate/nova-golden-gate.script"
 grep -Fq 'nova-startup-sound' "$ROOT/etc/skel/.config/openbox/autostart"
-grep -Fq 'nova-nature-alpine.png' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Eq 'background=.*/nova-nature-alpine\.(jpg|png)' "$ROOT/etc/lightdm/slick-greeter.conf"
 
 python3 - "$ROOT" <<'PY'
 from pathlib import Path
