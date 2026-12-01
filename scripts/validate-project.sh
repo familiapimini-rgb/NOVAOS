@@ -21,7 +21,7 @@ packages=(plank tint2 picom netsurf-gtk hardinfo2 slick-greeter light-locker yad
  firmware-intel-graphics firmware-intel-misc firmware-intel-sound firmware-mediatek
  firmware-nvidia-graphics firmware-nvidia-gsp firmware-qcom-soc firmware-qcom-media
  firmware-libertas firmware-samsung firmware-ti-connectivity firmware-cirrus
- firmware-bnx2 firmware-bnx2x firmware-cavium firmware-qlogic alsa-ucm-conf
+ firmware-bnx2 firmware-bnx2x firmware-cavium firmware-qlogic firmware-ipw2x00 firmware-zd1211 firmware-carl9170 firmware-ath9k-htc atmel-firmware ethtool iproute2 alsa-ucm-conf
  firmware-linux firmware-linux-free firmware-linux-nonfree xserver-xorg-video-vesa xserver-xorg-video-fbdev)
 for p in "${packages[@]}"; do
   grep -Eq "^$p$" config/package-lists/novaos.list.chroot || {
@@ -56,6 +56,8 @@ grep -Fq 'nova-drivers' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'backend = "glx";' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
 grep -Fq 'blur-method = "dual_kawase";' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
 grep -Fq 'rfkill unblock all' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
+grep -Fq 'modprobe -b "$device_alias"' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
+grep -Fq 'download_wallpaper' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
 grep -Fq 'nmcli radio wifi on' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
 grep -Fq 'elan_i2c' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
 grep -Fq 'nova-nature-alpine.png' config/hooks/live/0400-novaos-hardware-nature.hook.chroot
@@ -74,7 +76,7 @@ for marker in ("nova-volume", "nova-brightness", "nova-network", "nova-hardware"
     if marker not in hook:
         raise SystemExit("Falta integración de escritorio: " + marker)
 packages=Path("config/package-lists/novaos.list.chroot").read_text()
-for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-pulse", "pipewire-alsa", "libspa-0.2-bluetooth", "rtkit", "wpasupplicant", "iw", "wireless-regdb", "xserver-xorg-input-libinput", "libinput-tools", "i2c-tools", "evtest", "arc-theme", "nvidia-detect", "firmware-intel-graphics", "firmware-nvidia-graphics"):
+for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-pulse", "pipewire-alsa", "libspa-0.2-bluetooth", "rtkit", "wpasupplicant", "iw", "wireless-regdb", "xserver-xorg-input-libinput", "libinput-tools", "i2c-tools", "evtest", "arc-theme", "nvidia-detect", "firmware-intel-graphics", "firmware-nvidia-graphics", "firmware-ipw2x00", "firmware-zd1211", "firmware-carl9170", "firmware-ath9k-htc", "atmel-firmware", "ethtool", "iproute2"):
     if not re.search(r"^" + re.escape(package) + r"$", packages, re.M):
         raise SystemExit("Falta paquete: " + package)
 # Ensure ISO QA assertions match the final (last-applied) desktop hook, not an older base hook.
