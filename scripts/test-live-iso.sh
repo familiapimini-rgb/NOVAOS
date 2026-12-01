@@ -44,6 +44,14 @@ required=(
  usr/bin/nova-control-center usr/bin/nova-volume usr/bin/nova-brightness
  usr/bin/nova-network usr/bin/nova-bluetooth usr/bin/nova-hardware
  usr/bin/nova-audio-start usr/bin/nova-personalize usr/bin/nova-startup-sound usr/bin/nova-drivers
+ usr/bin/nova-compositor-start usr/bin/nova-hardware-enable
+ etc/systemd/system/nova-hardware-enable.service
+ etc/modules-load.d/nova-laptop-input.conf
+ etc/X11/xorg.conf.d/40-nova-libinput.conf
+ etc/NetworkManager/conf.d/10-novaos-hardware.conf
+ usr/share/backgrounds/novaos/nova-nature-alpine.png
+ usr/share/backgrounds/novaos/nova-nature-forest.png
+ usr/share/backgrounds/novaos/nova-nature-coastal.png
  usr/sbin/plymouth-set-default-theme
  usr/share/xsessions/nova.desktop
  usr/share/plank/themes/NOVA-Glass/dock.theme
@@ -101,7 +109,7 @@ SU_TO_ROOT="$(find "$ROOT/usr" \( -type f -o -type l \) -name su-to-root -print 
 grep -Fq 'FillStartColor=230;;242;;252;;78' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'FillEndColor=18;;37;;58;;112' "$ROOT/usr/share/plank/themes/NOVA-Glass/dock.theme"
 grep -Fq 'blur-background = true' "$ROOT/etc/skel/.config/picom/picom.conf"
-grep -Fq 'background=/usr/share/backgrounds/novaos/nova-golden-gate.png' "$ROOT/etc/lightdm/slick-greeter.conf"
+grep -Fq 'background=/usr/share/backgrounds/novaos/nova-nature-alpine.png' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'show-clock=true' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'content-align=center' "$ROOT/etc/lightdm/slick-greeter.conf"
 grep -Fq 'greeter-session=slick-greeter' "$ROOT/etc/lightdm/lightdm.conf.d/50-novaos.conf"
@@ -116,11 +124,20 @@ grep -Fq '<titleLayout>CIML</titleLayout>' "$ROOT/etc/skel/.config/openbox/rc.xm
 grep -Fq 'window.active.button.close.image.color: #ff5f57' "$ROOT/usr/share/themes/NOVA-MacGlass/openbox-3/themerc"
 grep -Fq 'gtk-theme-name=Arc-Dark' "$ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 grep -Fq 'nvidia-detect' "$ROOT/usr/bin/nova-drivers"
-grep -Fq 's/#14283e 58/#eaf1f6 58/' "$ROOT/usr/bin/nova-personalize"
-grep -Fq 's/#14283e 76/#eaf1f6 82/' "$ROOT/usr/bin/nova-personalize"
+grep -Fq 's/#14283e 42/#eaf1f6 42/' "$ROOT/usr/bin/nova-personalize"
+grep -Fq 's/#14283e 62/#eaf1f6 72/' "$ROOT/usr/bin/nova-personalize"
 grep -Fq 'close_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c }' "$ROOT/usr/share/themes/NOVA-MacGlass/openbox-3/close.xbm"
 grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' "$ROOT/usr/bin/nova-volume"
 grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-network"
+grep -Fq 'rfkill unblock all' "$ROOT/usr/bin/nova-hardware-enable"
+grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-hardware-enable"
+grep -Fq 'bluetoothctl power on' "$ROOT/usr/bin/nova-hardware-enable"
+grep -Fq 'backend = "glx";' "$ROOT/usr/bin/nova-profile"
+grep -Fq 'blur-method = "dual_kawase";' "$ROOT/usr/bin/nova-profile"
+grep -Fq 'backend = "xrender";' "$ROOT/usr/bin/nova-compositor-start"
+grep -Fq 'nova-nature-alpine.png' "$ROOT/etc/skel/.config/novaos/wallpaper"
+grep -Fq 'elan_i2c' "$ROOT/etc/modules-load.d/nova-laptop-input.conf"
+grep -Fq 'Driver "libinput"' "$ROOT/etc/X11/xorg.conf.d/40-nova-libinput.conf"
 grep -Fq 'exec hardinfo2' "$ROOT/usr/bin/nova-hardware"
 grep -Fq 'lxpolkit' "$ROOT/etc/skel/.config/openbox/autostart"
 grep -Fq 'nova-audio-start' "$ROOT/etc/skel/.config/openbox/autostart"
@@ -149,7 +166,7 @@ needed={"live-boot","live-config","xserver-xorg","openbox","plank","tint2",
         "jgmenu","picom","lightdm","slick-greeter","light-locker","pcmanfm",
         "netsurf-gtk","hardinfo2","yad","debian-installer-launcher","user-setup",
         "sudo","menu","librsvg2-bin","plymouth","plymouth-themes","network-manager","network-manager-gnome",
-        "pipewire","pipewire-pulse","wireplumber","pavucontrol","zram-tools","arc-theme","nvidia-detect",
+        "pipewire","pipewire-pulse","pipewire-alsa","libspa-0.2-bluetooth","wireplumber","rtkit","wpasupplicant","iw","wireless-regdb","xserver-xorg-input-libinput","libinput-tools","i2c-tools","evtest","pavucontrol","zram-tools","arc-theme","nvidia-detect",
         "alsa-ucm-conf","xserver-xorg-video-amdgpu","xserver-xorg-video-radeon",
         "xserver-xorg-video-intel","xserver-xorg-video-nouveau",
         "firmware-intel-graphics","firmware-intel-misc","firmware-intel-sound",
