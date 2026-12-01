@@ -27,7 +27,7 @@ grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' config/hooks/live/0200-novaos-d
 grep -Fq 'nm-applet' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'hardinfo2' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'nova-control-center' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
-grep -Fq 'FillStartColor=225;;238;;255;;142' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'FillStartColor=232;;242;;250;;145' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
