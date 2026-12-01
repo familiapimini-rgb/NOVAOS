@@ -13,7 +13,12 @@ for f in scripts/*.sh; do bash -n "$f"; done
 
 packages=(plank tint2 picom netsurf-gtk hardinfo2 slick-greeter light-locker yad
  network-manager network-manager-gnome pipewire pipewire-pulse wireplumber
- pavucontrol brightnessctl lxpolkit plymouth plymouth-themes)
+ pavucontrol brightnessctl lxpolkit plymouth plymouth-themes arc-theme nvidia-detect
+ xserver-xorg-video-amdgpu xserver-xorg-video-radeon xserver-xorg-video-intel xserver-xorg-video-nouveau
+ firmware-intel-graphics firmware-intel-misc firmware-intel-sound firmware-mediatek
+ firmware-nvidia-graphics firmware-nvidia-gsp firmware-qcom-soc firmware-qcom-media
+ firmware-libertas firmware-samsung firmware-ti-connectivity firmware-cirrus
+ firmware-bnx2 firmware-bnx2x firmware-cavium firmware-qlogic alsa-ucm-conf)
 for p in "${packages[@]}"; do
   grep -Eq "^$p$" config/package-lists/novaos.list.chroot || {
     echo "Falta paquete requerido: $p" >&2; exit 1;
@@ -27,7 +32,7 @@ grep -Fq 'wpctl set-volume @DEFAULT_AUDIO_SINK@' config/hooks/live/0200-novaos-d
 grep -Fq 'nm-applet' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'hardinfo2' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'nova-control-center' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
-grep -Fq 'FillStartColor=232;;242;;250;;145' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'FillStartColor=230;;242;;252;;78' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
@@ -37,6 +42,13 @@ grep -Fq 'MODE=auto' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'icon-size "$ICON"' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'nova-personalize' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'background=/usr/share/backgrounds/novaos/nova-golden-gate.png' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'FillEndColor=18;;37;;58;;112' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'zoom-percent 135' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'ICON=50' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq '<titleLayout>CIML</titleLayout>' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'window.active.button.close.image.color: #ff5f57' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'gtk-theme-name=Arc-Dark' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'nova-drivers' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 
 python3 - <<'PY'
 from pathlib import Path
@@ -44,11 +56,11 @@ import re
 hook=(Path("config/hooks/live/0200-novaos-desktop-completion.hook.chroot").read_text() + "\n" + Path("config/hooks/live/0300-novaos-golden-gate.hook.chroot").read_text())
 for marker in ("nova-volume", "nova-brightness", "nova-network", "nova-hardware",
                "nova-control-center", "nova-personalize", "nova-golden-gate", "startup.wav", "slick-greeter", "light-locker",
-               "pipewire.socket", "lxpolkit", "position_mode = pointer"):
+               "pipewire.socket", "lxpolkit", "position_mode = pointer", "nova-drivers", "NOVA-MacGlass", "Arc-Dark", "FillStartColor=230;;242;;252;;78"):
     if marker not in hook:
         raise SystemExit("Falta integración de escritorio: " + marker)
 packages=Path("config/package-lists/novaos.list.chroot").read_text()
-for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-pulse"):
+for package in ("hardinfo2", "slick-greeter", "light-locker", "yad", "pipewire-pulse", "arc-theme", "nvidia-detect", "firmware-intel-graphics", "firmware-nvidia-graphics"):
     if not re.search(r"^" + re.escape(package) + r"$", packages, re.M):
         raise SystemExit("Falta paquete: " + package)
 # Ensure ISO QA assertions match the final (last-applied) desktop hook, not an older base hook.
