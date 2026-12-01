@@ -15,7 +15,7 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 - ISO híbrida Live e instalable para BIOS heredado y UEFI x86_64 (amd64).
 - Debian Installer disponible al arrancar y desde el menú principal glass del escritorio Live.
 - Escritorio X11 ligero: Openbox, Plank, Tint2, jgmenu y Picom.
-- El perfil automático adapta el blur a la RAM y a la presencia de render node DRM; el usuario puede sobrescribirlo desde NOVA Personalize.
+- Picom usa OpenGL/GLX y blur dual-kawase para desenfoque real de los fondos detrás del dock y los menús; si el controlador gráfico no ofrece OpenGL compatible, NOVA cambia automáticamente a XRender como modo de compatibilidad.
 - Meta de RAM para escritorio en reposo: **menos de 1 GiB**, con objetivo de diseño de 500–700 MiB. Esta cifra debe medirse en equipos reales; todavía no es un resultado certificado.
 - Dock, barra y menú glass presentes en todos los perfiles.
 - ISO objetivo <= 3.5 GB para memorias USB de 4 GB.
@@ -25,7 +25,8 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 ## Experiencia NOVA
 
 - **NOVA Bar:** barra superior glass a todo lo ancho, altura reducida, menú NOVA a la izquierda, bandeja de red/Bluetooth, controles de estado y reloj.
-- **NOVA Dock:** dock inferior horizontal, más ancho que alto, centrado y flotante; tema glass con menor opacidad para que el fondo se difumine a través del dock, zoom suave y auto-ocultación real. Tamaños compacto/estándar/ancho.
+- **NOVA Dock:** dock inferior horizontal, ancho y bajo, centrado y flotante; superficie glass translúcida con blur de fondo, borde fino, zoom suave y auto-ocultación real. Tamaños compacto/estándar/ancho.
+- **NOVA Nature:** fondos originales de lago alpino, bosque con neblina y costa oceánica; Golden Gate queda como alternativa en NOVA Personalize.
 - **NOVA Menu:** menú translúcido desplegado junto al puntero/botón, no en el centro de la pantalla.
 - **NOVA Control Center:** accesos a Wi-Fi, Bluetooth, volumen, brillo, pantallas, apariencia, ubicación y actualizaciones.
 - **NOVA Volume / Brightness:** controles gráficos deslizantes, además de las teclas multimedia y de brillo.
@@ -40,9 +41,19 @@ NOVA implementa su propia identidad con software abierto. Reproduce patrones de 
 
 ## Integración de hardware
 
-NetworkManager y su applet permiten descubrir y conectar redes Wi-Fi desde la bandeja. Blueman gestiona Bluetooth. PipeWire/WirePlumber y ALSA UCM suministran audio. NOVA integra firmware de Debian para familias Intel, AMD, NVIDIA, Realtek, Broadcom, Atheros, MediaTek, Qualcomm, Samsung y otros adaptadores comunes; incluye controladores Xorg AMDGPU, Radeon, Intel y Nouveau, además de los módulos del kernel Linux. brightnessctl controla la retroiluminación cuando el firmware del equipo ofrece una interfaz compatible. El inventario de componentes se abre en NOVA Device Center.
+NetworkManager y su applet gestionan Wi-Fi y Ethernet. La ISO declara explícitamente `wpasupplicant` y `wireless-regdb` —no depende de las recomendaciones opcionales de APT— además de `iw`, firmware Intel/Realtek/Broadcom/Atheros/MediaTek/Qualcomm y el resto del firmware Debian habilitado en `non-free-firmware`. El servicio `nova-hardware-enable` desbloquea bloqueos de radio por software (`rfkill`), activa Wi-Fi y Bluetooth e intenta cargar los módulos genéricos de entrada I2C/HID; no fuerza un controlador Wi-Fi que no corresponda al chipset. Para touchpads ELAN se instala Xorg `libinput` y se habilitan `i2c_hid_acpi`, `i2c_hid`, `hid_multitouch` y `elan_i2c`. Audio usa PipeWire/WirePlumber, `pipewire-alsa`, ALSA UCM, `rtkit` y el complemento Bluetooth de PipeWire. El diagnóstico NOVA Drivers muestra PCI/USB, radios, módulos, libinput, audio y errores de firmware.
+
+**Límite de hardware:** NOVA puede quitar bloqueos de software, pero no puede anular un bloqueo físico (tecla Fn/interruptor), una radio deshabilitada desde BIOS/UEFI, ni sustituir el firmware/controlador específico que falte para un chipset desconocido. Por eso el soporte debe comprobarse en modelos reales; si el firmware no corresponde, NOVA Drivers debe identificar el dispositivo y el error.
 
 NOVA Drivers muestra los módulos asociados a los dispositivos y errores de firmware del arranque. NVIDIA propietario se evalúa mediante nvidia-detect y se instala por separado solo cuando el modelo lo requiere. No existe un paquete que garantice todos los controladores para cualquier equipo: el soporte depende del chipset, firmware, kernel, BIOS/UEFI y pruebas físicas.
+
+
+
+## Transparencia y compatibilidad del hardware
+
+La siguiente capa visual emplea Picom GLX/OpenGL con desenfoque dual-kawase, esquinas redondeadas y sombras suaves para ventanas, paneles y menús compatibles. Cuando el controlador no ofrece GLX/OpenGL adecuado, se intenta XRender para mantener la transparencia y el escritorio utilizable. La intensidad del blur se adapta al perfil de memoria y puede cambiarse desde NOVA Personalize. El dock y la barra superior conservan sus superficies translúcidas; el blur depende de las capacidades reales del controlador gráfico.
+
+La ISO instala explícitamente los paquetes que no deben quedar fuera por `--no-install-recommends`: `wpasupplicant`, `wireless-regdb`, `xserver-xorg-input-libinput`, `pipewire-alsa` y los módulos Bluetooth de PipeWire, entre otros. La herramienta NOVA Drivers reúne el diagnóstico necesario para distinguir entre radio bloqueada, firmware ausente, módulo no enlazado, touchpad I2C/ELAN y dispositivo de audio no detectado.
 
 ## Perfiles de hardware
 
