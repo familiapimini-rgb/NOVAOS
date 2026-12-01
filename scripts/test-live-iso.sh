@@ -134,6 +134,7 @@ grep -Fq 'nmcli radio wifi on' "$ROOT/usr/bin/nova-hardware-enable"
 grep -Fq 'bluetoothctl power on' "$ROOT/usr/bin/nova-hardware-enable"
 grep -Fq 'backend = "glx";' "$ROOT/usr/bin/nova-profile"
 grep -Fq 'blur-method = "dual_kawase";' "$ROOT/usr/bin/nova-profile"
+if grep -Fq 'glx-no-stencil = true;' "$ROOT/usr/bin/nova-profile"; then echo 'GLX blur must retain the stencil buffer' >&2; exit 1; fi
 grep -Fq 'backend = "xrender";' "$ROOT/usr/bin/nova-compositor-start"
 grep -Fq 'nova-nature-alpine.png' "$ROOT/etc/skel/.config/novaos/wallpaper"
 grep -Fq 'elan_i2c' "$ROOT/etc/modules-load.d/nova-laptop-input.conf"
