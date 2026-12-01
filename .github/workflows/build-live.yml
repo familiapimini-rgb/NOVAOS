@@ -17,7 +17,7 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate source and configuration
         run: |
           sudo apt-get update
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build in Debian 13 Trixie
         run: |
           set -Eeuo pipefail
@@ -51,28 +51,63 @@ jobs:
           sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file
           chmod +x scripts/test-live-iso.sh
           ./scripts/test-live-iso.sh output/NOVAOS-1.0.0-amd64.iso
-      - name: Upload ISO and checksum
-        uses: actions/upload-artifact@v4
-        with:
-          name: NOVAOS-1.0.0-amd64-${{ github.run_number }}
-          path: |
-            output/NOVAOS-1.0.0-amd64.iso
-            output/NOVAOS-1.0.0-amd64.iso.sha256
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish verified candidate release
+      - name: Publish verified release directly (no Actions artifact storage)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: novaos-1.0.0-build-${{ github.run_number }}
-          name: NOVAOS 1.0.0 — build ${{ github.run_number }}
-          prerelease: true
-          files: |
-            output/NOVAOS-1.0.0-amd64.iso
-            output/NOVAOS-1.0.0-amd64.iso.sha256
-          body: |
-            Built by GitHub Actions. Static Live/installer checks passed.
-            Graphical startup, glass effects and idle RAM still require physical hardware testing.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ISO="output/NOVAOS-1.0.0-amd64.iso"
+          CHECKSUM="$ISO.sha256"
+          [[ -s "$ISO" && -s "$CHECKSUM" ]] || {
+            echo "Falta la ISO o su SHA-256 después de la inspección." >&2
+            exit 1
+          }
+
+          TAG="novaos-1.0.0-build-${GITHUB_RUN_NUMBER}"
+          SIZE="$(stat -c '%s' "$ISO")"
+          ASSETS=("$ISO" "$CHECKSUM")
+          NOTES_EXTRA="La ISO se publica como un único archivo descargable."
+
+          # GitHub Release assets must each be smaller than 2 GiB.
+          # Split only when a future build exceeds a conservative 2,000,000,000-byte threshold.
+          if (( SIZE > 2000000000 )); then
+            PREFIX="$ISO.part-"
+            split --bytes=1800M --numeric-suffixes=0 --suffix-length=2 "$ISO" "$PREFIX"
+            shopt -s nullglob
+            PARTS=( "$PREFIX"* )
+            (( ${#PARTS[@]} >= 2 )) || {
+              echo "No se pudieron preparar las partes de la ISO." >&2
+              exit 1
+            }
+            ASSETS=( "${PARTS[@]}" "$CHECKSUM" )
+            NOTES_EXTRA="La ISO se dividió en partes de menos de 2 GiB. En Windows, reconstruir con: copy /b NOVAOS-1.0.0-amd64.iso.part-00+NOVAOS-1.0.0-amd64.iso.part-01 NOVAOS-1.0.0-amd64.iso"
+          fi
+
+          NOTES_FILE="$(mktemp)"
+          trap 'rm -f "$NOTES_FILE"' EXIT
+          {
+            echo "NOVAOS 1.0.0 — imagen Live instalable."
+            echo
+            echo "- Compilada en Debian 13 Trixie."
+            echo "- Inspección estática aprobada: BIOS/UEFI, ISO9660, SquashFS, instalador y NOVA Glass."
+            echo "- SHA-256 incluido junto a la imagen."
+            echo "- Arranque gráfico, hardware y consumo de RAM deben probarse físicamente."
+            echo
+            echo "$NOTES_EXTRA"
+          } > "$NOTES_FILE"
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "NOVAOS 1.0.0 — build ${GITHUB_RUN_NUMBER}" \
+              --prerelease \
+              --notes-file "$NOTES_FILE" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
       - name: Build summary
         if: always()
         run: |
