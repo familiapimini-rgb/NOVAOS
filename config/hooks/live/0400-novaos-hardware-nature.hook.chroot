@@ -295,9 +295,9 @@ if command -v systemctl >/dev/null 2>&1; then
 fi
 sleep 1
 if ! wpctl status >/dev/null 2>&1; then
-  pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1 || pipewire >/dev/null 2>&1 &
-  pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1 || wireplumber >/dev/null 2>&1 &
-  pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1 || pipewire-pulse >/dev/null 2>&1 &
+  if ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then pipewire >/dev/null 2>&1 & fi
+  if ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then wireplumber >/dev/null 2>&1 & fi
+  if ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then pipewire-pulse >/dev/null 2>&1 & fi
 fi
 EOF
 
