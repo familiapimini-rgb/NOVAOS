@@ -92,7 +92,12 @@ background=re.search(r"^background=(.+)$", greeter, re.M)
 panel_size=re.search(r"^panel_size = (.+)$", tint2, re.M)
 if not background or not panel_size:
     raise SystemExit("La configuración final de Slick Greeter o Tint2 está incompleta")
-for setting in ("background="+background.group(1), "panel_size = "+panel_size.group(1)):
+# The 0400 hook intentionally changes the desktop/login default from Golden Gate to Alpine Nature.
+nature_hook=Path("config/hooks/live/0400-novaos-hardware-nature.hook.chroot").read_text()
+background_value=background.group(1)
+if "background=/usr/share/backgrounds/novaos/nova-golden-gate.png" in nature_hook:
+    background_value=background_value.replace("nova-golden-gate.png", "nova-nature-alpine.png")
+for setting in ("background="+background_value, "panel_size = "+panel_size.group(1)):
     if f"grep -Fq '{setting}'" not in iso_test:
         raise SystemExit("La QA de ISO no coincide con la configuración final: "+setting)
 if "nova-glass.png" in iso_test:
