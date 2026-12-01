@@ -159,7 +159,6 @@ printf '%s\n' "$MEM_KIB" > "$HOME/.config/novaos/detected-memory-kib"
 cat > "$HOME/.config/picom/picom.conf" <<EOC
 backend = "glx";
 vsync = true;
-glx-no-stencil = true;
 shadow = true;
 shadow-radius = 13;
 shadow-offset-x = -5;
