@@ -49,6 +49,9 @@ grep -Fq '<titleLayout>CIML</titleLayout>' config/hooks/live/0300-novaos-golden-
 grep -Fq 'window.active.button.close.image.color: #ff5f57' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'gtk-theme-name=Arc-Dark' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'nova-drivers' config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq "s/#14283e 58/#eaf1f6 58/" config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq "s/#14283e 76/#eaf1f6 82/" config/hooks/live/0300-novaos-golden-gate.hook.chroot
+grep -Fq 'close_bits[] = { 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e, 0x1c }' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 
 python3 - <<'PY'
 from pathlib import Path
