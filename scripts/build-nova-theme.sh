@@ -12,9 +12,10 @@ ACTUAL="$(git -C "$UPSTREAM" rev-parse HEAD)"
 
 python3 "$ROOT/scripts/prepare-novaos-flow.py"
 
-# Keep the entire upstream Flow implementation: desktop coordinator, seven UI components,
-# SDK wiring, window manager, dock gestures/animations, widgets, launcher and control center.
-# Only NOVA-authored metadata and visual tokens replace the upstream defaults.
+# Keep the complete upstream desktop set required by its ISO packager:
+# Flow, greeter, and the optional Classic/Luna/Workspaces theme package.
+# NOVA identity replaces only the default Flow and greeter surfaces; the other themes
+# remain optional upstream desktops, with their original MIT/third-party notices intact.
 for f in index.jsx components/Dock.jsx components/MenuBar.jsx components/Launchpad.jsx \
          components/ControlCenter.jsx components/NotificationCenter.jsx components/Window.jsx \
          components/Menu.jsx; do
@@ -25,11 +26,18 @@ install -m 644 "$ROOT/desktop/nova-theme/tokens.js" "$UPSTREAM/themes/default/to
 
 cd "$UPSTREAM"
 npm ci --no-audit --no-fund
-node tools/build-theme.mjs default greeter app-host theme-host sysapps
+node tools/build-theme.mjs
 [[ -s themes/default/theme.bundle.js ]] || { echo "No se genero el bundle NOVA Flow." >&2; exit 5; }
 [[ -s themes/greeter/theme.bundle.js ]] || { echo "No se genero NOVA Access." >&2; exit 6; }
 grep -q '"name": "NOVA Flow"' themes/default/theme.json
 grep -q '"name": "NOVA Access"' themes/greeter/theme.json
+for id in classic luna workspaces; do
+  [[ -s "themes/$id/theme.bundle.js" ]] || { echo "No se generó el tema opcional upstream: $id" >&2; exit 7; }
+done
+[[ -s code-manifest.d/lordos-themes.json ]] || { echo "No se generó el manifiesto del paquete opcional lordos-themes." >&2; exit 8; }
+grep -Fq '"package": "lordos-themes"' code-manifest.d/lordos-themes.json
+grep -Fq '"lordos": "0.8.9.6.3"' code-manifest.d/lordos-themes.json
 
 echo "NOVA Flow + NOVA Access: bundles nativos compilados."
-echo "Componentes del Flow original conservados; solo identidad y recursos visibles adaptados."
+echo "Classic/Luna/Workspaces: bundles y manifiesto de paquete opcional listos."
+echo "Todos los componentes originales de Flow se conservan; NOVA aporta la identidad principal."
