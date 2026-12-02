@@ -10,6 +10,8 @@ EXPECTED="fdf0818c2bcafbe84e38b420507d60ce3326d619"
 ACTUAL="$(git -C "$UPSTREAM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || { echo "Pin upstream incorrecto: $ACTUAL" >&2; exit 3; }
 
+python3 "$ROOT/scripts/prepare-novaos-flow.py"
+
 # Keep the entire upstream Flow implementation: desktop coordinator, seven UI components,
 # SDK wiring, window manager, dock gestures/animations, widgets, launcher and control center.
 # Only NOVA-authored metadata and visual tokens replace the upstream defaults.
