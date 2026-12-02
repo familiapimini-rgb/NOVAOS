@@ -218,22 +218,22 @@ for old, new in repls:
     if old not in s and new not in s: raise SystemExit(f"ISO branding no encontrada: {old}")
     s = s.replace(old, new)
 line = 'echo novaos-live > "$CH/etc/hostname"'
-if 'PRETTY_NAME="NOVAOS 1.0.0' not in s:
+if 'PRETTY_NAME="NOVAOS 1.1.0' not in s:
     addition = line + """
 cat > "$CH/etc/os-release" <<'EOF'
 NAME="NOVAOS"
-PRETTY_NAME="NOVAOS 1.0.0 (Debian GNU/Linux 13 Trixie)"
+PRETTY_NAME="NOVAOS 1.1.0 (Debian GNU/Linux 13 Trixie)"
 ID=debian
 ID_LIKE=debian
-VERSION_ID="1.0"
-VERSION="1.0.0 (Debian 13 Trixie)"
+VERSION_ID="1.1"
+VERSION="1.1.0 (Debian 13 Trixie)"
 VERSION_CODENAME=trixie
 DEBIAN_CODENAME=trixie
 HOME_URL="https://github.com/familiapimini-rgb/NOVAOS"
 SUPPORT_URL="https://github.com/familiapimini-rgb/NOVAOS/issues"
 BUG_REPORT_URL="https://github.com/familiapimini-rgb/NOVAOS/issues"
 EOF
-printf 'NOVAOS_VERSION=1.0.0\\nNOVAOS_BASE=Debian-13-Trixie\\n' > "$CH/etc/novaos-release"
+printf 'NOVAOS_VERSION=1.1.0\\nNOVAOS_BASE=Debian-13-Trixie\\n' > "$CH/etc/novaos-release"
 """
     s = s.replace(line, addition, 1)
 build.write_text(s, encoding="utf-8")
