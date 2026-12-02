@@ -80,6 +80,7 @@ jobs:
                 libsrtp2-dev libusrsctp-dev libtesseract-dev libpipewire-0.3-dev libsystemd-dev \
                 clang cmake glslc libvulkan-dev spirv-headers \
                 libwayland-dev libxkbcommon-dev wayland-protocols \
+                freerdp3-dev libwinpr3-dev \
                 gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
                 gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync
               git config --global --add safe.directory /workspace
