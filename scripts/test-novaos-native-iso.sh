@@ -37,6 +37,7 @@ required=(
   "usr/lib/lordos/themes/default/theme.json"
   "usr/lib/lordos/themes/greeter/theme.bundle.js"
   "usr/share/plymouth/themes/lordos/nova-mark.png"
+  "usr/share/grub/themes/lordos/nova-mark.png"
   "etc/novaos-release"
   "etc/os-release"
 )
@@ -58,7 +59,11 @@ for forbidden in \
   "usr/lib/lordos/apt/lordos.sources" \
   "etc/apt/sources.list.d/lordos.sources" \
   "usr/share/keyrings/lordos-archive-keyring.gpg" \
-  "usr/share/backgrounds/lordos"; do
+  "usr/share/backgrounds/lordos" \
+  "usr/lib/lordos/assets/mascot" \
+  "usr/share/plymouth/themes/lordos/crown.png" \
+  "usr/share/plymouth/themes/lordos/crown@2x.png" \
+  "usr/share/grub/themes/lordos/crown.png"; do
   if grep -Fq "$forbidden" "$TMP/tree.txt"; then
     echo "Se detectó un recurso o repositorio upstream que NOVAOS no debe distribuir: $forbidden" >&2
     exit 8
