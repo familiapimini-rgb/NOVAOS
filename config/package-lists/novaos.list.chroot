@@ -63,6 +63,7 @@ papirus-icon-theme
 arc-theme
 fonts-dejavu-core
 fonts-noto-core
+mate-backgrounds
 
 # Red, Bluetooth, audio, brillo, energia
 network-manager
