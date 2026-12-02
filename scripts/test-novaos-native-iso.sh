@@ -16,9 +16,10 @@ done
 file "$ISO" | grep -q 'ISO 9660'
 REPORT="$(xorriso -indev "$ISO" -report_el_torito plain 2>&1)"
 printf '%s\n' "$REPORT"
-# El medio debe tener una entrada de BIOS (0x00) y una entrada EFI (0xef).
-printf '%s\n' "$REPORT" | grep -Eqi '0x00'
-printf '%s\n' "$REPORT" | grep -Eqi '0xef'
+# xorriso -report_el_torito plain identifica las plataformas por nombre (BIOS/UEFI),
+# no por los códigos numéricos de plataforma 0x00/0xef.
+printf '%s\n' "$REPORT" | grep -Eqi 'BIOS'
+printf '%s\n' "$REPORT" | grep -Eqi 'UEFI'
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
