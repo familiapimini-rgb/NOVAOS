@@ -37,7 +37,7 @@ grep -Fq 'nm-applet' config/hooks/live/0200-novaos-desktop-completion.hook.chroo
 grep -Fq 'hardinfo2' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'nova-control-center' config/hooks/live/0200-novaos-desktop-completion.hook.chroot
 grep -Fq 'FillStartColor=230;;242;;252;;78' config/hooks/live/0300-novaos-golden-gate.hook.chroot
-grep -Fq 'zoom-enabled true' config/hooks/live/0100-novaos-system.hook.chroot
+grep -Fq 'zoom-enabled true' config/hooks/live/0300-novaos-golden-gate.hook.chroot
 grep -Fq 'blur-background = true' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'NOVA-Glass' config/hooks/live/0100-novaos-system.hook.chroot
 grep -Fq 'Theme=nova-golden-gate' config/hooks/live/0300-novaos-golden-gate.hook.chroot
