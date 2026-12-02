@@ -15,10 +15,10 @@ done
 
 file "$ISO" | grep -q 'ISO 9660'
 REPORT="$(xorriso -indev "$ISO" -report_el_torito plain 2>&1)"
-printf '%s\\n' "$REPORT"
+printf '%s\n' "$REPORT"
 # El medio debe tener una entrada de BIOS (0x00) y una entrada EFI (0xef).
-printf '%s\\n' "$REPORT" | grep -Eqi '0x00'
-printf '%s\\n' "$REPORT" | grep -Eqi '0xef'
+printf '%s\n' "$REPORT" | grep -Eqi '0x00'
+printf '%s\n' "$REPORT" | grep -Eqi '0xef'
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -52,6 +52,19 @@ unsquashfs -cat "$TMP/filesystem.squashfs" etc/novaos-release | grep -Fq 'NOVAOS
 unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/default/theme.json | grep -Fq '"name": "NOVA Flow"'
 unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/greeter/theme.json | grep -Fq '"name": "NOVA Access"'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/hostname | grep -Fq 'novaos-live'
+
+# La edición NOVA preview no debe habilitar ni instalar el repositorio ni los fondos de marca upstream.
+for forbidden in \
+  "usr/lib/lordos/apt/lordos.sources" \
+  "etc/apt/sources.list.d/lordos.sources" \
+  "usr/share/keyrings/lordos-archive-keyring.gpg" \
+  "usr/share/backgrounds/lordos"; do
+  if grep -Fq "$forbidden" "$TMP/tree.txt"; then
+    echo "Se detectó un recurso o repositorio upstream que NOVAOS no debe distribuir: $forbidden" >&2
+    exit 8
+  fi
+done
+
 
 # El escritorio nativo no debe regresar al shell X11 anterior.
 for legacy in usr/bin/openbox usr/bin/plank usr/bin/tint2 usr/bin/picom; do
