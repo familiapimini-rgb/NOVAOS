@@ -1,0 +1,7 @@
+{
+  "name": "NOVA Glass",
+  "description": "An original translucent desktop for NOVAOS with a floating dock, top menu bar and native Linux windows.",
+  "author": "NOVAOS",
+  "license": "MIT",
+  "supports": ["accent", "transparency", "windowButtonSize", "windowButtonSide", "snap", "dock", "menuBar", "controlCenter"]
+}
