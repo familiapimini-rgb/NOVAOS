@@ -272,18 +272,16 @@ if old_wall in s:
 elif "upstream LordOS brand wallpapers are not packaged" not in s:
     raise SystemExit("No encuentro el bloque real de fondos del paquete upstream.")
 
-# Remove the separate LordOS-brand wallpaper copyright stanza, because those image files are not shipped.
-wall_copyright = """Files: usr/share/backgrounds/lordos/*
-Copyright: 2026 iPERFEX
-License: Expat
-Comment: Created by iPERFEX with an AI image generator; part of the LordOS brand
- assets. The LordOS name, the crown and Lumo shown in them are also covered by the
- LordOS trademark and brand policy (lordos.org)
-
-"""
-if wall_copyright in s:
-    s = s.replace(wall_copyright, "", 1)
-elif "Files: usr/share/backgrounds/lordos/*" in s:
+# Remove the separate LordOS-brand wallpaper stanza from the generated package copyright file.
+# The MIT and all third-party license notices stay intact.
+wall_marker = "Files: usr/share/backgrounds/lordos/*"
+wall_start = s.find(wall_marker)
+if wall_start >= 0:
+    wall_end = s.find("\\n\\n", wall_start)
+    if wall_end < 0:
+        raise SystemExit("No encuentro el final de la entrada de copyright de fondos LordOS.")
+    s = s[:wall_start] + s[wall_end + 2:]
+elif wall_marker in s:
     raise SystemExit("No pude retirar el bloque de copyright de los fondos LordOS.")
 
 # Never enable or ship the LordOS APT repository in NOVAOS. Until NOVAOS has its own signed
