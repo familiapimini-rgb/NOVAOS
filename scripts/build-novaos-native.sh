@@ -42,6 +42,22 @@ echo "== Descargando las dos dependencias externas fijadas por upstream"
 sh tools/tts/fetch-audiocpp.sh
 sh tools/upscale/fetch-ncnn.sh
 
+echo "== Comprobando encabezados de FreeRDP 3 y WinPR antes de compilar"
+if ! pkg-config --exists freerdp3 freerdp-client3 winpr3; then
+  echo "Faltan los metadatos de desarrollo freerdp3/freerdp-client3/winpr3; instala freerdp3-dev y libwinpr3-dev." >&2
+  exit 8
+fi
+RDP_CFLAGS="$(pkg-config --cflags freerdp3 freerdp-client3 winpr3)"
+if [[ -z "$RDP_CFLAGS" ]]; then
+  echo "pkg-config no devolvió las rutas de inclusión de FreeRDP/WinPR." >&2
+  exit 9
+fi
+printf '#include <freerdp/addin.h>\n#include <freerdp/client.h>\n#include <winpr/synch.h>\n' | \
+  cc $RDP_CFLAGS -x c -fsyntax-only - || {
+    echo "No se pueden resolver los encabezados de FreeRDP 3/WinPR con pkg-config." >&2
+    exit 10
+  }
+
 echo "== Compilando compositor Wayland, servidor de sesión y procesos nativos"
 make -C server -j"$JOBS"
 
