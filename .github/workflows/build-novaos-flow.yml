@@ -47,7 +47,6 @@ jobs:
           ./scripts/verify-upstream-lordos.sh
           bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh
           python3 -m py_compile scripts/prepare-novaos-flow.py
-          python3 scripts/prepare-novaos-flow.py
           ./scripts/build-nova-theme.sh
           grep -Fq '"name": "NOVA Flow"' vendor/upstream/lordos/themes/default/theme.json
           grep -Fq '"name": "NOVA Access"' vendor/upstream/lordos/themes/greeter/theme.json
@@ -80,7 +79,8 @@ jobs:
                 libva-dev libtesseract-dev libpipewire-0.3-dev cmake glslc libvulkan-dev \
                 spirv-headers libsystemd-dev debootstrap squashfs-tools xorriso grub-common \
                 grub-pc-bin grub-efi-amd64-bin mtools dosfstools librsvg2-bin python3-pil \
-                ca-certificates curl gnupg jq rsync
+                ca-certificates curl git unzip gnupg gpgv jq rsync \
+                gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev
               chmod +x scripts/*.sh
               ./scripts/build-novaos-native.sh
             '
