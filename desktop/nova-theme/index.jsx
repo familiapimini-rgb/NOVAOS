@@ -174,7 +174,7 @@ function NovaDock({ t, entries, onLauncher }) {
   useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); }, []);
   const n = entries.length;
   const itemW = 56;
-  const totalW = Math.min(screen.width - 24, Math.max(230, n * itemW + 34));
+  const totalW = Math.min(screen.width - 24, Math.max(230, n * (itemW + 7) + 20));
   const left = (screen.width - totalW) / 2;
   return (
     <View onMouseEnter={() => { setHover(true); setShown(true); }}
@@ -187,7 +187,7 @@ function NovaDock({ t, entries, onLauncher }) {
         pointerEvents: shown ? 'auto' : 'none' }}>
       {entries.map((entry, i) => {
         const Icon = entry.Icon;
-        const center = left + 23 + i * (itemW + 7) + itemW / 2;
+        const center = left + 10 + i * (itemW + 7) + itemW / 2;
         const proximity = Math.max(0, 1 - Math.abs(mouseX - center) / 115);
         const size = 43 + 17 * proximity;
         return (
@@ -214,7 +214,7 @@ function Launcher({ t, appsList, onOpen, onClose }) {
   return (
     <View onMouseDown={onClose} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0,
       alignItems: 'center', backgroundColor: 'rgba(5,13,24,.42)', backdropFilter: t.blur ? 'blur(24px)' : undefined }}>
-      <View onMouseDown={(e) => e.stopPropagation()} style={{ width: 'min(760px, 88%)', marginTop: 54,
+      <View onMouseDown={(e) => e.stopPropagation()} style={{ width: Math.min(760, screen.width - 40), marginTop: 54,
         padding: 22, borderRadius: 24, backgroundColor: t.panelBg, border: `1px solid ${t.windowBorder}`,
         boxShadow: t.shadow }}>
         <Text style={{ fontSize: 23, fontWeight: 600, color: t.text, textAlign: 'center' }}>NOVA Apps</Text>
@@ -284,26 +284,38 @@ function ControlCenter({ t, at, onClose }) {
   );
 }
 
-function MenuBar({ t, onLauncher, onControl }) {
+function MenuBar({ t, onLauncher, onControl, focused, windows }) {
   const clock = useClock((d) => formatTime(d), 1000);
+  const menus = useAppMenus(focused) || [];
+  const active = windows.find((w) => w.id === focused);
+  const [open, setOpen] = useState(null);
   const m = mainDisplay();
   return (
-    <View style={{ position: 'absolute', left: m.x, top: m.y, width: m.w, height: BAR_H,
-      flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 8,
-      backgroundColor: t.panelBg, backdropFilter: t.blur ? `blur(${t.blur}px)` : undefined,
-      borderBottom: `1px solid ${t.separator}` }}>
-      <View onClick={onLauncher} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
-        <NovaMark size={17} />
-        <Text style={{ fontSize: 12, fontWeight: 700, color: t.text }}>NOVA</Text>
+    <>
+      <View style={{ position: 'absolute', left: m.x, top: m.y, width: m.w, height: BAR_H,
+        flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 7,
+        backgroundColor: t.panelBg, backdropFilter: t.blur ? `blur(${t.blur}px)` : undefined,
+        borderBottom: `1px solid ${t.separator}` }}>
+        <View onClick={onLauncher} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
+          <NovaMark size={17} />
+          <Text style={{ fontSize: 12, fontWeight: 700, color: t.text }}>NOVA</Text>
+        </View>
+        <Text style={{ color: t.textDim }}>•</Text>
+        <ActionButton t={t} label="Applications" onClick={onLauncher} />
+        {active ? <Text style={{ fontSize: 12, fontWeight: 600, color: t.textDim, paddingHorizontal: 4 }}>{windowTitle(active)}</Text> : null}
+        {menus.slice(0, 5).map((item, i) => (
+          <ActionButton key={i} t={t} label={item.label}
+            active={open?.index === i}
+            onClick={() => setOpen((v) => v?.index === i ? null : { index: i, x: 180 + i * 90, y: BAR_H + 4, items: item.items })} />
+        ))}
+        <View style={{ flex: 1 }} />
+        <ActionButton t={t} label="⌁" onClick={onControl} />
+        <ActionButton t={t} label="◖" onClick={() => wm.open('settings', { args: { section: 'sound' } })} />
+        <ActionButton t={t} label="◷" onClick={() => wm.open('settings', { args: { section: 'datetime' } })} />
+        <Text style={{ fontSize: 12, fontWeight: 600, color: t.text, paddingHorizontal: 8 }}>{clock}</Text>
       </View>
-      <Text style={{ color: t.textDim }}>•</Text>
-      <ActionButton t={t} label="Applications" onClick={onLauncher} />
-      <View style={{ flex: 1 }} />
-      <ActionButton t={t} label="⌁" onClick={onControl} />
-      <ActionButton t={t} label="◖" onClick={() => wm.open('settings', { args: { section: 'sound' } })} />
-      <ActionButton t={t} label="◷" onClick={() => wm.open('settings', { args: { section: 'datetime' } })} />
-      <Text style={{ fontSize: 12, fontWeight: 600, color: t.text, paddingHorizontal: 8 }}>{clock}</Text>
-    </View>
+      {open ? <GlassMenu t={t} at={open} items={open.items} onClose={() => setOpen(null)} /> : null}
+    </>
   );
 }
 
@@ -337,7 +349,7 @@ function Desktop() {
         <DesktopWidgets layer="below" />
         {visible.map((w) => <NovaWindow key={w.id} t={t} win={w} focused={w.id === focused} />)}
         <DesktopWidgets layer="above" />
-        <Layer name="menubar"><MenuBar t={t} onLauncher={() => setLauncher(true)} onControl={() => setControl((v) => !v)} /></Layer>
+        <Layer name="menubar"><MenuBar t={t} onLauncher={() => setLauncher(true)} onControl={() => setControl((v) => !v)} focused={focused} windows={windows} /></Layer>
         <Layer name="dock"><NovaDock t={t} entries={entries} onLauncher={() => setLauncher(true)} /></Layer>
         {control ? <ControlCenter t={t} onClose={() => setControl(false)} /> : null}
         {desktopMenu && <GlassMenu t={t} at={desktopMenu} items={menuItems} onClose={() => setDesktopMenu(null)} />}
