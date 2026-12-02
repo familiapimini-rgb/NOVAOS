@@ -178,6 +178,7 @@ function NovaDock({ t, entries, onLauncher }) {
   const left = (screen.width - totalW) / 2;
   return (
     <View onMouseEnter={() => { setHover(true); setShown(true); }}
+      onMouseMove={(e) => setMouseX(e.x)}
       onMouseLeave={() => { setHover(false); setMouseX(-9999); if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = setTimeout(() => setShown(false), 260); }}
       style={{ position: 'absolute', left, bottom: 10, width: totalW, height: 66, flexDirection: 'row',
         justifyContent: 'center', alignItems: 'center', gap: 7, paddingHorizontal: 10,
