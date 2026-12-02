@@ -246,8 +246,9 @@ new_copy = 'cp -r assets/fonts assets/locales assets/shell assets/icons assets/m
 if old_copy in s: s = s.replace(old_copy, new_copy, 1)
 elif new_copy not in s: raise SystemExit("No encuentro el bloque de recursos de mkdeb.")
 old_wall = '''# the wallpaper collection (assets/wallpapers/README.md): once, in the standard place for desktop
-# wallpapers (categories, and thumbs/ for the gallery in Settings), and a symlink from the engine's folder
-# so the SDK's image source resolves there; see sdk/wallpapers.js.
+# backgrounds; lord-server reaches it as asset:wallpapers/… through the link. Only the JPEGs, the
+# thumbnails and the README (index.json is bundled into the SDK at build time); motion.json and the built-in
+# moving wallpaper (docs/WALLPAPERS.md).
 install -d "$PKG/usr/share/backgrounds/lordos"
 ( cd assets/wallpapers && find . -name '*.jpg' -o -name README.md -o -name motion.json -o -name '*.mp4' ) | while read -r f; do
     install -D -m 644 "assets/wallpapers/$f" "$PKG/usr/share/backgrounds/lordos/$f"
