@@ -20,6 +20,11 @@ trap 'status=$?; if (( status != 0 )); then echo "NOVAOS Flow build failed (exit
   exit 3
 }
 
+# Docker compila con UID 0 sobre el workspace montado desde GitHub Actions (UID 1001).
+# Marcar el checkout y el submódulo como seguros antes de ejecutar git -C en el constructor.
+git config --global --add safe.directory "$ROOT"
+git config --global --add safe.directory "$UP"
+
 EXPECTED_UPSTREAM="fdf0818c2bcafbe84e38b420507d60ce3326d619"
 ACTUAL_UPSTREAM="$(git -C "$UP" rev-parse HEAD)"
 [[ "$ACTUAL_UPSTREAM" == "$EXPECTED_UPSTREAM" ]] || {
