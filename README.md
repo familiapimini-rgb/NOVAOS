@@ -31,7 +31,7 @@ El servidor gráfico nativo administra composición, superficies, entrada, foco 
 
 Código de motor upstream: https://github.com/lordbasex/LordOS, fijado en el commit fdf0818c2bcafbe84e38b420507d60ce3326d619 dentro de vendor/upstream/lordos.
 
-El código propio de LordOS está bajo MIT. NOVA conserva su aviso de copyright y la licencia upstream; cada componente de terceros mantiene su licencia individual. La licencia MIT del motor no convierte todo el sistema ni todos los paquetes en MIT. Consulta docs/NOVA-FLOW-IMPLEMENTATION.md, vendor/upstream/lordos/LICENSE y vendor/upstream/lordos/THIRD_PARTY.md.
+El código propio de LordOS está bajo MIT. NOVA conserva su aviso de copyright y la licencia upstream; cada componente de terceros mantiene su licencia individual. La licencia MIT del motor no convierte todo el sistema ni todos los paquetes en MIT. Consulta docs/NOVA-FLOW-IMPLEMENTATION.md, vendor/upstream/lordos/LICENSE y vendor/upstream/lordos/THIRD_PARTY.md.\n\nNOVAOS no instala ni activa el repositorio APT de LordOS. En esta preview, las actualizaciones del sistema permanecen vinculadas a los repositorios Debian configurados; un repositorio firmado propio de NOVAOS se añadirá solo cuando exista una infraestructura de publicación y verificación independiente.
 
 Algunas rutas, nombres de binarios y servicios internos conservan identificadores upstream por compatibilidad durante esta primera integración. La identidad del sistema, el escritorio, la pantalla de acceso, el menú de arranque y los recursos visibles se adaptan a NOVAOS; no se presenta el código upstream como creado originalmente por NOVA.
 
