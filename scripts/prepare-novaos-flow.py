@@ -55,9 +55,19 @@ menubar.write_text(s, encoding="utf-8")
 # Dock: preserve drag/reorder, magnification, autohide and animation logic; draw a NOVA trash icon.
 dock_path = UP / "themes/default/components/Dock.jsx"
 s = dock_path.read_text(encoding="utf-8")
-start = s.index("// The Trash: a smooth white bin")
-end = s.index("// Auto-hide:", start)
-trash = """// NOVA's own minimal trash glyph; no upstream crown or mascot art is used.
+# Dock: preserve all Flow interaction logic and replace only its brand-specific trash artwork.
+dock_path = UP / "themes/default/components/Dock.jsx"
+s = dock_path.read_text(encoding="utf-8")
+function_at = s.find("export function TrashIcon(")
+if function_at < 0:
+    raise SystemExit("No encuentro TrashIcon en el Dock Flow fijado.")
+comment_at = s.rfind("// The Trash:", 0, function_at)
+auto_hide_at = s.find("// Auto-hide:", function_at)
+if auto_hide_at < 0:
+    raise SystemExit("No encuentro el bloque Auto-hide después de TrashIcon.")
+# Work with the actual exported component boundary instead of relying on a fragile comment sentence.
+start = comment_at if comment_at >= 0 else function_at
+trash = """// NOVA's own minimal trash glyph; Flow's drag, magnification, auto-hide and animation logic stays intact.
 export function TrashIcon({ size: s, full }) {
   const stroke = 'rgba(255,255,255,.94)';
   return (
@@ -81,9 +91,11 @@ export function TrashIcon({ size: s, full }) {
 }
 
 """
-s = s[:start] + trash + s[end:]
-s = s.replace("View, Text, Image, screen,", "View, Text, screen,", 1)
+s = s[:start] + trash + s[auto_hide_at:]
+if "Image" in s:
+    s = s.replace("View, Text, Image, screen,", "View, Text, screen,", 1)
 dock_path.write_text(s, encoding="utf-8")
+
 
 patch("themes/default/components/ControlCenter.jsx", [
     ("const QUICK = ['lumo-celestial', 'crystal-crown', 'royal-flow', 'event-horizon', 'aurora'];",
@@ -256,9 +268,53 @@ done
 ln -s /usr/share/backgrounds/lordos "$L/assets/wallpapers"
 '''
 if old_wall in s:
-    s = s.replace(old_wall, "# NOVAOS wallpapers live in the NOVA Flow theme bundle; upstream-branded wallpaper collections are not installed.\n", 1)
-elif "upstream-branded wallpaper collections are not installed" not in s:
-    raise SystemExit("No encuentro el bloque de fondos upstream de mkdeb.")
+    s = s.replace(old_wall, "# NOVAOS wallpapers are provided by the NOVA theme; upstream LordOS brand wallpapers are not packaged.\n", 1)
+elif "upstream LordOS brand wallpapers are not packaged" not in s:
+    raise SystemExit("No encuentro el bloque real de fondos del paquete upstream.")
+
+# Remove the separate LordOS-brand wallpaper copyright stanza, because those image files are not shipped.
+wall_copyright = """Files: usr/share/backgrounds/lordos/*
+Copyright: 2026 iPERFEX
+License: Expat
+Comment: Created by iPERFEX with an AI image generator; part of the LordOS brand
+ assets. The LordOS name, the crown and Lumo shown in them are also covered by the
+ LordOS trademark and brand policy (lordos.org)
+
+"""
+if wall_copyright in s:
+    s = s.replace(wall_copyright, "", 1)
+elif "Files: usr/share/backgrounds/lordos/*" in s:
+    raise SystemExit("No pude retirar el bloque de copyright de los fondos LordOS.")
+
+# Never enable or ship the LordOS APT repository in NOVAOS. Until NOVAOS has its own signed
+# repository, installed systems use Debian's configured repositories only.
+repo_install = """install -D -m 644 packaging/apt/lordos.sources "$L/apt/lordos.sources"
+install -D -m 644 packaging/keys/lordos-archive-keyring.gpg "$PKG/usr/share/keyrings/lordos-archive-keyring.gpg"
+"""
+if repo_install in s:
+    s = s.replace(repo_install, "# NOVAOS preview: no upstream LordOS APT repository or signing key is installed.\n", 1)
+elif "packaging/apt/lordos.sources" in s or "packaging/keys/lordos-archive-keyring.gpg" in s:
+    raise SystemExit("No pude retirar la inclusión del repositorio APT LordOS.")
+
+repo_postinst = """# the LordOS repository: added when missing, so an administrator's edit (Enabled: no) is kept; not a
+# conffile, so removing the package also removes it and apt keeps working (docs/UPDATES.md)
+if [ "$1" = configure ] && [ ! -e /etc/apt/sources.list.d/lordos.sources ] && [ -d /etc/apt/sources.list.d ]; then
+    install -m 644 /usr/lib/lordos/apt/lordos.sources /etc/apt/sources.list.d/lordos.sources
+fi
+"""
+if repo_postinst in s:
+    s = s.replace(repo_postinst, "# NOVAOS does not add an upstream package repository during configuration.\n", 1)
+elif "/etc/apt/sources.list.d/lordos.sources" in s and "NOVAOS does not add an upstream package repository" not in s:
+    raise SystemExit("No pude retirar la activación automática del repositorio LordOS.")
+
+repo_postrm = """# without the package its key is gone: take the repository out of apt's sources too
+if [ "$1" = remove ] || [ "$1" = purge ]; then rm -f /etc/apt/sources.list.d/lordos.sources; fi
+"""
+if repo_postrm in s:
+    s = s.replace(repo_postrm, "# No upstream APT source is installed by NOVAOS.\n", 1)
+elif "rm -f /etc/apt/sources.list.d/lordos.sources" in s:
+    s = s.replace('if [ "$1" = remove ] || [ "$1" = purge ]; then rm -f /etc/apt/sources.list.d/lordos.sources; fi\n', "", 1)
+
 mk.write_text(s, encoding="utf-8")
 
 print("NOVAOS Flow branding prepared.")
