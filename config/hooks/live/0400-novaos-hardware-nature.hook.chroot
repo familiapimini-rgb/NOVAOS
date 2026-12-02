@@ -108,6 +108,10 @@ download_wallpaper 'https://images.unsplash.com/photo-1653663149141-0359c75e591a
 DEFAULT_WALL=nova-nature-alpine.jpg
 printf '%s\n' "$DEFAULT_WALL" > /etc/skel/.config/novaos/wallpaper
 sed -i "s#background=/usr/share/backgrounds/novaos/nova-golden-gate.png#background=$BG/$DEFAULT_WALL#" /etc/lightdm/slick-greeter.conf
+# Keep the original local PNG artwork for the boot splash; desktop and login use real photographs.
+cp "$BG/nova-nature-alpine.png" /usr/share/plymouth/themes/nova-golden-gate/background.png
+sed -i 's/GOLDEN GATE EDITION/NATURE EDITION/' /usr/share/plymouth/themes/nova-golden-gate/logo.svg
+rsvg-convert -w 420 -h 118 -o /usr/share/plymouth/themes/nova-golden-gate/logo.png /usr/share/plymouth/themes/nova-golden-gate/logo.svg
 
 # More visible macOS-like glass: thin frosted top bar and flatter floating dock.
 cat > /usr/share/plank/themes/NOVA-Glass/dock.theme <<'EOF'
