@@ -26,7 +26,7 @@ permissions:
 
 concurrency:
   group: novaos-flow-native-v2-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
