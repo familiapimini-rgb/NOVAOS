@@ -82,6 +82,8 @@ jobs:
                 libwayland-dev libxkbcommon-dev wayland-protocols \
                 gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
                 gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync
+              git config --global --add safe.directory /workspace
+              git config --global --add safe.directory /workspace/vendor/upstream/lordos
               chmod +x scripts/*.sh
               ./scripts/build-novaos-native.sh
             '
