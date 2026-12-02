@@ -58,6 +58,41 @@ printf '#include <freerdp/addin.h>\n#include <freerdp/client.h>\n#include <winpr
     exit 10
   }
 
+# The pinned upstream build redirects long CMake compilations to private files. Patch only
+# those five pinned recipe lines so GitHub Actions receives live progress; pipefail keeps
+# compiler failures fatal instead of letting tee mask them.
+python3 - "$UP/server/mk/upscale.mk" "$UP/server/mk/tts.mk" <<'PY'
+from pathlib import Path
+import sys
+
+upscale = Path(sys.argv[1])
+tts = Path(sys.argv[2])
+patches = {
+    upscale: [
+        ("cmake -S $(NCNN_DIR) -B build/ncnn $(NCNN_FLAGS) > build/ncnn.log 2>&1 || { tail -20 build/ncnn.log; exit 1; }",
+         "/bin/bash -o pipefail -c 'cmake -S $(NCNN_DIR) -B build/ncnn $(NCNN_FLAGS) 2>&1 | tee build/ncnn.log' || { tail -20 build/ncnn.log; exit 1; }"),
+        ("cmake --build build/ncnn --parallel $(shell nproc) >> build/ncnn.log 2>&1 || { tail -30 build/ncnn.log; exit 1; }",
+         "/bin/bash -o pipefail -c 'cmake --build build/ncnn --parallel $(shell nproc) 2>&1 | tee -a build/ncnn.log' || { tail -30 build/ncnn.log; exit 1; }"),
+        ("cmake --install build/ncnn >> build/ncnn.log 2>&1 || { tail -10 build/ncnn.log; exit 1; }",
+         "/bin/bash -o pipefail -c 'cmake --install build/ncnn 2>&1 | tee -a build/ncnn.log' || { tail -10 build/ncnn.log; exit 1; }"),
+    ],
+    tts: [
+        ("cmake -S $(AUDIOCPP_DIR) -B build/audiocpp $(AUDIOCPP_FLAGS) > build/audiocpp.log 2>&1 || { tail -20 build/audiocpp.log; exit 1; }",
+         "/bin/bash -o pipefail -c 'cmake -S $(AUDIOCPP_DIR) -B build/audiocpp $(AUDIOCPP_FLAGS) 2>&1 | tee build/audiocpp.log' || { tail -20 build/audiocpp.log; exit 1; }"),
+        ("cmake --build build/audiocpp --parallel $(shell nproc) --target audiocpp >> build/audiocpp.log 2>&1 || { tail -30 build/audiocpp.log; exit 1; }",
+         "/bin/bash -o pipefail -c 'cmake --build build/audiocpp --parallel $(shell nproc) --target audiocpp 2>&1 | tee -a build/audiocpp.log' || { tail -30 build/audiocpp.log; exit 1; }"),
+    ],
+}
+for path, replacements in patches.items():
+    data = path.read_text(encoding="utf-8")
+    for old, new in replacements:
+        if old not in data:
+            raise SystemExit(f"Expected pinned upstream recipe not found: {path}: {old}")
+        data = data.replace(old, new, 1)
+    path.write_text(data, encoding="utf-8")
+    print(f"Live CMake progress enabled: {path}")
+PY
+
 echo "== Compilando compositor Wayland, servidor de sesión y procesos nativos"
 make -C server -j"$JOBS"
 
