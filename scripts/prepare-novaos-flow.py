@@ -233,7 +233,7 @@ HOME_URL="https://github.com/familiapimini-rgb/NOVAOS"
 SUPPORT_URL="https://github.com/familiapimini-rgb/NOVAOS/issues"
 BUG_REPORT_URL="https://github.com/familiapimini-rgb/NOVAOS/issues"
 EOF
-printf 'NOVAOS_VERSION=1.0.0\\\\nNOVAOS_BASE=Debian-13-Trixie\\\\n' > "$CH/etc/novaos-release"
+printf 'NOVAOS_VERSION=1.0.0\\nNOVAOS_BASE=Debian-13-Trixie\\n' > "$CH/etc/novaos-release"
 """
     s = s.replace(line, addition, 1)
 build.write_text(s, encoding="utf-8")
@@ -242,7 +242,7 @@ build.write_text(s, encoding="utf-8")
 mk = UP / "tools/iso/mkdeb.sh"
 s = mk.read_text(encoding="utf-8")
 old_copy = 'cp -r assets/fonts assets/locales assets/shell assets/icons assets/mascot assets/monitor assets/help assets/fw assets/cleaner assets/webapps assets/geo assets/desktops assets/cloud assets/flatpak assets/studio assets/ai "$L/assets/"'
-new_copy = 'cp -r assets/fonts assets/locales assets/shell assets/icons assets/monitor assets/help assets/fw assets/cleaner assets/webapps assets/geo assets/desktops assets/cloud assets/flatpak assets/studio assets/ai "$L/assets/"\\n# NOVAOS does not ship upstream mascot/crown artwork. The Dock trash icon is drawn by NOVA Flow.'
+new_copy = 'cp -r assets/fonts assets/locales assets/shell assets/icons assets/monitor assets/help assets/fw assets/cleaner assets/webapps assets/geo assets/desktops assets/cloud assets/flatpak assets/studio assets/ai "$L/assets/"\n# NOVAOS does not ship upstream mascot/crown artwork. The Dock trash icon is drawn by NOVA Flow.'
 if old_copy in s: s = s.replace(old_copy, new_copy, 1)
 elif new_copy not in s: raise SystemExit("No encuentro el bloque de recursos de mkdeb.")
 old_wall = '''# the wallpaper collection (assets/wallpapers/README.md): once, in the standard place for desktop
@@ -255,7 +255,7 @@ done
 ln -s /usr/share/backgrounds/lordos "$L/assets/wallpapers"
 '''
 if old_wall in s:
-    s = s.replace(old_wall, "# NOVAOS wallpapers live in the NOVA Flow theme bundle; upstream-branded wallpaper collections are not installed.\\n", 1)
+    s = s.replace(old_wall, "# NOVAOS wallpapers live in the NOVA Flow theme bundle; upstream-branded wallpaper collections are not installed.\n", 1)
 elif "upstream-branded wallpaper collections are not installed" not in s:
     raise SystemExit("No encuentro el bloque de fondos upstream de mkdeb.")
 mk.write_text(s, encoding="utf-8")
