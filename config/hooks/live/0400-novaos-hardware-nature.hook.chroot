@@ -366,20 +366,40 @@ EOF
 cat > /usr/bin/nova-personalize <<'EOF'
 #!/bin/sh
 set -eu
-mkdir -p "$HOME/.config/novaos"
-CURRENT="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-nature-alpine.jpg)"
-case "$CURRENT" in
-  nova-nature-forest.jpg) CURRENT_UI='Forest Mist' ;;
-  nova-nature-coastal.jpg) CURRENT_UI='Coastal Blue' ;;
-  nova-nature-raindrops.jpg) CURRENT_UI='Rain Drops' ;;
-  nova-golden-gate.png) CURRENT_UI='Golden Gate Sunset' ;;
-  nova-golden-gate-night.png) CURRENT_UI='Golden Gate Night' ;;
-  *) CURRENT_UI='Alpine Lake' ;;
+mkdir -p "$HOME/.config/novaos" "$HOME/.config/gtk-3.0"
+PERF="$(cat "$HOME/.config/novaos/performance" 2>/dev/null || echo auto)"
+HIDE="$(cat "$HOME/.config/novaos/dock-hide" 2>/dev/null || echo auto)"
+SIZE="$(cat "$HOME/.config/novaos/dock-size" 2>/dev/null || echo auto)"
+WALL="$(cat "$HOME/.config/novaos/wallpaper" 2>/dev/null || echo nova-nature-alpine.jpg)"
+STYLE="$(cat "$HOME/.config/novaos/appearance" 2>/dev/null || echo dark)"
+case "$PERF" in eco) PERF_UI=Eco ;; balanced) PERF_UI=Balanced ;; visual) PERF_UI=Visual ;; *) PERF_UI=Auto ;; esac
+case "$HIDE" in smart) HIDE_UI='Smart-hide' ;; always) HIDE_UI='Always visible' ;; *) HIDE_UI='Auto-hide' ;; esac
+case "$SIZE" in compact) SIZE_UI=Compact ;; wide) SIZE_UI=Wide ;; *) SIZE_UI=Standard ;; esac
+case "$WALL" in
+  nova-nature-forest.jpg) WALL_UI='Forest Mist' ;;
+  nova-nature-coastal.jpg) WALL_UI='Coastal Blue' ;;
+  nova-nature-raindrops.jpg) WALL_UI='Rain Drops' ;;
+  nova-golden-gate.png) WALL_UI='Golden Gate Sunset' ;;
+  nova-golden-gate-night.png) WALL_UI='Golden Gate Night' ;;
+  *) WALL_UI='Alpine Lake' ;;
 esac
-CHOICE="$(yad --form --title='NOVA · Wallpapers' --center --width=420 \
-  --field='Wallpaper:CB' "$CURRENT_UI!Alpine Lake!Forest Mist!Coastal Blue!Rain Drops!Golden Gate Sunset!Golden Gate Night" \
+case "$STYLE" in light) STYLE_UI='Light Glass' ;; *) STYLE_UI='Dark Glass' ;; esac
+RESULT="$(yad --form --title='NOVA · Personalización' --center --width=560 \
+  --text='Glass, dock y fotografías naturales.' \
+  --separator='|' \
+  --field='Performance:CB' "$PERF_UI!Auto!Eco!Balanced!Visual" \
+  --field='Dock behavior:CB' "$HIDE_UI!Auto-hide!Smart-hide!Always visible" \
+  --field='Dock size:CB' "$SIZE_UI!Compact!Standard!Wide" \
+  --field='Wallpaper:CB' "$WALL_UI!Alpine Lake!Forest Mist!Coastal Blue!Rain Drops!Golden Gate Sunset!Golden Gate Night" \
+  --field='Appearance:CB' "$STYLE_UI!Dark Glass!Light Glass" \
   --button='Cancel:1' --button='Apply:0')" || exit 0
-case "$CHOICE" in
+IFS='|' read -r PERF_UI HIDE_UI SIZE_UI WALL_UI STYLE_UI <<EOF_RESULT
+$RESULT
+EOF_RESULT
+case "$PERF_UI" in Eco) PERF=eco ;; Balanced) PERF=balanced ;; Visual) PERF=visual ;; *) PERF=auto ;; esac
+case "$HIDE_UI" in 'Smart-hide') HIDE=smart ;; 'Always visible') HIDE=always ;; *) HIDE=auto ;; esac
+case "$SIZE_UI" in Compact) SIZE=compact ;; Wide) SIZE=wide ;; *) SIZE=auto ;; esac
+case "$WALL_UI" in
   'Forest Mist') WALL=nova-nature-forest.jpg ;;
   'Coastal Blue') WALL=nova-nature-coastal.jpg ;;
   'Rain Drops') WALL=nova-nature-raindrops.jpg ;;
@@ -387,8 +407,41 @@ case "$CHOICE" in
   'Golden Gate Night') WALL=nova-golden-gate-night.png ;;
   *) WALL=nova-nature-alpine.jpg ;;
 esac
+case "$STYLE_UI" in 'Light Glass') STYLE=light ;; *) STYLE=dark ;; esac
+printf '%s\n' "$PERF" > "$HOME/.config/novaos/performance"
+printf '%s\n' "$HIDE" > "$HOME/.config/novaos/dock-hide"
+printf '%s\n' "$SIZE" > "$HOME/.config/novaos/dock-size"
 printf '%s\n' "$WALL" > "$HOME/.config/novaos/wallpaper"
-feh --bg-fill "/usr/share/backgrounds/novaos/$WALL"
+printf '%s\n' "$STYLE" > "$HOME/.config/novaos/appearance"
+if [ "$STYLE" = light ]; then
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Arc
+gtk-icon-theme-name=Papirus
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=0
+EOL
+  sed -i 's/#14283e 42/#eaf1f6 42/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#14283e 62/#eaf1f6 72/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+else
+  cat > "$HOME/.config/gtk-3.0/settings.ini" <<'EOL'
+[Settings]
+gtk-theme-name=Arc-Dark
+gtk-icon-theme-name=Papirus-Dark
+gtk-font-name=DejaVu Sans 10
+gtk-application-prefer-dark-theme=1
+EOL
+  sed -i 's/#eaf1f6 42/#14283e 42/' "$HOME/.config/tint2/nova-bar.conf" 2>/dev/null || true
+  sed -i 's/#eaf1f6 72/#14283e 62/' "$HOME/.config/jgmenu/jgmenurc" 2>/dev/null || true
+fi
+/usr/bin/nova-profile
+/usr/bin/nova-dock-config
+WALL_PATH="/usr/share/backgrounds/novaos/$WALL"
+[ -s "$WALL_PATH" ] && feh --bg-fill "$WALL_PATH" >/dev/null 2>&1 || true
+/usr/bin/nova-compositor-start >/dev/null 2>&1 || true
+yad --info --title='NOVA · Aplicado' --width=390 \
+  --text="Preferencias aplicadas.\nPerfil: $(cat "$HOME/.config/novaos/profile").\nCompositor: $(cat "$HOME/.config/novaos/compositor" 2>/dev/null || echo auto)." \
+  --button=OK
 EOF
 
 cat > /etc/skel/.config/openbox/autostart <<'EOF'
