@@ -277,7 +277,7 @@ elif "upstream LordOS brand wallpapers are not packaged" not in s:
 wall_marker = "Files: usr/share/backgrounds/lordos/*"
 wall_start = s.find(wall_marker)
 if wall_start >= 0:
-    wall_end = s.find("\\n\\n", wall_start)
+    wall_end = s.find("\n\n", wall_start)
     if wall_end < 0:
         raise SystemExit("No encuentro el final de la entrada de copyright de fondos LordOS.")
     s = s[:wall_start] + s[wall_end + 2:]
