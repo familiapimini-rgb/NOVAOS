@@ -23,7 +23,7 @@ install -m 644 "$ROOT/desktop/nova-theme/tokens.js" "$UPSTREAM/themes/default/to
 
 cd "$UPSTREAM"
 npm ci --no-audit --no-fund
-node tools/build-theme.mjs default greeter
+node tools/build-theme.mjs default greeter app-host theme-host sysapps
 [[ -s themes/default/theme.bundle.js ]] || { echo "No se genero el bundle NOVA Flow." >&2; exit 5; }
 [[ -s themes/greeter/theme.bundle.js ]] || { echo "No se genero NOVA Access." >&2; exit 6; }
 grep -q '"name": "NOVA Flow"' themes/default/theme.json
