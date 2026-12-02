@@ -81,7 +81,7 @@ done
 
 xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1
 grep -Fq 'NOVAOS' "$TMP/grub.cfg"
-if grep -Eqi 'menuentry "LordOS|crown\\.png|lumo-celestial' "$TMP/grub.cfg" "$TMP/tree.txt"; then
+if grep -Eqi 'menuentry "LordOS|crown[.]png|lumo-celestial' "$TMP/grub.cfg" "$TMP/tree.txt"; then
   echo "Se encontró marca gráfica upstream en el menú/árbol de la ISO." >&2
   exit 7
 fi
