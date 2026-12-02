@@ -63,6 +63,17 @@ make -C server -j"$JOBS"
 
 echo "== Generando splash NOVA y menú de arranque"
 python3 tools/boot/gen-boot-assets.py
+# El upstream trae PNG de corona rastreados en el árbol. El tema NOVA usa nova-mark.png;
+# eliminar los PNG antiguos antes de empaquetar para que nunca lleguen al medio Live.
+for asset_dir in tools/boot/plymouth/lordos tools/iso/grub/lordos; do
+  find "$asset_dir" -maxdepth 1 -type f -name 'crown*.png' -delete
+done
+test -s tools/boot/plymouth/lordos/nova-mark.png
+test -s tools/iso/grub/lordos/nova-mark.png
+if find tools/boot/plymouth/lordos tools/iso/grub/lordos -maxdepth 1 -type f -name 'crown*.png' -print -quit | grep -q .; then
+  echo "Quedaron recursos PNG de marca LordOS en los recursos de arranque." >&2
+  exit 11
+fi
 
 echo "== Empaquetando rclone verificado para el servicio Cloud"
 sh tools/iso/mkdeb-rclone.sh "$OUT" amd64
