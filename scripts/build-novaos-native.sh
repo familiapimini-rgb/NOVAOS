@@ -29,13 +29,14 @@ ACTUAL_UPSTREAM="$(git -C "$UP" rev-parse HEAD)"
 
 df -h "$ROOT" "$WORK"
 
-echo "== Adaptando el motor LordOS/Flow fijado a NOVAOS"
-python3 "$ROOT/scripts/prepare-novaos-flow.py"
-
-echo "== Compilando la interfaz NOVA Flow desde los componentes originales de Flow"
+echo "== Preparando y compilando la interfaz NOVA Flow desde los componentes originales de Flow"
 "$ROOT/scripts/build-nova-theme.sh"
 
 cd "$UP"
+echo "== Descargando las dos dependencias externas fijadas por upstream"
+sh tools/tts/fetch-audiocpp.sh
+sh tools/upscale/fetch-ncnn.sh
+
 echo "== Compilando compositor Wayland, servidor de sesión y procesos nativos"
 make -C server -j"$JOBS"
 
@@ -75,4 +76,8 @@ SIZE="$(stat -c '%s' "$DEST")"
   sha256sum NOVAOS-1.1.0-amd64.iso > NOVAOS-1.1.0-amd64.iso.sha256
 )
 echo "ISO NOVAOS Flow creada: $DEST ($SIZE bytes)"
+SOURCES="$OUT/lordos-live-${VERSION}-amd64.sources.tsv"
+if [[ -s "$SOURCES" ]]; then
+  install -m 644 "$SOURCES" "$ROOT/output/NOVAOS-1.1.0-amd64.sources.tsv"
+fi
 cat "$ROOT/output/NOVAOS-1.1.0-amd64.iso.sha256"
