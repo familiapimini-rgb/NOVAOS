@@ -1,4 +1,4 @@
-name: NOVAOS 1.0.0 — installable Live ISO
+name: NOVAOS 1.0 — legacy X11 Live ISO (manual only)
 on:
   push:
     branches: [main]
@@ -19,15 +19,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vendor/upstream/lordos/package-lock.json
       - name: Validate source and configuration
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3
           chmod +x scripts/*.sh config/hooks/live/*.hook.chroot auto/config
           ./scripts/validate-project.sh
+          ./scripts/verify-upstream-lordos.sh
+          ./scripts/build-nova-theme.sh
 
   build:
-    if: github.event_name != 'pull_request'
+    # The former Openbox/Picom image is kept only as a manual fallback. New pushes must never publish it as NOVAOS.
+    if: github.event_name == 'workflow_dispatch'
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 300

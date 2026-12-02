@@ -1,0 +1,350 @@
+// NOVA Glass — original NOVAOS desktop theme.
+// It uses the native Wayland/QuickJS/React SDK as an engine, not the upstream Flow theme.
+import {
+  startShell, View, Text, Image, Layer, ScrollView, TextInput, ThemeProvider,
+  useSettings, useWindows, configureWindows, getApp, wm, AppHost, WindowShell,
+  windowTitle, windowIcon, useAppMenus, windowMenuItems, useLauncherApps, launchApp,
+  screenDisplays, screen, mainDisplay, useClock, formatTime, solidOver, session,
+  useDockEntries, dockActivate, dockMenu, dockPrefs, DOCK_LAUNCHER,
+  DesktopWidgets, PowerDialog, addListener, t as tr,
+} from '@lordos/sdk';
+import { apps } from '@lordos/apps';
+import { useEffect, useRef, useState } from 'react';
+import { makeTheme } from './tokens.js';
+
+const BAR_H = 32;
+const DOCK_H = 76;
+const TITLE_H = 42;
+const DOCK_ORDER = ['files', 'terminal', 'calculator', 'settings', 'about'];
+
+const workAreaFor = (d) => ({
+  x: d.x,
+  y: d.y + (d.main ? BAR_H : 0),
+  w: d.w,
+  h: d.h - (d.main ? BAR_H + DOCK_H : 0),
+});
+configureWindows({ apps, workArea: workAreaFor, chrome: { w: 2, h: TITLE_H + 2 }, snap: true });
+
+function NovaMark({ size = 18 }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * .34, alignItems: 'center', justifyContent: 'center',
+      background: 'linear-gradient(145deg, #8de9ef, #4a91d5)', boxShadow: '0 2px 12px rgba(70,180,220,.34)' }}>
+      <Text style={{ fontSize: size * .57, lineHeight: size, fontWeight: 700, color: '#10263a' }}>N</Text>
+    </View>
+  );
+}
+
+function ActionButton({ t, label, onClick, active = false }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <View onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      onClick={onClick}
+      style={{ height: 28, paddingHorizontal: 10, borderRadius: 9, justifyContent: 'center',
+        backgroundColor: active ? t.menuHover : hover ? t.hover : 'transparent' }}>
+      <Text style={{ fontSize: 12, fontWeight: active ? 600 : 500, color: t.text }}>{label}</Text>
+    </View>
+  );
+}
+
+function GlassMenu({ t, at, items, onClose }) {
+  const W = 252;
+  const rows = [];
+  const flatten = (list) => {
+    for (const item of list || []) {
+      if (item === '-' || item == null) rows.push(null);
+      else if (item.submenu) { rows.push({ ...item, header: true }); flatten(item.submenu); }
+      else rows.push(item);
+    }
+  };
+  flatten(items);
+  const height = Math.min(rows.length * 29 + 12, Math.max(180, screen.height - 100));
+  const left = Math.max(8, Math.min(at.x, screen.width - W - 8));
+  const top = Math.max(8, Math.min(at.y, screen.height - height - 8));
+  return (
+    <Layer name="popover">
+      <View onMouseDown={onClose} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+      <View onMouseDown={(e) => e.stopPropagation()}
+        style={{ position: 'absolute', left, top, width: W, maxHeight: height, padding: 6, borderRadius: 14,
+          backgroundColor: t.menuBg, backdropFilter: t.blur ? `blur(${t.blur}px)` : undefined,
+          border: `1px solid ${t.windowBorder}`, boxShadow: t.shadow, overflow: 'hidden' }}>
+        <ScrollView style={{ height: Math.max(100, height - 12) }}>
+          {rows.map((item, i) => item === null
+            ? <View key={i} style={{ height: 1, marginVertical: 5, backgroundColor: t.separator }} />
+            : <MenuRow key={i} t={t} item={item} close={onClose} />)}
+        </ScrollView>
+      </View>
+    </Layer>
+  );
+}
+
+function MenuRow({ t, item, close }) {
+  const [hover, setHover] = useState(false);
+  const disabled = !!item.disabled || !!item.header;
+  return (
+    <View onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      onClick={() => { if (disabled) return; close(); item.onClick?.(); }}
+      style={{ height: 28, paddingHorizontal: 9, borderRadius: 8, flexDirection: 'row',
+        alignItems: 'center', gap: 8, backgroundColor: hover && !disabled ? t.menuHover : 'transparent' }}>
+      <Text style={{ width: 16, fontSize: 12, color: t.accent }}>{item.checked ? '✓' : ''}</Text>
+      <Text style={{ flex: 1, fontSize: 12, color: disabled ? t.textDim : t.text, fontWeight: item.header ? 600 : 400 }}>{item.label}</Text>
+      {item.hint ? <Text style={{ fontSize: 10, color: t.textDim }}>{item.hint}</Text> : null}
+    </View>
+  );
+}
+
+function TrafficLights({ t, win }) {
+  const colors = ['#ff625c', '#ffbd44', '#35c96f'];
+  const actions = [() => wm.close(win.id), () => wm.minimize(win.id), () => wm.toggleMaximize(win.id)];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 }}>
+      {colors.map((c, i) => (
+        <View key={i} onMouseDown={(e) => e.stopPropagation()} onClick={actions[i]}
+          style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c,
+            border: '1px solid rgba(0,0,0,.18)', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }} />
+      ))}
+    </View>
+  );
+}
+
+function NovaWindow({ t, win, focused }) {
+  const app = getApp(win.id);
+  const [menu, setMenu] = useState(null);
+  const appMenus = useAppMenus(win.id) || [];
+  const windowItems = [
+    ...appMenus.map((m) => ({ label: m.label, submenu: m.items })),
+    { label: 'Window', submenu: windowMenuItems(win.id) },
+  ];
+  const frame = {
+    borderRadius: win.maximized || win.fullscreen ? 0 : 15,
+    overflow: 'hidden',
+    backgroundColor: app?.transparent ? 'transparent' : t.windowBg,
+    border: `1px solid ${app?.transparent ? solidOver(t.windowBorder, t.titleBg) : t.windowBorder}`,
+    boxShadow: focused ? '0 24px 70px rgba(0,0,0,.38)' : '0 12px 32px rgba(0,0,0,.24)',
+  };
+  if (win.args?.csd) {
+    return (
+      <WindowShell win={win} onMouseDown={() => wm.focus(win.id)} style={frame}>
+        <AppHost id={win.id} focused={focused} />
+        {win.windowMenu && <GlassMenu t={t} at={win.windowMenu} items={windowMenuItems(win.id)} onClose={() => wm.closeWindowMenu(win.id)} />}
+      </WindowShell>
+    );
+  }
+  const Icon = windowIcon(win);
+  return (
+    <WindowShell win={win} onMouseDown={() => wm.focus(win.id)} style={frame}>
+      <View onMouseDown={(e) => { if (!e.button) wm.beginMove(win.id); }}
+        onDoubleClick={() => wm.toggleMaximize(win.id)}
+        onContextMenu={(e) => setMenu({ x: e.x, y: e.y })}
+        style={{ height: TITLE_H, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12,
+          backgroundColor: t.titleBg, borderBottom: `1px solid ${t.separator}` }}>
+        <TrafficLights t={t} win={win} />
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            {Icon ? <Icon size={15} /> : null}
+            <Text style={{ fontSize: 12, fontWeight: 600, color: focused ? t.text : t.textDim,
+              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{windowTitle(win)}</Text>
+          </View>
+        </View>
+        <ActionButton t={t} label="⋯" onClick={() => setMenu({ x: screen.width - 270, y: 48 })} />
+      </View>
+      <View style={{ height: 1, backgroundColor: t.separator }} />
+      <View style={{ flex: 1 }}><AppHost id={win.id} focused={focused} /></View>
+      {menu && <GlassMenu t={t} at={menu} items={windowItems} onClose={() => setMenu(null)} />}
+    </WindowShell>
+  );
+}
+
+function NovaDock({ t, entries, onLauncher }) {
+  const [shown, setShown] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [mouseX, setMouseX] = useState(-9999);
+  const hoverRef = useRef(false);
+  const hideTimer = useRef(null);
+  hoverRef.current = hover;
+  useEffect(() => addListener('pointermove', (e) => {
+    if (e.y >= screen.height - 3) {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      setShown(true);
+      setMouseX(e.x);
+    } else if (!hoverRef.current && e.y < screen.height - DOCK_H - 18) {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => setShown(false), 240);
+    }
+  }), []);
+  useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); }, []);
+  const n = entries.length;
+  const itemW = 56;
+  const totalW = Math.min(screen.width - 24, Math.max(230, n * itemW + 34));
+  const left = (screen.width - totalW) / 2;
+  return (
+    <View onMouseEnter={() => { setHover(true); setShown(true); }}
+      onMouseLeave={() => { setHover(false); setMouseX(-9999); if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = setTimeout(() => setShown(false), 260); }}
+      style={{ position: 'absolute', left, bottom: 10, width: totalW, height: 66, flexDirection: 'row',
+        justifyContent: 'center', alignItems: 'center', gap: 7, paddingHorizontal: 10,
+        borderRadius: 19, backgroundColor: t.dockBg, backdropFilter: t.blur ? `blur(${t.blur + 7}px)` : undefined,
+        border: `1px solid ${t.dockBorder}`, boxShadow: '0 12px 38px rgba(0,0,0,.28)',
+        opacity: shown ? 1 : 0, transform: `translateY(${shown ? 0 : 72}px)`,
+        pointerEvents: shown ? 'auto' : 'none' }}>
+      {entries.map((entry, i) => {
+        const Icon = entry.Icon;
+        const center = left + 23 + i * (itemW + 7) + itemW / 2;
+        const proximity = Math.max(0, 1 - Math.abs(mouseX - center) / 115);
+        const size = 43 + 17 * proximity;
+        return (
+          <View key={entry.id} onMouseEnter={() => setMouseX(center)} onClick={() => {
+            if (entry.launcher) onLauncher(); else dockActivate(entry);
+          }} onContextMenu={(e) => { e.stopPropagation(); }}
+            style={{ width: itemW, height: 62, alignItems: 'center', justifyContent: 'center',
+              transform: `translateY(${-Math.max(0, size - 43) * .34}px)` }}>
+            <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+              {Icon ? <Icon size={size} /> : <NovaMark size={size} />}
+            </View>
+            {entry.running ? <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 1, backgroundColor: t.accent }} /> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function Launcher({ t, appsList, onOpen, onClose }) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const list = appsList.filter((a) => !q || a.name.toLowerCase().includes(q)).slice(0, 240);
+  return (
+    <View onMouseDown={onClose} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0,
+      alignItems: 'center', backgroundColor: 'rgba(5,13,24,.42)', backdropFilter: t.blur ? 'blur(24px)' : undefined }}>
+      <View onMouseDown={(e) => e.stopPropagation()} style={{ width: 'min(760px, 88%)', marginTop: 54,
+        padding: 22, borderRadius: 24, backgroundColor: t.panelBg, border: `1px solid ${t.windowBorder}`,
+        boxShadow: t.shadow }}>
+        <Text style={{ fontSize: 23, fontWeight: 600, color: t.text, textAlign: 'center' }}>NOVA Apps</Text>
+        <View style={{ marginTop: 16 }}>
+          <TextInput value={query} onChange={setQuery} placeholder="Search applications…" autoFocus
+            style={{ height: 38, borderRadius: 12, paddingHorizontal: 14, backgroundColor: t.inputBg,
+              border: `1px solid ${t.separator}`, color: t.text }} />
+        </View>
+        <ScrollView style={{ marginTop: 14, height: Math.min(screen.height - 210, 520) }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 20, padding: 12 }}>
+            {list.map((app) => (
+              <View key={app.id} onClick={() => { onOpen(app.id); onClose(); }}
+                style={{ width: 104, height: 92, alignItems: 'center', justifyContent: 'center', gap: 7,
+                  borderRadius: 14, backgroundColor: 'transparent' }}>
+                {app.Icon ? <app.Icon size={42} /> : <NovaMark size={42} />}
+                <Text style={{ maxWidth: 96, fontSize: 11, color: t.text, textAlign: 'center',
+                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{app.name}</Text>
+              </View>
+            ))}
+          </View>
+          {!list.length && <Text style={{ color: t.textDim, textAlign: 'center' }}>No applications found</Text>}
+        </ScrollView>
+        <View style={{ alignItems: 'center', marginTop: 10 }}>
+          <ActionButton t={t} label="Close" onClick={onClose} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function ControlCenter({ t, at, onClose }) {
+  const sections = [
+    ['Network', 'Wi-Fi and Ethernet', 'network', 'wifi'],
+    ['Bluetooth', 'Wireless devices', 'bluetooth'],
+    ['Sound', 'Output and input volume', 'sound'],
+    ['Displays', 'Brightness and resolution', 'displays'],
+    ['Power', 'Battery and energy saving', 'power'],
+    ['Appearance', 'Glass, accent and wallpaper', 'appearance'],
+  ];
+  return (
+    <Layer name="popover">
+      <View onMouseDown={onClose} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+      <View onMouseDown={(e) => e.stopPropagation()} style={{ position: 'absolute', right: 12, top: BAR_H + 8,
+        width: 336, padding: 14, borderRadius: 20, backgroundColor: t.panelBg,
+        backdropFilter: t.blur ? `blur(${t.blur + 8}px)` : undefined, border: `1px solid ${t.windowBorder}`,
+        boxShadow: t.shadow }}>
+        <Text style={{ fontSize: 14, color: t.text, fontWeight: 600 }}>Control Center</Text>
+        <View style={{ marginTop: 10, gap: 7 }}>
+          {sections.map(([name, detail, section, page]) => (
+            <View key={name} onClick={() => { onClose(); wm.open('settings', { args: { section, ...(page ? { page } : {}) } }); }}
+              style={{ height: 48, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10,
+                borderRadius: 12, backgroundColor: t.hover }}>
+              <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: 'rgba(112,217,232,.18)' }}>
+                <Text style={{ color: t.accent, fontSize: 16 }}>{name === 'Network' ? '⌁' : name === 'Bluetooth' ? 'ᛒ' : name === 'Sound' ? '◖' : name === 'Displays' ? '▣' : name === 'Power' ? 'ϟ' : '◐'}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 1 }}>
+                <Text style={{ fontSize: 12, color: t.text, fontWeight: 600 }}>{name}</Text>
+                <Text style={{ fontSize: 10, color: t.textDim }}>{detail}</Text>
+              </View>
+              <Text style={{ color: t.textDim }}>›</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </Layer>
+  );
+}
+
+function MenuBar({ t, onLauncher, onControl }) {
+  const clock = useClock((d) => formatTime(d), 1000);
+  const m = mainDisplay();
+  return (
+    <View style={{ position: 'absolute', left: m.x, top: m.y, width: m.w, height: BAR_H,
+      flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 8,
+      backgroundColor: t.panelBg, backdropFilter: t.blur ? `blur(${t.blur}px)` : undefined,
+      borderBottom: `1px solid ${t.separator}` }}>
+      <View onClick={onLauncher} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
+        <NovaMark size={17} />
+        <Text style={{ fontSize: 12, fontWeight: 700, color: t.text }}>NOVA</Text>
+      </View>
+      <Text style={{ color: t.textDim }}>•</Text>
+      <ActionButton t={t} label="Applications" onClick={onLauncher} />
+      <View style={{ flex: 1 }} />
+      <ActionButton t={t} label="⌁" onClick={onControl} />
+      <ActionButton t={t} label="◖" onClick={() => wm.open('settings', { args: { section: 'sound' } })} />
+      <ActionButton t={t} label="◷" onClick={() => wm.open('settings', { args: { section: 'datetime' } })} />
+      <Text style={{ fontSize: 12, fontWeight: 600, color: t.text, paddingHorizontal: 8 }}>{clock}</Text>
+    </View>
+  );
+}
+
+function Desktop() {
+  const [s] = useSettings();
+  const t = makeTheme(s);
+  const { windows, visible, focused } = useWindows();
+  const launcherApps = useLauncherApps();
+  const [launcher, setLauncher] = useState(false);
+  const [control, setControl] = useState(false);
+  const [desktopMenu, setDesktopMenu] = useState(null);
+  const entries = useDockEntries(DOCK_ORDER, {
+    launcher: { Icon: NovaMark, onOpen: () => setLauncher(true) },
+  });
+  const displays = screenDisplays();
+  const menuItems = [
+    { label: 'NOVA Apps', onClick: () => setLauncher(true) },
+    { label: 'System Settings', onClick: () => wm.open('settings') },
+    '-',
+    { label: 'Log Out…', onClick: () => session.quit() },
+  ];
+  return (
+    <ThemeProvider tokens={t}>
+      <View onContextMenu={(e) => setDesktopMenu({ x: e.x, y: e.y })}
+        style={{ width: '100%', height: '100%', background: 'radial-gradient(ellipse at 22% 12%, rgba(92,153,183,.72), transparent 38%), radial-gradient(ellipse at 80% 82%, rgba(91,103,166,.6), transparent 42%), linear-gradient(145deg, #17283a 0%, #253c50 48%, #101d2c 100%)' }}>
+        {displays.map((d) => (
+          <View key={d.id + ':' + d.x} onContextMenu={(e) => setDesktopMenu({ x: e.x, y: e.y })}
+            style={{ position: 'absolute', left: d.x, top: d.y, width: d.w, height: d.h,
+              background: 'radial-gradient(ellipse at 22% 12%, rgba(92,153,183,.62), transparent 38%), radial-gradient(ellipse at 80% 82%, rgba(91,103,166,.55), transparent 42%), linear-gradient(145deg, #17283a 0%, #253c50 48%, #101d2c 100%)' }} />
+        ))}
+        <DesktopWidgets layer="below" />
+        {visible.map((w) => <NovaWindow key={w.id} t={t} win={w} focused={w.id === focused} />)}
+        <DesktopWidgets layer="above" />
+        <Layer name="menubar"><MenuBar t={t} onLauncher={() => setLauncher(true)} onControl={() => setControl((v) => !v)} /></Layer>
+        <Layer name="dock"><NovaDock t={t} entries={entries} onLauncher={() => setLauncher(true)} /></Layer>
+        {control ? <ControlCenter t={t} onClose={() => setControl(false)} /> : null}
+        {desktopMenu && <GlassMenu t={t} at={desktopMenu} items={menuItems} onClose={() => setDesktopMenu(null)} />}
+        {launcher && <Layer name="overlay"><Launcher t={t} appsList={launcherApps} onOpen={launchApp} onClose={() => setLauncher(false)} /></Layer>}
+        <Layer name="modal"><PowerDialog /></Layer>
+      </View>
+    </ThemeProvider>
+  );
+}
+startShell(<Desktop />);

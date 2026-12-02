@@ -1,0 +1,29 @@
+name: NOVAOS native Wayland source pin
+on:
+  push:
+    branches: [novaos-native-wayland]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.gitmodules'
+      - 'vendor/upstream/lordos'
+      - 'docs/ARQUITECTURA-NOVA-WAYLAND.md'
+      - 'docs/NOVA-GLASS-DESKTOP.md'
+      - 'docs/NOVA-OPEN-SOURCE-AND-ATTRIBUTION.md'
+      - 'scripts/verify-upstream-lordos.sh'
+      - '.github/workflows/validate-novaos-wayland.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Verify pinned upstream source and license notices
+        run: |
+          chmod +x scripts/verify-upstream-lordos.sh
+          ./scripts/verify-upstream-lordos.sh
