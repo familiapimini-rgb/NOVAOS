@@ -72,15 +72,16 @@ jobs:
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y --no-install-recommends \
-                build-essential pkg-config libxkbcommon-dev libwayland-dev wayland-protocols \
-                libgbm-dev libegl-dev libgles-dev libssl-dev libcrypt-dev libsrtp2-dev libusrsctp-dev \
-                freerdp3-dev dpkg-dev file clang libpoppler-glib-dev libarchive-dev \
-                libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-                libva-dev libtesseract-dev libpipewire-0.3-dev cmake glslc libvulkan-dev \
-                spirv-headers libsystemd-dev debootstrap squashfs-tools xorriso grub-common \
-                grub-pc-bin grub-efi-amd64-bin mtools dosfstools librsvg2-bin python3-pil \
-                ca-certificates curl git unzip gnupg gpgv jq rsync \
-                gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev
+                git build-essential pkg-config curl wget ca-certificates python3 python3-pil unzip \
+                debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools \
+                lintian dpkg-dev file \
+                libgbm-dev libegl-dev libgles-dev libssl-dev libcrypt-dev libpoppler-glib-dev libarchive-dev \
+                libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libva-dev \
+                libsrtp2-dev libusrsctp-dev libtesseract-dev libpipewire-0.3-dev libsystemd-dev \
+                clang cmake glslc libvulkan-dev spirv-headers \
+                libwayland-dev libxkbcommon-dev wayland-protocols \
+                gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
+                gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync
               chmod +x scripts/*.sh
               ./scripts/build-novaos-native.sh
             '
