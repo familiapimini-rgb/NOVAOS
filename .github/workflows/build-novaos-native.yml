@@ -1,0 +1,155 @@
+name: NOVAOS native Flow ISO
+on:
+  push:
+    branches: [novaos-flow-native]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-novaos-native.yml'
+      - '.gitmodules'
+      - 'desktop/nova-theme/**'
+      - 'scripts/**'
+      - 'docs/ARQUITECTURA-NOVA-WAYLAND.md'
+      - 'vendor/upstream/lordos'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novaos-native-flow-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vendor/upstream/lordos/package-lock.json
+      - name: Validate pinned source and NOVA Flow theme
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3
+          chmod +x scripts/*.sh
+          ./scripts/verify-upstream-lordos.sh
+          python3 -m py_compile scripts/prepare-novaos-flow.py
+          bash -n scripts/build-nova-theme.sh scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh
+          ./scripts/build-nova-theme.sh
+
+  build:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Build native compositor, desktop and ISO in Debian 13 Trixie
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --privileged --rm --platform linux/amd64 \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -e NOVA_WORK_DIR=/var/tmp/novaos-native-ci \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            debian:trixie bash -lc '
+              set -Eeuo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential pkg-config git curl wget ca-certificates python3 nodejs npm unzip \
+                debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools lintian \
+                libgbm-dev libegl-dev libgles-dev libssl-dev libpoppler-glib-dev libarchive-dev \
+                libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libva-dev \
+                libsrtp2-dev libusrsctp-dev libtesseract-dev libpipewire-0.3-dev libsystemd-dev \
+                clang cmake glslc libvulkan-dev spirv-headers \
+                libwayland-dev libxkbcommon-dev wayland-protocols \
+                gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
+                gnupg gpgv qemu-utils zstd
+              git config --global --add safe.directory /workspace
+              git config --global --add safe.directory /workspace/vendor/upstream/lordos
+              chmod +x scripts/*.sh
+              df -h /workspace /var/tmp
+              ./scripts/build-novaos-native.sh
+            '
+          sudo chown -R "$(id -u):$(id -g)" output
+      - name: Static QA of the actual native ISO
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file
+          chmod +x scripts/test-novaos-native-iso.sh
+          ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.0.0-amd64.iso
+      - name: Publish verified native Flow prerelease
+        if: github.event_name == 'push' && github.ref == 'refs/heads/novaos-flow-native'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ISO="output/NOVAOS-1.0.0-amd64.iso"
+          CHECKSUM="$ISO.sha256"
+          [[ -s "$ISO" && -s "$CHECKSUM" ]] || { echo "Falta la ISO nativa o su SHA-256." >&2; exit 1; }
+          ASSETS=("$CHECKSUM")
+          SIZE="$(stat -c '%s' "$ISO")"
+          REASSEMBLE=""
+          if (( SIZE > 2000000000 )); then
+            PREFIX="$ISO.part-"
+            FREE_BYTES="$(df -PB1 "$ISO" | awk 'NR==2 {print $4}')"
+            REQUIRED_BYTES=$(( SIZE + 536870912 ))
+            if (( FREE_BYTES < REQUIRED_BYTES )); then
+              echo "Espacio insuficiente para dividir la ISO: libres=$FREE_BYTES; requeridos=$REQUIRED_BYTES bytes." >&2
+              exit 1
+            fi
+            rm -f "${PREFIX}"*
+            split --bytes=1800M --numeric-suffixes=0 --suffix-length=2 "$ISO" "$PREFIX"
+            shopt -s nullglob
+            PARTS=( "$PREFIX"* )
+            (( ${#PARTS[@]} > 0 )) || { echo "No se generaron fragmentos." >&2; exit 1; }
+            EXPECTED_SHA="$(awk '{print $1}' "$CHECKSUM")"
+            ACTUAL_SHA="$(cat "${PARTS[@]}" | sha256sum | awk '{print $1}')"
+            [[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]] || { echo "SHA-256 de los fragmentos no coincide." >&2; exit 1; }
+            ASSETS+=( "${PARTS[@]}" )
+            for part in "${PARTS[@]}"; do
+              if [[ -z "$REASSEMBLE" ]]; then REASSEMBLE="$(basename "$part")"; else REASSEMBLE+="+$(basename "$part")"; fi
+            done
+            rm -f "$ISO"
+          else
+            ASSETS+=("$ISO")
+          fi
+          SOURCE_LIST="output/NOVAOS-1.0.0-amd64.sources.tsv"
+          [[ ! -s "$SOURCE_LIST" ]] || ASSETS+=("$SOURCE_LIST")
+          TAG="novaos-native-flow-build-${GITHUB_RUN_NUMBER}"
+          NOTES_FILE="$(mktemp)"
+          trap 'rm -f "$NOTES_FILE"' EXIT
+          {
+            echo "NOVAOS native Flow — Debian 13 Trixie, amd64."
+            echo
+            echo "- Desktop based on the pinned MIT-licensed LordOS engine at fdf0818c2bcafbe84e38b420507d60ce3326d619."
+            echo "- NOVAOS identity and NOVA Flow theme; native Wayland compositor, window manager, menu bar, Dock, launcher, control center and greeter."
+            echo "- ISO9660, BIOS/UEFI boot entries, SquashFS, compositor, theme bundles and NOVA branding passed static QA."
+            echo "- Physical GPU, Wi-Fi, Bluetooth, audio, suspend, touchpad and performance testing is still required; this is a prerelease."
+            if [[ -n "$REASSEMBLE" ]]; then
+              echo
+              echo "Windows CMD reconstruction: copy /b $REASSEMBLE NOVAOS-1.0.0-amd64.iso"
+            fi
+          } > "$NOTES_FILE"
+          gh release create "$TAG" "${ASSETS[@]}" --target "$GITHUB_SHA" --title "NOVAOS Native Flow — build ${GITHUB_RUN_NUMBER}" --prerelease --notes-file "$NOTES_FILE" --repo "$GITHUB_REPOSITORY"
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## NOVAOS Native Flow"
+            echo "- Build: ${{ job.status }}"
+            echo "- Desktop architecture: native Wayland compositor and Flow-derived NOVA theme"
+            echo "- ISO static QA is mandatory before release publication"
+            echo "- Physical hardware validation: pending"
+          } >> "$GITHUB_STEP_SUMMARY"
