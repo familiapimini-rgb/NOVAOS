@@ -1,48 +1,78 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 UP="$ROOT/vendor/upstream/lordos"
 WORK="${NOVA_WORK_DIR:-/var/tmp/novaos-flow-native}"
 OUT="$WORK/out"
-mkdir -p "$OUT" "$ROOT/output"
-trap 's=$?; if (( s != 0 )); then echo "NOVAOS native build failed at line $LINENO (exit $s)." >&2; fi' EXIT
+MAX_ISO_BYTES="${NOVA_MAX_ISO_BYTES:-3500000000}"
+JOBS="${NOVA_BUILD_JOBS:-$(nproc)}"
 
-[[ "$(dpkg --print-architecture)" == amd64 ]] || { echo "La primera ISO NOVAOS es amd64." >&2; exit 2; }
-[[ -d "$UP/server" ]] || { echo "Falta el submodulo LordOS." >&2; exit 3; }
+mkdir -p "$OUT" "$ROOT/output"
+trap 'status=$?; if (( status != 0 )); then echo "NOVAOS Flow build failed (exit $status)." >&2; fi' EXIT
+
+[[ "$(dpkg --print-architecture)" == amd64 ]] || {
+  echo "La primera ISO NOVAOS Flow es amd64." >&2
+  exit 2
+}
+[[ -d "$UP/server" ]] || {
+  echo "Falta el submódulo vendor/upstream/lordos; ejecuta git submodule update --init --recursive." >&2
+  exit 3
+}
+
+EXPECTED_UPSTREAM="fdf0818c2bcafbe84e38b420507d60ce3326d619"
+ACTUAL_UPSTREAM="$(git -C "$UP" rev-parse HEAD)"
+[[ "$ACTUAL_UPSTREAM" == "$EXPECTED_UPSTREAM" ]] || {
+  echo "Pin LordOS no esperado: $ACTUAL_UPSTREAM (se requiere $EXPECTED_UPSTREAM)." >&2
+  exit 4
+}
+
 df -h "$ROOT" "$WORK"
 
+echo "== Adaptando el motor LordOS/Flow fijado a NOVAOS"
 python3 "$ROOT/scripts/prepare-novaos-flow.py"
+
+echo "== Compilando la interfaz NOVA Flow desde los componentes originales de Flow"
 "$ROOT/scripts/build-nova-theme.sh"
 
 cd "$UP"
-echo "== Compilando compositor, gestor de sesiones y helpers nativos"
-sh tools/tts/fetch-audiocpp.sh
-sh tools/upscale/fetch-ncnn.sh
-make -C server -j"$(nproc)"
+echo "== Compilando compositor Wayland, servidor de sesión y procesos nativos"
+make -C server -j"$JOBS"
 
-echo "== Generando splash NOVA y menu de arranque"
+echo "== Generando splash NOVA y menú de arranque"
 python3 tools/boot/gen-boot-assets.py
 
-echo "== Empaquetando rclone verificado"
+echo "== Empaquetando rclone verificado para el servicio Cloud"
 sh tools/iso/mkdeb-rclone.sh "$OUT" amd64
 
-echo "== Construyendo imagen Live nativa Wayland en Debian 13"
-if [[ "$EUID" -eq 0 ]]; then
+echo "== Construyendo el sistema Live e instalable Debian 13 Trixie"
+if (( EUID == 0 )); then
   tools/iso/build.sh "$WORK"
 else
+  command -v sudo >/dev/null 2>&1 || {
+    echo "La construcción necesita root o sudo." >&2
+    exit 5
+  }
   sudo -E tools/iso/build.sh "$WORK"
 fi
 
-VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)"
+VERSION="$(python3 -c 'import json; print(json.load(open("package.json", encoding="utf-8"))["version"])')"
 NATIVE_ISO="$OUT/lordos-live-${VERSION}-amd64.iso"
-[[ -s "$NATIVE_ISO" ]] || { echo "No se produjo la imagen nativa esperada: $NATIVE_ISO" >&2; exit 4; }
-DEST="$ROOT/output/NOVAOS-1.0.0-amd64.iso"
+[[ -s "$NATIVE_ISO" ]] || {
+  echo "No se produjo la ISO nativa esperada: $NATIVE_ISO" >&2
+  exit 6
+}
+
+DEST="$ROOT/output/NOVAOS-1.1.0-amd64.iso"
 install -m 644 "$NATIVE_ISO" "$DEST"
-(cd "$ROOT/output" && sha256sum NOVAOS-1.0.0-amd64.iso > NOVAOS-1.0.0-amd64.iso.sha256)
-echo "ISO NOVAOS nativa compilada: $DEST"
-stat -c 'Tamaño: %s bytes' "$DEST"
-SOURCES="$OUT/lordos-live-${VERSION}-amd64.sources.tsv"
-if [[ -s "$SOURCES" ]]; then
-  install -m 644 "$SOURCES" "$ROOT/output/NOVAOS-1.0.0-amd64.sources.tsv"
-fi
-cat "$ROOT/output/NOVAOS-1.0.0-amd64.iso.sha256"
+SIZE="$(stat -c '%s' "$DEST")"
+(( SIZE <= MAX_ISO_BYTES )) || {
+  echo "La ISO supera el límite de 3.5 GB para USB de 4 GB: $SIZE bytes." >&2
+  exit 7
+}
+(
+  cd "$ROOT/output"
+  sha256sum NOVAOS-1.1.0-amd64.iso > NOVAOS-1.1.0-amd64.iso.sha256
+)
+echo "ISO NOVAOS Flow creada: $DEST ($SIZE bytes)"
+cat "$ROOT/output/NOVAOS-1.1.0-amd64.iso.sha256"
