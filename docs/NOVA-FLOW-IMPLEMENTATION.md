@@ -53,3 +53,10 @@ La aprobación de esta prueba es QA estática del medio. No equivale a una prueb
 El código propio upstream está licenciado bajo MIT. Las copias o porciones sustanciales conservan el aviso de copyright y el texto de licencia del proyecto. El archivo upstream THIRD_PARTY.md enumera QuickJS, stb, Monocypher, protocolos Wayland, fuentes, datos y otros elementos con licencias distintas.
 
 No se redistribuyen las marcas, logotipos, mascota, fondos promocionales ni capturas de LordOS como recursos NOVA. NOVAOS mantiene su identidad. El reconocimiento de procedencia del motor se conserva en este documento y en los avisos de licencia incluidos en el árbol upstream.
+
+
+## Separación de actualizaciones
+
+La adaptación de empaquetado elimina la instalación de `packaging/apt/lordos.sources`, su clave de firma y el bloque de `postinst` que habilita el repositorio `lordos.org`. También elimina la entrada de `postrm` que retiraba esa fuente al desinstalar el paquete, porque NOVAOS no la instala. En la preview, el sistema conserva los repositorios Debian configurados en la imagen. NOVAOS no se conectará al repositorio de actualizaciones de LordOS; un repositorio de NOVA requiere publicación firmada propia y migraciones verificadas.
+
+La inspección estática de la ISO falla si aparecen el archivo fuente APT de LordOS, su clave de repositorio o la colección de fondos de marca upstream.
