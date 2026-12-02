@@ -12,7 +12,7 @@ export function makeTheme({ mode = 'dark', accent = 'nova', effects = true } = {
     mode: dark ? 'dark' : 'light',
     accent: accents[accent] || accents.nova,
     accents,
-    // NOVA's own values: no LordOS wallpaper, logo, mascot or theme assets.
+    // NOVA ships its own wallpaper and identity assets.
     wallpapers: [],
     text: dark ? '#f4f7fc' : '#172331',
     textDim: dark ? 'rgba(230,239,250,.62)' : 'rgba(31,48,66,.62)',
