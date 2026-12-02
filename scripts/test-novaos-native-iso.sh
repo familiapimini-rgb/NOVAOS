@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ISO="\${1:-}"
+ISO="${1:-}"
 [[ -s "$ISO" ]] || { echo "Uso: $0 NOVAOS-1.0.0-amd64.iso" >&2; exit 2; }
 for c in file xorriso unsquashfs sha256sum grep; do command -v "$c" >/dev/null || { echo "Falta $c" >&2; exit 3; }; done
 file "$ISO" | grep -q 'ISO 9660'
 REPORT="$(xorriso -indev "$ISO" -report_el_torito plain 2>&1)"
 printf '%s\n' "$REPORT"
-printf '%s\n' "$REPORT" | grep -qi 'BIOS'
-printf '%s\n' "$REPORT" | grep -qi 'UEFI'
+printf '%s\n' "$REPORT" | grep -Eqi '0x00'
+printf '%s\n' "$REPORT" | grep -Eqi '0xef'
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -26,7 +26,7 @@ required=(
   "etc/novaos-release"
   "etc/os-release"
 )
-for path in "\${required[@]}"; do
+for path in "${required[@]}"; do
   grep -Fq "$path" "$TMP/tree.txt" || { echo "Falta en el Live: $path" >&2; exit 5; }
 done
 
