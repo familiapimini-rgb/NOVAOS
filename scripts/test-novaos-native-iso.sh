@@ -82,8 +82,12 @@ done
 
 xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1
 grep -Fq 'NOVAOS' "$TMP/grub.cfg"
-if grep -Eqi 'menuentry "LordOS|crown[.]png|lumo-celestial' "$TMP/grub.cfg" "$TMP/tree.txt"; then
-  echo "Se encontró marca gráfica upstream en el menú/árbol de la ISO." >&2
+# Revisar únicamente el menú de arranque. La búsqueda anterior también
+# escaneaba todos los nombres del filesystem y daba falsos positivos por
+# recursos/documentación upstream que no se muestran durante el arranque.
+if grep -Eqi 'menuentry[[:space:]]+"LordOS|crown[.]png|lumo-celestial' "$TMP/grub.cfg"; then
+  echo "Se encontró marca gráfica upstream en el menú de arranque GRUB." >&2
+  grep -Ein 'menuentry|crown[.]png|lumo-celestial' "$TMP/grub.cfg" >&2 || true
   exit 7
 fi
 
