@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the pinned native desktop engine as NOVAOS, without upstream brand artwork."""
+"""Prepare the native desktop engine with NOVAOS Glass visuals and system branding."""
 from pathlib import Path
 import json, subprocess, shutil
 
@@ -27,9 +27,128 @@ dest = UP / "assets/brand/nova-mark.svg"
 dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(brand, dest)
 
-# Keep LordOS Flow's Menu Bar and Dock components byte-for-byte unchanged.
-# NOVAOS product identity belongs to the distribution, installer, greeter and About metadata;
-# it must not replace the original Flow glyph, menu label, Dock artwork or interaction code.
+# NOVA Glass: original NOVA palette, wallpapers and glass styling over Flow's native behavior.
+theme_tokens = ROOT / "desktop/nova-theme/tokens.js"
+if not theme_tokens.is_file():
+    raise SystemExit("Falta desktop/nova-theme/tokens.js.")
+shutil.copy2(theme_tokens, UP / "themes/default/tokens.js")
+wallpaper_source = ROOT / "output/nova-wallpapers"
+wallpaper_target = UP / "themes/default/assets"
+wallpaper_target.mkdir(parents=True, exist_ok=True)
+for wallpaper in ("nova-aurora", "nova-coast", "nova-golden", "nova-forest"):
+    for suffix in (".png", "-thumb.png"):
+        src = wallpaper_source / (wallpaper + suffix)
+        if not src.is_file():
+            raise SystemExit(f"Falta recurso gráfico NOVA: {src}")
+        shutil.copy2(src, wallpaper_target / src.name)
+
+# Top bar brand: keep Flow's menu structure, system status items and keyboard navigation.
+patch("themes/default/components/MenuBar.jsx", [
+    ("LordOSGlyph, spotlight", "spotlight"),
+    ('label="LordOS"', 'label="NOVAOS"'),
+    ("<LordOSGlyph size={16} color={t.menuText} />", "<NovaGlyph size={16} color={t.menuText} />"),
+    (": 'LordOS'", ": 'NOVAOS'"),
+])
+menubar = UP / "themes/default/components/MenuBar.jsx"
+s = menubar.read_text(encoding="utf-8")
+if "function NovaGlyph(" not in s:
+    marker = "// Date and time with the region's format"
+    component = """function NovaGlyph({ size = 16, color = '#ffffff' }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * .29, alignItems: 'center', justifyContent: 'center',
+      background: 'linear-gradient(145deg, #a9f4f2, #347cb6)', boxShadow: '0 1px 8px rgba(70,190,215,.35)' }}>
+      <Text style={{ fontSize: size * .68, lineHeight: size, fontWeight: 800, color: '#10273a' }}>N</Text>
+    </View>
+  );
+}
+
+"""
+    if marker not in s: raise SystemExit("No encuentro el punto de insercion de NovaGlyph.")
+    s = s.replace(marker, component + marker, 1)
+menubar.write_text(s, encoding="utf-8")
+patch("themes/default/components/MenuBar.jsx", [
+    ("height: 22, paddingHorizontal: 9, borderRadius: 5", "height: 24, paddingHorizontal: 10, borderRadius: 9"),
+    ("paddingHorizontal: 8, backgroundColor: t.menuBg, backdropFilter: `blur(${t.blur}px)`,",
+     "paddingHorizontal: 10, backgroundColor: t.menuBg, backdropFilter: `blur(${t.blur}px)`,\\n        borderBottom: `1px solid ${t.windowBorder}`, boxShadow: '0 3px 18px rgba(2,10,22,.10)',"),
+])
+
+# Dock: keep the upstream drag/reorder/autohide/magnifier logic; draw original NOVA trash artwork.
+dock_path = UP / "themes/default/components/Dock.jsx"
+s = dock_path.read_text(encoding="utf-8")
+function_at = s.find("export function TrashIcon(")
+if function_at < 0:
+    raise SystemExit("No encuentro TrashIcon en el Dock Flow fijado.")
+comment_at = s.rfind("// The Trash:", 0, function_at)
+auto_hide_at = s.find("// Auto-hide:", function_at)
+if auto_hide_at < 0:
+    raise SystemExit("No encuentro el bloque Auto-hide después de TrashIcon.")
+start = comment_at if comment_at >= 0 else function_at
+trash = """// NOVAOS' own minimal trash artwork; the native Flow Dock behavior remains untouched.
+export function TrashIcon({ size: s, full }) {
+  const stroke = 'rgba(245,250,255,.96)';
+  return (
+    <View style={{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', top: s * .12, width: s * .64, height: s * .10,
+        borderRadius: s * .05, backgroundColor: stroke }} />
+      <View style={{ position: 'absolute', top: s * .055, width: s * .28, height: s * .07,
+        borderTopLeftRadius: s * .05, borderTopRightRadius: s * .05, borderWidth: Math.max(1, s * .035),
+        borderBottomWidth: 0, borderColor: stroke }} />
+      <View style={{ position: 'absolute', top: s * .25, width: s * .50, height: s * .59,
+        borderWidth: Math.max(1, s * .04), borderTopWidth: 0, borderColor: stroke,
+        borderBottomLeftRadius: s * .11, borderBottomRightRadius: s * .11, alignItems: 'center',
+        justifyContent: 'center', flexDirection: 'row', gap: s * .10 }}>
+        <View style={{ width: Math.max(1, s * .04), height: s * .34, borderRadius: s, backgroundColor: stroke }} />
+        <View style={{ width: Math.max(1, s * .04), height: s * .34, borderRadius: s, backgroundColor: stroke }} />
+      </View>
+      {full ? <View style={{ position: 'absolute', top: s * .38, width: s * .23, height: s * .08,
+        borderRadius: s * .04, backgroundColor: '#69d9e9' }} /> : null}
+    </View>
+  );
+}
+
+"""
+s = s[:start] + trash + s[auto_hide_at:]
+if "Image" in s:
+    s = s.replace("View, Text, Image, screen,", "View, Text, screen,", 1)
+dock_path.write_text(s, encoding="utf-8")
+patch("themes/default/components/Dock.jsx", [
+    ("const GAP = 8, PAD = 9, MARGIN = 6;", "const GAP = 8, PAD = 10, MARGIN = 8;"),
+    ("borderRadius: Math.min(20, Math.floor(bar / 2)),", "borderRadius: Math.min(25, Math.floor(bar / 2)),"),
+])
+
+# Replace Flow's wallpaper shortlist with NOVA's original nature/city scenes; real media/audio/brightness/network
+# controls remain the native Control Center components.
+patch("themes/default/components/ControlCenter.jsx", [
+    ("const QUICK = ['lumo-celestial', 'crystal-crown', 'royal-flow', 'event-horizon', 'aurora'];",
+     "const QUICK = ['nova-aurora', 'nova-coast', 'nova-golden', 'nova-forest'];"),
+    ("const W = 340;", "const W = 368;"),
+    ("top: ay + top + 6, width: W, borderRadius: 16, overflow: 'hidden',",
+     "top: ay + top + 6, width: W, borderRadius: 20, overflow: 'hidden',"),
+    ("padding: 12, borderRadius: 12, backgroundColor: t.hover", "padding: 13, borderRadius: 14, backgroundColor: t.hover"),
+    ("boxShadow: '0 16px 40px rgba(0,0,0,0.4)',", "boxShadow: '0 22px 58px rgba(1,8,19,.30)',"),
+])
+
+# The native traffic lights and window manager stay intact; tune only frame geometry and chrome.
+patch("themes/default/components/Window.jsx", [
+    ("export const TITLE_H = 40;", "export const TITLE_H = 42;"),
+    ("borderRadius: win.fullscreen ? 0 : 12,", "borderRadius: win.fullscreen ? 0 : 15,"),
+    ("borderRadius: win.fullscreen ? 0 : 12,", "borderRadius: win.fullscreen ? 0 : 15,"),
+])
+patch("themes/default/components/Menu.jsx", [
+    ("const ROW = 24, SEP_H = 9, HEAD_H = 22;", "const ROW = 27, SEP_H = 10, HEAD_H = 24;"),
+    ("paddingVertical: scrolls ? 0 : 5, borderRadius: 9,", "paddingVertical: scrolls ? 0 : 6, borderRadius: 13,"),
+])
+patch("themes/default/components/Launchpad.jsx", [
+    ("backgroundColor: t.effects ? 'rgba(10,10,16,0.35)' : 'rgba(18,18,24,0.94)', backdropFilter: `blur(${t.effects ? 32 : 0}px)`,",
+     "backgroundColor: t.effects ? 'rgba(7,17,31,0.34)' : 'rgba(14,27,43,0.96)', backdropFilter: `blur(${t.effects ? 38 : 0}px)`,"),
+    ("style={{ marginTop: 48, width: 260 }}>", "style={{ marginTop: 54, width: 340 }}>"),
+])
+patch("themes/default/index.jsx", [("const MENU_H = 28;", "const MENU_H = 32;")])
+patch("sdk/dock.js", [
+    ("dockSize: 54,", "dockSize: 50,"),
+    ("dockMagnifySize: 86,", "dockMagnifySize: 92,"),
+    ("dockAutohide: false,", "dockAutohide: true,"),
+])
 
 # Greeter: retain the secure native login protocol and all layout behavior.
 greeter_path = UP / "themes/greeter/index.jsx"
