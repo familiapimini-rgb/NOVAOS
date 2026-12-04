@@ -1,65 +1,53 @@
-# NOVAOS Flow — integración de la interfaz original
+# NOVAOS Glass — integración visual y técnica
 
-## Decisión de producto
+## Concepto
 
-NOVAOS conserva **la interfaz gráfica completa de LordOS Flow** como referencia de comportamiento y como código fuente de la capa visual. No se debe inventar una segunda interfaz NOVA, sustituir el escritorio por una maqueta, ni hacer una reimplementación parcial que solo se parezca.
+NOVAOS no pretende ser una copia exacta de LordOS. Su escritorio propio combina tres referencias:
 
-La diferencia entre los productos no será un simple cambio de nombre. NOVAOS debe integrar esa interfaz sobre sus propios servicios, configuración de distribución, optimizaciones, gestión de hardware, perfiles de energía, seguridad, actualizaciones y, más adelante, NOVAAI. El escritorio debe seguir sintiéndose y comportándose como Flow, pero las funciones de sistema que atiende deben conectarse con la capa NOVAOS.
+- **macOS:** barra superior contextual, menús globales, Dock, Launchpad y controles de ventana.
+- **Cutefish:** minimalismo, transparencia, blur, espacios limpios y estética de naturaleza.
+- **LordOS:** base Wayland nativa, gestor de ventanas, capas, entrada, Dock funcional, panel rápido y aplicaciones del sistema.
 
-## Interfaz que debe mantenerse completa
+La capa visual se denomina **NOVA Glass** y conserva identidad, recursos, wallpaper, paleta, formas y adaptaciones originales de NOVAOS.
 
-El código fuente visual se toma del pin revisado:
+## Base reutilizada
 
-- Upstream: https://github.com/lordbasex/LordOS
-- Commit: `fdf0818c2bcafbe84e38b420507d60ce3326d619`
-- Directorio: `vendor/upstream/lordos/themes/default`
-- Licencia de código upstream: MIT; conservar avisos y licencias.
+- Repositorio de código abierto: https://github.com/lordbasex/LordOS
+- Commit fijado: `fdf0818c2bcafbe84e38b420507d60ce3326d619`
+- Base de distribución: Debian GNU/Linux 13 Trixie amd64.
+- Servidor/SDK/runtime: compositor Wayland nativo, QuickJS y React.
+- Licencia del código propio upstream: MIT. Se conservan las licencias de terceros y avisos originales.
 
-La integración mantiene, como un conjunto inseparable:
+La base upstream aporta funcionalidad probada y un modelo unificado para ventanas, capas y entrada. NOVAOS no redistribuye LordOS como distribución ni utiliza su nombre, logotipo, mascota o fondos promocionales como marca propia.
 
-- **Gestor de ventanas y marcos:** ventanas nativas, movimiento, redimensionado, enfoque, maximizar, minimizar, restaurar, ajuste a bordes y menús de ventana.
-- **Barra superior:** menú principal desplegable, menú de aplicación activa, menú de ventanas, indicadores de estado, reloj y accesos al panel rápido.
-- **Dock:** posición, magnificación, indicadores de aplicaciones activas, arrastre y reordenamiento, menús contextuales y auto-ocultación.
-- **Launchpad:** cuadrícula, búsqueda, categorías, lanzamiento y arrastre de aplicaciones al Dock.
-- **Centro de control desplegable:** reproducción/Now Playing, volumen y selección de salida de audio, brillo cuando el dispositivo lo permite, Wi-Fi, Bluetooth, modo oscuro, transparencia, acento, Night Light, notificaciones y opciones del sistema.
-- **Notificaciones y calendario:** panel contextual desde la barra superior, agrupación, acciones, historial y calendario.
-- **Menús y submenús:** interacción de ratón y teclado, navegación, foco, atajos, estados y capas.
-- **Finder/Archivos:** la aplicación Files upstream, con pestañas, iconos, lista, columnas, galería, vista previa, búsqueda, volúmenes, USB, red, papelera y operaciones de archivos.
-- **Greeter y bloqueo:** mantener el protocolo y la composición de sesión; la marca de NOVAOS puede estar en el producto, pero no se reemplaza el comportamiento por una pantalla decorativa.
+## Experiencia NOVA Glass
 
-Los detalles de interacción deben provenir del componente original y no de una imitación superficial. El script `scripts/verify-flow-interface-parity.sh` comprueba que los componentes y controles críticos siguen presentes antes de compilar.
+La implementación integra:
 
-Además, el verificador compara byte por byte con el pin upstream el entry point, los tokens, la barra superior, el Dock, Launchpad, Notification Center, marcos de ventana y menús. El nombre y los recursos de NOVAOS se aplican a la identidad de distribución (arranque, greeter y About), no mediante una barra o Dock dibujados de nuevo. El Control Center conserva su estructura y controles; la lista corta de fondos se adapta a los cuatro degradados NOVA disponibles mientras se completa el catálogo propio.
+1. **Barra superior:** menú NOVA, aplicación activa, indicadores, reloj, notificaciones y panel rápido.
+2. **Dock:** largo, plano, flotante y translúcido, con magnificación, auto-ocultación, estado de aplicaciones y drag & drop.
+3. **Ventanas:** semáforo macOS, esquinas suaves, título centrado, sombra, foco, movimiento, redimensionado y ajuste.
+4. **Launchpad:** lanzador, búsqueda, categorías y posibilidad de fijar apps al Dock.
+5. **Centro de control:** Now Playing, volumen, salida de audio, brillo, Wi-Fi, Bluetooth, modo oscuro, transparencia y otros controles.
+6. **Notification Center:** notificaciones, calendario y acciones.
+7. **Finder / Files:** pestañas, vistas de iconos/lista/columnas/galería, vista previa, discos, USB, red y papelera.
+8. **NOVA Access:** greeter con protocolo nativo de sesión y marca NOVAOS.
+9. **Fondos:** escenas originales generadas por el proyecto: Aurora Lake, Quiet Coast, Golden Gate y Forest Dawn.
 
-## Qué puede cambiar NOVAOS
+Los recursos de fondos se generan en cada compilación mediante `scripts/generate-nova-wallpapers.py`; no se copian imágenes promocionales de LordOS.
 
-Las adaptaciones de NOVAOS se limitan a integración de producto y sistema:
+## Separación entre interfaz y sistema
 
-1. Nombre y recursos propios de NOVAOS donde corresponda a la identidad de la distribución.
-2. Integración de los controles Flow con los servicios reales de audio, brillo, Wi-Fi, Bluetooth, energía, notificaciones y pantalla.
-3. Servicios nativos y ajustes de rendimiento propios, con perfiles térmicos/energéticos y políticas de memoria.
-4. Paquetes, firmware, instalador, arranque, repositorios firmados, mantenimiento y actualizaciones de NOVAOS.
-5. Aplicaciones propias o adaptadas, incluida NOVAAI cuando esté disponible.
+NOVA Glass se ocupa de la presentación y las interacciones. Las acciones de red, sonido, multimedia, brillo, energía, discos y notificaciones deben llegar a servicios reales del sistema. Una función que dependa de hardware ausente debe reflejar esa ausencia, nunca simular un cambio de estado.
 
-No se deben reemplazar los componentes Flow por JSX paralelo, ni cambiar sus tokens, proporciones, animaciones, jerarquía de capas o comportamiento para imponer un rediseño NOVA. Cualquier variación visual debe ser solicitada expresamente, justificada por accesibilidad o necesaria por limitaciones reales del hardware, y validada con una comparación visual.
+La preview todavía usa el motor, SDK y runtime de la base upstream. La integración de servicios y optimizaciones propias NOVAOS es una fase abierta: se completará con adaptadores, pruebas de hardware y mediciones repetibles. NOVAAI es un objetivo futuro y opcional, no una función que deba ralentizar la sesión.
 
-## Qué no significa
+## Construcción y validación
 
-- No significa copiar la distribución completa de LordOS ni instalar sus repositorios.
-- No significa atribuir a NOVAOS el código upstream: se conserva la licencia MIT, los avisos de copyright y el inventario de dependencias.
-- No significa que cambiar el texto `LordOS` por `NOVAOS` ya sea una integración de NOVAOS.
-- No significa que el motor y los servicios actuales ya sean una implementación NOVA independiente. La preview presente todavía utiliza el servidor, SDK y runtime nativos del pin upstream; separar y optimizar esa capa es trabajo de ingeniería pendiente, no algo que deba declararse terminado sin pruebas.
+- `scripts/generate-nova-wallpapers.py`: genera fondos y miniaturas.
+- `scripts/prepare-novaos-flow.py`: prepara el motor upstream con recursos y estilo NOVAOS.
+- `scripts/build-nova-theme.sh`: compila NOVA Glass y NOVA Access.
+- `scripts/verify-flow-interface-parity.sh`: verifica componentes nativos y adaptaciones Glass.
+- `scripts/test-novaos-native-iso.sh`: prueba la ISO resultante, BIOS/UEFI, SquashFS, tema y recursos.
 
-## Estado técnico y siguientes hitos
-
-**Estado actual:** la rama compila el servidor nativo, SDK, runtime, aplicaciones y el tema Flow fijados en el submódulo, con adaptaciones de identidad y empaquetado de NOVAOS. La capa visual debe mantenerse fiel a Flow. El backend no debe anunciarse como reescrito desde cero por NOVAOS.
-
-**Siguiente hito — integración NOVA real:**
-
-1. Definir contratos estables entre Flow y los servicios del sistema: ventanas, entrada, audio/media, brillo, red, Bluetooth, batería, notificaciones y preferencias.
-2. Implementar y medir servicios/optimizaciones NOVAOS detrás de esos contratos sin cambiar la UI.
-3. Instrumentar arranque, RAM inactiva, uso de CPU/GPU, latencia de entrada, consumo energético y temperatura en equipos reales.
-4. Ejecutar pruebas de regresión de cada control del panel rápido, ventanas, Dock, Launchpad y Archivos.
-5. Mantener una comparación visual de referencia para detectar desviaciones accidentales de Flow.
-
-La aceptación final exige paridad visual y funcional de Flow, servicios NOVAOS verificados y pruebas de hardware. Una compilación exitosa de la ISO por sí sola no demuestra esos tres puntos.
+La QA estática no equivale a prueba física. GPU, Wi-Fi, audio, Bluetooth, suspensión, teclado/touchpad y consumo RAM requieren validación en equipos reales.
