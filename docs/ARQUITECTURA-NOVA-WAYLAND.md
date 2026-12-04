@@ -1,134 +1,85 @@
-# NOVAOS — arquitectura nativa Wayland
+# NOVAOS — arquitectura Flow sobre servicios NOVAOS
 
-> **Estado:** migración arquitectónica iniciada; todavía no es una ISO ni un escritorio compilado.
-> El escritorio X11/Openbox/Plank/Picom de NOVAOS 1.0.0 pasa a ser el prototipo anterior, no la
-> arquitectura objetivo.
+## Objetivo
 
-## Decisión
+Conservar la interfaz completa de LordOS Flow —incluidos sus componentes visuales, gestor de ventanas, menús, barra, Dock, Launchpad, panel de control, notificaciones y aplicación Files— y conectar sus acciones a una capa de sistema NOVAOS optimizada.
 
-NOVAOS adoptará una arquitectura de escritorio nativa basada en el motor abierto de LordOS,
-adaptada y mantenida como un fork de NOVA. No instalaremos LordOS y no cambiaremos únicamente su
-nombre, el fondo o el logotipo. NOVAOS tendrá su propio tema de escritorio, pantalla de acceso,
-marca, recursos, valores visuales, configuración, nombres visibles, paquetes y pruebas.
+La interfaz y el sistema son capas distintas:
 
-El código de motor se usa como base técnica porque ya implementa lo que el prototipo X11 intentaba
-simular con varias aplicaciones independientes: composición de ventanas, escritorio, barra,
-Dock, menús, capas, gestos, aplicaciones Linux y aplicaciones nativas con un mismo gestor de
-ventanas. El tema NOVA se construirá aparte del tema Flow y será el escritorio predeterminado.
+1. **Capa de experiencia Flow:** presentación, disposición, animaciones e interacción. Debe mantenerse fiel al Flow upstream fijado.
+2. **Capa de integración NOVAOS:** contratos/adaptadores que conectan los controles gráficos con servicios de sistema.
+3. **Capa de sistema NOVAOS:** hardware, red, sonido, brillo, energía, procesos, seguridad, almacenamiento, actualizaciones, telemetría y optimizaciones.
+4. **Base Debian:** Debian 13 Trixie amd64, firmware y paquetes base.
 
-## Fuente upstream fijada
+La reutilización de código Flow se hace respetando la licencia MIT y los avisos de terceros. No se redistribuyen marcas, mascotas ni materiales promocionales upstream como identidad de NOVAOS.
 
-| Campo | Valor |
+## Fuente de la interfaz
+
+- Repositorio: https://github.com/lordbasex/LordOS
+- Commit fijo: `fdf0818c2bcafbe84e38b420507d60ce3326d619`
+- Tema principal: `themes/default`
+- Aplicación de archivos: `apps/files`
+- Runtime/SDK actuales: `runtime/` y `sdk/`
+
+El pin es deliberado. No se debe seguir una rama flotante. Cualquier actualización requiere comparar código, avisos de licencia, comportamiento e interfaz.
+
+## Componentes Flow que no se deben sustituir
+
+| Componente | Función que se conserva |
 |---|---|
-| Repositorio | https://github.com/lordbasex/LordOS |
-| Commit fijado | `fdf0818c2bcafbe84e38b420507d60ce3326d619` |
-| Versión descrita por upstream | 0.8.9.6.3-beta |
-| Fecha de esa versión | 30 de noviembre de 2026 |
-| Licencia del código propio upstream | MIT |
-| Ruta del submódulo en NOVAOS | `vendor/upstream/lordos` |
+| `themes/default/index.jsx` | Ensamblaje real del escritorio Flow |
+| `components/MenuBar.jsx` | Barra superior y menús de aplicación/sistema |
+| `components/Dock.jsx` | Dock, magnificación, arrastre, menús y auto-ocultación |
+| `components/Launchpad.jsx` | Lanzador, búsqueda, categorías y arrastre al Dock |
+| `components/ControlCenter.jsx` | Reproductor, volumen, brillo, Wi-Fi, Bluetooth y controles rápidos |
+| `components/NotificationCenter.jsx` | Notificaciones e interfaz de calendario |
+| `components/Window.jsx` | Marcos y acciones de ventana |
+| `components/Menu.jsx` | Menús, submenús y navegación por teclado |
+| `apps/files/` | Gestor de archivos con pestañas, vistas y Quick Look |
 
-El submódulo fija un commit, no una rama flotante. Actualizarlo requiere revisar el cambio,
-actualizar el pin, comprobar licencias y volver a ejecutar las pruebas.
+La verificación `scripts/verify-flow-interface-parity.sh` comprueba el pin, la existencia de estos componentes, las funciones esenciales y que la entrada de Flow y sus tokens originales no hayan sido sustituidos.
 
-## Qué hace cada capa y qué reutilizará NOVAOS
+## Capa NOVAOS: responsabilidad de sistema
 
-| Capa upstream | Función técnica | Tratamiento NOVAOS |
-|---|---|---|
-| `server/src/kms.c`, `input.c`, `canvas.c` | DRM/KMS, entrada evdev y rasterizado 2D | Adoptar como base del servidor gráfico; conservar sus avisos MIT |
-| `server/src/wl/` | Compositor Wayland, superficies, protocolos, ventanas y Xwayland | Adoptar y reidentificar como servicio NOVA |
-| `server/src/ui/` | Árbol de nodos nativos, estilos, layout flexbox, texto, pintura, QuickJS | Adoptar como motor de UI |
-| `runtime/` | Integración React/reconciler con nodos del motor | Adoptar como runtime de temas y aplicaciones |
-| `sdk/` | Gestor de ventanas, eventos, capas, menús, controles, notificaciones, ajustes y APIs del sistema | Adoptar como API interna NOVA tras la adaptación de nombres y rutas |
-| `apps/` | Aplicaciones de escritorio separadas del tema | Evaluar y adaptar las aplicaciones necesarias; Archivos será la primera integración de referencia |
-| `themes/default/` | Flow: implementación concreta de un escritorio | **No será el tema final ni se copiará como tema predeterminado** |
-| `themes/greeter/` | Interfaz de acceso/bloqueo | Reimplementar la experiencia visual NOVA usando el mecanismo de sesión |
-| `tools/iso/` | Empaquetado Debian, instalador, SquashFS, GRUB e ISO | Adaptar para crear paquetes y una ISO NOVA, sin publicar binarios con nombres o marca LordOS |
+La UI no debe simular los controles. Cada control debe actuar sobre hardware y servicios reales:
 
-### Por qué no se continúa con Openbox + Plank + Tint2 + Picom
+- Audio y reproducción: PipeWire/WirePlumber, dispositivos de salida, volumen y estado multimedia.
+- Brillo y pantalla: backlight disponible, modos de pantalla, escalado y Night Light cuando esté soportado.
+- Conectividad: NetworkManager o adaptador de red equivalente, Wi-Fi, Bluetooth y estados reales.
+- Energía: batería, suspensión, ahorro de energía y perfiles térmicos cuando el hardware lo admita.
+- Ventanas e input: mantener respuesta fluida, foco, latencia baja, accesibilidad y compatibilidad de aplicaciones.
+- Almacenamiento: discos, USB, montaje, expulsión, papelera y recuperación segura.
+- Mantenimiento: actualizaciones firmadas de NOVAOS, diagnóstico, telemetría local y registros.
+- NOVAAI: integración futura opcional, aislada y sin ralentizar el escritorio básico.
 
-Esa combinación reparte el escritorio entre procesos distintos: un gestor de ventanas,
-un dock, una barra, un menú y un compositor. Las superposiciones y el orden de entrada se vuelven
-frágiles cuando el Dock tapa un menú, una ventana cubre el panel o se abre una notificación.
+Los adaptadores deben devolver estados reales, informar de funciones no disponibles y no mostrar controles activos falsos. No se debe afirmar compatibilidad de un chipset solo porque exista un paquete de firmware.
 
-En el motor Wayland la posición y el dibujo de las ventanas, el foco, las superficies y las capas
-pertenecen a un único servidor. React describe la interfaz; el código nativo compone y desplaza
-las ventanas. El movimiento de una ventana no debe volver a renderizar toda la barra, el Dock y
-todas las ventanas con cada evento del mouse.
+## Rendimiento: criterios medibles
 
-## Identidad y separación de NOVA
+La optimización no consiste en eliminar funciones visuales ni en reducir la interfaz a una maqueta. Debe medirse en la máquina real:
 
-La distribución instalada se presentará como NOVAOS. Los nombres visibles y los identificadores
-del sistema se migrarán de forma controlada:
+- tiempo desde el gestor de arranque hasta el escritorio utilizable;
+- RAM en reposo tras estabilizar la sesión;
+- CPU/GPU al mover ventanas, abrir el Dock y usar el centro de control;
+- latencia y fluidez del puntero/teclado;
+- consumo en reposo y reproducción multimedia;
+- temperatura, ventiladores y suspensión/reanudación;
+- comportamiento con almacenamiento HDD y SSD.
 
-- Servicio de sesión: `nova-sessiond`.
-- Servidor gráfico: `nova-server`.
-- Paquetes: `novaos-desktop`, `novaos-live` y paquetes NOVA separados por función.
-- Datos, configuración y cachés: rutas `/usr/lib/novaos`, `/etc/novaos`,
-  `/var/lib/novaos` y `~/.config/novaos`.
-- Interfaces D-Bus: nombres de dominio `org.novaos.*`.
-- Entradas de GRUB, Plymouth, display manager, hostname Live, instalador, About y documentación:
-  únicamente NOVAOS.
+Los perfiles de bajo consumo pueden reducir blur, animaciones o efectos únicamente mediante opciones soportadas y de forma explícita; no cambian de forma arbitraria la geometría de Flow.
 
-La transformación no será un reemplazo global ciego de texto. Cada unidad, ruta, nombre de
-binario, identificador D-Bus, permiso, archivo de configuración y herramienta de diagnóstico se
-migrará y se probará explícitamente. Los identificadores internos que convenga conservar por
-compatibilidad quedarán dentro del árbol de origen, nunca como identidad del producto instalado.
+## Estado y limitaciones actuales
 
-## Escritorio NOVA: componentes que se construirán
+La preview actual sigue usando el servidor gráfico nativo, el SDK y el runtime incluidos en el pin upstream, junto con Debian 13 y adaptaciones de NOVAOS. Eso proporciona la base nativa para conservar Flow, pero **no equivale todavía a un motor de sistema NOVAOS reescrito ni a optimizaciones de hardware verificadas**.
 
-El tema NOVA será una implementación nueva sobre el SDK, dentro de una carpeta propia
-(`desktop/nova-theme` durante el desarrollo). No importará los componentes visuales de Flow.
+La compatibilidad de GPU, Wi-Fi, audio, suspensión, teclado/touchpad y consumo debe verificarse físicamente en cada equipo objetivo. Las pruebas estáticas de ISO no sustituyen esas pruebas.
 
-1. **NOVA Menu Bar:** barra superior baja, transparente y contextual; menú NOVA a la izquierda,
-   menú de la aplicación activa y estado/reloj a la derecha.
-2. **NOVA Dock:** barra inferior horizontal, larga y plana; flotante, glass, ampliación al pasar
-   el puntero, indicadores de aplicaciones activas, reordenamiento y auto-ocultación.
-3. **NOVA Launcher:** vista de aplicaciones a pantalla completa, búsqueda instantánea y categorías.
-4. **NOVA Control Center:** conectividad, audio, brillo, modo visual, energía, notificaciones y
-   controles de pantalla en un panel único.
-5. **NOVA Notification Center:** notificaciones agrupadas, modo No molestar y calendario.
-6. **NOVA Windows:** marcos, controles propios, esquinas y sombras coherentes, menús de ventana,
-   ajuste a bordes y animaciones de minimizar/restaurar.
-7. **NOVA Finder:** gestor integrado en el escritorio, con pestañas, columnas, galería, búsqueda,
-   vista previa, operaciones de archivos y volúmenes.
-8. **NOVA Login / Lock:** pantalla independiente de acceso y bloqueo, reloj, usuario, contraseña y
-   energía; fondo y marca propios.
-9. **NOVA Boot:** menú de arranque y Plymouth propios, con símbolo NOVA original y barra de progreso.
-10. **NOVA Settings:** panel de sistema coherente con el mismo lenguaje visual.
+## Regla de cambios
 
-## Compilación y validación objetivo
+No se debe crear otro escritorio paralelo en `desktop/nova-theme/index.jsx`, reemplazar los tokens de Flow ni sustituir las funciones descritas por una implementación visual aproximada. Toda modificación de la capa Flow requiere:
 
-El árbol upstream documenta esta secuencia de desarrollo:
-
-1. Compilar el servidor nativo desde `server/` en Debian 13 Trixie.
-2. Instalar dependencias de desarrollo comprobadas para Wayland, audio, vídeo, GPU y funciones
-   habilitadas; no instalar paquetes de desarrollo indiscriminadamente en la ISO final.
-3. Compilar los temas y aplicaciones React con el proceso del runtime.
-4. Empaquetar motor, tema NOVA, aplicaciones, greeter, recursos, firmware y utilidades en paquetes
-   NOVA con licencias y manifiestos.
-5. Construir la ISO Live e instalable amd64 BIOS/UEFI.
-6. Ejecutar pruebas estáticas y de sesión en VM; después, pruebas físicas en el HP All-in-One y
-   ASUS antes de afirmar compatibilidad.
-
-La lista de firmware de referencia incluye las familias Intel, Realtek, Atheros, Broadcom y
-MediaTek, además de firmware de audio SOF. La presencia de un paquete no garantiza que un chipset
-sea compatible: hay que comprobar el ID PCI/USB, el módulo enlazado y los errores de firmware.
-
-## Criterios de aceptación
-
-- El escritorio instalado no arranca Openbox, Plank, Tint2 ni Picom como shell principal.
-- Un único servidor administra foco, ventanas, capas, menús, puntero y composición.
-- El Dock permanece por encima o por debajo de las ventanas según su capa; los clics respetan
-  el mismo orden visual.
-- Las aplicaciones GTK/Qt/Wayland aparecen como ventanas normales; las aplicaciones solo X11
-  se abren a través de Xwayland cuando esté habilitado.
-- Barra, Dock, menús, control center, launcher, ventanas y greeter usan componentes y recursos NOVA.
-- No se redistribuyen el nombre, corona, mascota, fondos, iconos ni capturas de marca LordOS.
-- Las licencias, avisos de copyright y componentes de terceros se conservan.
-- La ISO no se publica hasta superar la validación y un arranque de sesión comprobable.
-
-## Límite actual
-
-El pin del código fuente y esta arquitectura no significan que NOVAOS ya tenga el nuevo escritorio.
-La ISO 1.0.0 anterior sigue siendo la compilación X11. Esta rama inicia la migración; aún faltan
-la adaptación de nombres del motor, el tema NOVA, el greeter NOVA, el paquete NOVA y la nueva ISO.
+1. explicar la razón y el impacto;
+2. mantener la misma funcionalidad o documentar una limitación real;
+3. ejecutar QA de paridad;
+4. comparar capturas en la misma resolución y escala;
+5. comprobar uso de recursos y regresiones de interacción.
