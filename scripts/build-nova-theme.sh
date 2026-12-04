@@ -12,17 +12,15 @@ ACTUAL="$(git -C "$UPSTREAM" rev-parse HEAD)"
 
 python3 "$ROOT/scripts/prepare-novaos-flow.py"
 
-# Keep the complete upstream desktop set required by its ISO packager:
-# Flow, greeter, and the optional Classic/Luna/Workspaces theme package.
-# NOVA identity replaces only the default Flow and greeter surfaces; the other themes
-# remain optional upstream desktops, with their original MIT/third-party notices intact.
-for f in index.jsx components/Dock.jsx components/MenuBar.jsx components/Launchpad.jsx \
-         components/ControlCenter.jsx components/NotificationCenter.jsx components/Window.jsx \
-         components/Menu.jsx; do
-  [[ -s "$UPSTREAM/themes/default/$f" ]] || { echo "Falta Flow original: $f" >&2; exit 4; }
-done
+# Build NOVA's independent shell entry point and its own components. The upstream Flow
+# components stay in the source checkout for provenance/reference, but are not the active shell.
+[[ -s "$ROOT/desktop/nova-theme/index.jsx" ]] || { echo "Falta el entry point del shell NOVA." >&2; exit 4; }
+[[ -s "$ROOT/desktop/nova-theme/components/ControlCenter.jsx" ]] || { echo "Falta el Control Center nativo de NOVA." >&2; exit 5; }
+install -m 644 "$ROOT/desktop/nova-theme/index.jsx" "$UPSTREAM/themes/default/index.jsx"
 install -m 644 "$ROOT/desktop/nova-theme/theme.json" "$UPSTREAM/themes/default/theme.json"
 install -m 644 "$ROOT/desktop/nova-theme/tokens.js" "$UPSTREAM/themes/default/tokens.js"
+install -d "$UPSTREAM/themes/default/components"
+cp -a "$ROOT/desktop/nova-theme/components/." "$UPSTREAM/themes/default/components/"
 
 cd "$UPSTREAM"
 npm ci --no-audit --no-fund
@@ -40,4 +38,4 @@ grep -Fq '"lordos": "0.8.9.6.3"' code-manifest.d/lordos-themes.json
 
 echo "NOVA Flow + NOVA Access: bundles nativos compilados."
 echo "Classic/Luna/Workspaces: bundles y manifiesto de paquete opcional listos."
-echo "Todos los componentes originales de Flow se conservan; NOVA aporta la identidad principal."
+echo "Shell NOVA nativo compilado desde desktop/nova-theme; Flow upstream no es el shell activo."
