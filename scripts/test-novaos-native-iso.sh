@@ -94,5 +94,5 @@ fi
 ACTUAL="$(sha256sum "$ISO" | awk '{print $1}')"
 echo "$ACTUAL  $(basename "$ISO")"
 echo "NOVAOS FLOW NATIVE ISO QA: PASS"
-echo "BIOS + UEFI + ISO9660 + SquashFS + compositor Wayland + sesión nativa + NOVA Flow + NOVA Access: PASS"
+echo "BIOS + UEFI + ISO9660 + SquashFS + compositor Wayland + sesión nativa + Flow UI + NOVA Access: PASS"
 echo "Prueba física de GPU, Wi-Fi, audio, suspensión, teclado/touchpad y consumo RAM: pendiente."
