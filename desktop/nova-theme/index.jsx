@@ -17,6 +17,7 @@ import { NotificationCenter as NovaNotificationCenter } from './components/Notif
 const BAR_H = 32;
 const DOCK_H = 76;
 const TITLE_H = 42;
+const NOVA_SHELL_BUILD_ID = 'NOVA_NATIVE_SHELL_1';
 const DOCK_ORDER = ['files', 'terminal', 'calculator', 'settings', 'about'];
 
 const workAreaFor = (d) => ({
@@ -318,7 +319,7 @@ function Desktop() {
   ];
   return (
     <ThemeProvider tokens={t}>
-      <View onContextMenu={(e) => setDesktopMenu({ x: e.x, y: e.y })}
+      <View key={NOVA_SHELL_BUILD_ID} onContextMenu={(e) => setDesktopMenu({ x: e.x, y: e.y })}
         style={{ width: '100%', height: '100%', background: 'radial-gradient(ellipse at 22% 12%, rgba(92,153,183,.72), transparent 38%), radial-gradient(ellipse at 80% 82%, rgba(91,103,166,.6), transparent 42%), linear-gradient(145deg, #17283a 0%, #253c50 48%, #101d2c 100%)' }}>
         {displays.map((d) => (
           <View key={d.id + ':' + d.x} onContextMenu={(e) => setDesktopMenu({ x: e.x, y: e.y })}
