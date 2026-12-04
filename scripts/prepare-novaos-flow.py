@@ -69,7 +69,8 @@ menubar.write_text(s, encoding="utf-8")
 patch("themes/default/components/MenuBar.jsx", [
     ("height: 22, paddingHorizontal: 9, borderRadius: 5", "height: 24, paddingHorizontal: 10, borderRadius: 9"),
     ("paddingHorizontal: 8, backgroundColor: t.menuBg, backdropFilter: `blur(${t.blur}px)`,",
-     "paddingHorizontal: 10, backgroundColor: t.menuBg, backdropFilter: `blur(${t.blur}px)`,\\n        borderBottom: `1px solid ${t.windowBorder}`, boxShadow: '0 3px 18px rgba(2,10,22,.10)',"),
+     """paddingHorizontal: 10, backgroundColor: t.menuBg, backdropFilter: `blur(${t.blur}px)`,
+        borderBottom: `1px solid ${t.windowBorder}`, boxShadow: '0 3px 18px rgba(2,10,22,.10)',"""),
 ])
 
 # Dock: keep the upstream drag/reorder/autohide/magnifier logic; draw original NOVA trash artwork.
