@@ -5,7 +5,7 @@ import {
   useSettings, useWindows, configureWindows, getApp, wm, AppHost, WindowShell,
   windowTitle, windowIcon, useAppMenus, windowMenuItems, useLauncherApps, launchApp,
   screenDisplays, screen, mainDisplay, useClock, formatTime, solidOver, session,
-  useDockEntries, dockActivate, dockMenu, dockPrefs, DOCK_LAUNCHER,
+  useDockEntries, dockActivate, dockMenu, dockPrefs, dock, DOCK_LAUNCHER,
   DesktopWidgets, PowerDialog, addListener, t as tr,
 } from '@lordos/sdk';
 import { apps } from '@lordos/apps';
@@ -158,14 +158,19 @@ function NovaWindow({ t, win, focused }) {
 }
 
 function NovaDock({ t, entries, onLauncher }) {
-  const [shown, setShown] = useState(false);
+  const [desktopSettings] = useSettings();
+  const prefs = dockPrefs(desktopSettings);
+  const [shown, setShown] = useState(!prefs.dockAutohide);
   const [hover, setHover] = useState(false);
   const [mouseX, setMouseX] = useState(-9999);
   const [dockContext, setDockContext] = useState(null);
+  const [dragging, setDragging] = useState(null);
   const hoverRef = useRef(false);
+  const dragRef = useRef(null);
   const hideTimer = useRef(null);
   hoverRef.current = hover;
   useEffect(() => addListener('pointermove', (e) => {
+    if (!prefs.dockAutohide) { setShown(true); return; }
     if (e.y >= screen.height - 3) {
       if (hideTimer.current) clearTimeout(hideTimer.current);
       setShown(true);
@@ -174,16 +179,42 @@ function NovaDock({ t, entries, onLauncher }) {
       if (hideTimer.current) clearTimeout(hideTimer.current);
       hideTimer.current = setTimeout(() => setShown(false), 240);
     }
-  }), []);
+  }), [prefs.dockAutohide]);
   useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); }, []);
   const n = entries.length;
-  const itemW = 56;
+  const baseSize = prefs.dockSize || 54;
+  const maxSize = prefs.dockMagnify ? (prefs.dockMagnifySize || baseSize) : baseSize;
+  const itemW = Math.max(42, Math.min(74, baseSize + 2));
   const totalW = Math.min(screen.width - 24, Math.max(230, n * (itemW + 7) + 20));
   const left = (screen.width - totalW) / 2;
+  useEffect(() => {
+    const offMove = addListener('pointermove', (e) => {
+      const d = dragRef.current;
+      if (!d) return;
+      if (!d.active && Math.abs(e.x - d.x0) + Math.abs(e.y - d.y0) < 7) return;
+      d.active = true;
+      const slot = Math.round((e.x - left - 10) / (itemW + 7));
+      d.target = Math.max(0, Math.min(entries.length - 1, slot));
+      setDragging(d.id);
+    });
+    const offUp = addListener('pointerup', () => {
+      const d = dragRef.current;
+      dragRef.current = null;
+      if (d?.active) dock.move(d.id, d.target);
+      setDragging(null);
+    });
+    return () => { offMove(); offUp(); };
+  }, [entries.length, left, itemW]);
   return (
     <View onMouseEnter={() => { setHover(true); setShown(true); }}
       onMouseMove={(e) => setMouseX(e.x)}
-      onMouseLeave={() => { setHover(false); setMouseX(-9999); if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = setTimeout(() => setShown(false), 260); }}
+      onMouseLeave={() => {
+        setHover(false); setMouseX(-9999);
+        if (prefs.dockAutohide) {
+          if (hideTimer.current) clearTimeout(hideTimer.current);
+          hideTimer.current = setTimeout(() => setShown(false), 260);
+        }
+      }}
       style={{ position: 'absolute', left, bottom: 10, width: totalW, height: 66, flexDirection: 'row',
         justifyContent: 'center', alignItems: 'center', gap: 7, paddingHorizontal: 10,
         borderRadius: 19, backgroundColor: t.dockBg, backdropFilter: t.blur ? `blur(${t.blur + 7}px)` : undefined,
@@ -194,13 +225,17 @@ function NovaDock({ t, entries, onLauncher }) {
         const Icon = entry.Icon;
         const center = left + 10 + i * (itemW + 7) + itemW / 2;
         const proximity = Math.max(0, 1 - Math.abs(mouseX - center) / 115);
-        const size = 43 + 17 * proximity;
+        const size = baseSize + (maxSize - baseSize) * proximity;
         return (
-          <View key={entry.id} onMouseEnter={() => setMouseX(center)} onClick={() => {
+          <View key={entry.id} onMouseEnter={() => setMouseX(center)} onMouseDown={(e) => {
+            if (e.button === 0) dragRef.current = { id: entry.id, x0: e.x, y0: e.y, target: i, active: false };
+          }} onClick={() => {
+            if (dragging === entry.id) return;
             if (entry.launcher) onLauncher(); else dockActivate(entry);
           }} onContextMenu={(e) => { e.stopPropagation(); setDockContext({ entry, at: { x: e.x, y: e.y } }); }}
             style={{ width: itemW, height: 62, alignItems: 'center', justifyContent: 'center',
-              transform: `translateY(${-Math.max(0, size - 43) * .34}px)` }}>
+              opacity: dragging === entry.id ? 0.55 : 1,
+              transform: `translateY(${-Math.max(0, size - baseSize) * .34}px)` }}>
             <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
               {Icon ? <Icon size={size} /> : <NovaMark size={size} />}
             </View>
