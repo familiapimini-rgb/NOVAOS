@@ -178,7 +178,7 @@ function NovaWindow({ t, win, focused }) {
 
 function NovaDock({ t, entries, onLauncher }) {
   const [desktopSettings] = useSettings();
-  const prefs = dockPrefs(desktopSettings);
+  const prefs = dockPrefs({ ...desktopSettings, dockAutohide: desktopSettings.dockAutohide ?? true });
   const [shown, setShown] = useState(!prefs.dockAutohide);
   const [hover, setHover] = useState(false);
   const [mouseX, setMouseX] = useState(-9999);
@@ -186,6 +186,7 @@ function NovaDock({ t, entries, onLauncher }) {
   const [dragging, setDragging] = useState(null);
   const hoverRef = useRef(false);
   const dragRef = useRef(null);
+  const draggedRef = useRef(false);
   const hideTimer = useRef(null);
   hoverRef.current = hover;
   useEffect(() => addListener('pointermove', (e) => {
@@ -219,7 +220,7 @@ function NovaDock({ t, entries, onLauncher }) {
     const offUp = addListener('pointerup', () => {
       const d = dragRef.current;
       dragRef.current = null;
-      if (d?.active) dock.move(d.id, d.target);
+      if (d?.active) { dock.move(d.id, d.target); draggedRef.current = true; }
       setDragging(null);
     });
     return () => { offMove(); offUp(); };
@@ -247,8 +248,9 @@ function NovaDock({ t, entries, onLauncher }) {
         const size = baseSize + (maxSize - baseSize) * proximity;
         return (
           <View key={entry.id} onMouseEnter={() => setMouseX(center)} onMouseDown={(e) => {
-            if (e.button === 0) dragRef.current = { id: entry.id, x0: e.x, y0: e.y, target: i, active: false };
+            if (e.button === 0) { draggedRef.current = false; dragRef.current = { id: entry.id, x0: e.x, y0: e.y, target: i, active: false }; }
           }} onClick={() => {
+            if (draggedRef.current) { draggedRef.current = false; return; }
             if (dragging === entry.id) return;
             if (entry.launcher) onLauncher(); else dockActivate(entry);
           }} onContextMenu={(e) => { e.stopPropagation(); setDockContext({ entry, at: { x: e.x, y: e.y } }); }}
