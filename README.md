@@ -1,58 +1,58 @@
-# NOVAOS 1.1.0 — Flow Native Preview
+# NOVAOS 1.1.0 — Glass Preview
 
-**Sistema operativo Linux Live e instalable basado en Debian 13 Trixie.** NOVAOS integra la interfaz nativa Flow de LordOS como escritorio de referencia y prepara una capa propia de integración, servicios y optimización del sistema.
+**NOVAOS es un escritorio Linux propio, basado en Debian 13 Trixie y construido alrededor de un compositor Wayland nativo.** Su dirección visual combina tres referencias sin intentar clonar literalmente ninguna:
 
-## La interfaz
+- **macOS:** composición limpia, barra superior contextual, Dock inferior, controles de ventana tipo semáforo, menús globales y jerarquía visual.
+- **Cutefish:** ligereza, espacios amplios, superficies translúcidas, desenfoque delicado e integración visual coherente.
+- **LordOS:** base nativa Wayland, gestor de ventanas, capas, gestos, Dock funcional, Launchpad, panel de control, notificaciones y aplicaciones nativas.
 
-La experiencia gráfica debe conservar el Flow completo, no una aproximación ni un escritorio alternativo:
+La capa visual se llama **NOVA Glass**: paleta NOVA, iconografía propia, transparencias, ventanas redondeadas y fondos originales. LordOS aporta una base técnica reutilizada y adaptada bajo sus licencias; no se instala su distribución ni se presenta su marca como NOVAOS.
 
-- **Barra superior:** menú desplegable, aplicación activa, indicadores de sistema, reloj y acceso al panel rápido.
-- **Gestor de ventanas:** marcos, enfoque, movimiento, redimensionado, minimizar, maximizar, restaurar y ajuste.
-- **Dock:** magnificación, auto-ocultación, aplicaciones activas, arrastre, reordenamiento y menús contextuales.
-- **Launchpad:** búsqueda, categorías y lanzamiento de aplicaciones.
-- **Centro de control:** Now Playing, volumen y salidas de audio, brillo cuando el dispositivo lo soporta, Wi-Fi, Bluetooth y controles rápidos.
-- **Centro de notificaciones y calendario.**
-- **Archivos / Finder:** pestañas, iconos, lista, columnas, galería, vista previa, búsqueda, volúmenes, USB, red y papelera.
-- **Menús y submenús:** mismos comportamientos con ratón y teclado.
+## Escritorio NOVA Glass
 
-La fuente de esta interfaz está fijada al commit `fdf0818c2bcafbe84e38b420507d60ce3326d619` del repositorio [LordOS](https://github.com/lordbasex/LordOS). La compilación conserva el punto de entrada, los componentes y los tokens originales de Flow; la verificación `scripts/verify-flow-interface-parity.sh` impide que se sustituya por el antiguo prototipo NOVA Glass.
+- **Barra superior:** menú NOVA desplegable, aplicación activa, menús de ventana, indicadores, reloj y acceso al panel rápido.
+- **Dock:** largo y horizontal, flotante, translúcido, con magnificación, indicadores, arrastre, reordenamiento, menús contextuales y auto-ocultación.
+- **Gestor de ventanas:** movimiento, redimensionado, enfoque, minimizar, maximizar, restaurar, ajuste y controles de ventana estilo macOS.
+- **Launchpad:** cuadrícula de aplicaciones, búsqueda, categorías y arrastre de aplicaciones al Dock.
+- **Centro de control:** Now Playing, volumen y selección de salida, brillo cuando el equipo lo soporta, Wi-Fi, Bluetooth, modo oscuro, transparencia, acento, Night Light y otros controles.
+- **Notificaciones y calendario:** panel desplegable desde la barra superior.
+- **Archivos / Finder:** aplicación Files nativa con pestañas, iconos, lista, columnas, galería, vista previa, búsqueda, discos, USB, red y papelera.
+- **Fondos NOVA:** aurora boreal, costa, Golden Gate y bosque, generados como recursos originales del proyecto.
 
-## Qué aporta NOVAOS
+Los controles se conectan a funciones del sistema. Brillo, Wi-Fi, Bluetooth o multimedia se muestran según los servicios y dispositivos que detecta el equipo; una opción no disponible no debe simular que funciona.
 
-El objetivo no es instalar LordOS y cambiarle el nombre. NOVAOS mantiene su propia distribución e identidad y debe conectar la interfaz Flow con servicios propios para hardware, energía, rendimiento, seguridad, almacenamiento, actualizaciones y futuras funciones NOVAAI.
-
-**Estado real de esta preview:** el servidor gráfico, SDK y runtime aún provienen del pin upstream. La integración completa de servicios y optimizaciones de sistema propios de NOVAOS está pendiente de implementación y medición. No se afirma que el motor ya haya sido reescrito por NOVAOS ni que las metas de rendimiento estén certificadas.
-
-## Base técnica y licencias
+## Arquitectura y procedencia
 
 - Debian GNU/Linux 13 Trixie, amd64.
-- Compositor/servidor gráfico Wayland nativo.
-- Runtime de interfaz QuickJS y React.
-- Flow como capa de experiencia gráfica.
-- Firmware y paquetes Debian, sujetos a compatibilidad real del dispositivo.
-- Código upstream con licencia MIT; se conservan el aviso de copyright, la licencia y los inventarios de componentes de terceros.
+- Servidor gráfico/compositor Wayland nativo.
+- Runtime QuickJS/React y SDK.
+- LordOS fijado al commit `fdf0818c2bcafbe84e38b420507d60ce3326d619` como base de código abierto para el compositor, el gestor de ventanas, la API del sistema y partes de la experiencia de escritorio.
+- Tema NOVA Glass con tokens, fondos y adaptaciones de interfaz propios.
+- Identidad NOVAOS, recursos de arranque y pantalla de acceso propios.
 
-NOVAOS no instala ni activa el repositorio APT de LordOS. La preview utiliza los repositorios Debian configurados hasta que exista una infraestructura firmada propia de NOVAOS.
+El código propio upstream de LordOS está bajo MIT. NOVAOS conserva los avisos de copyright y licencias, además del inventario de dependencias de terceros. Reutilizar código MIT no transfiere la marca LordOS ni convierte los demás paquetes en MIT. Consulta `docs/NOVA-FLOW-IMPLEMENTATION.md` y `vendor/upstream/lordos/THIRD_PARTY.md`.
+
+NOVAOS no instala ni activa el repositorio APT de LordOS. Esta preview usa los repositorios Debian configurados. Un repositorio firmado propio de NOVAOS deberá publicarse y verificarse antes de habilitar actualizaciones independientes.
 
 ## Construcción
 
-Clona con submódulos, cambia a `novaos-flow-native` y ejecuta en Debian 13 Trixie amd64:
+Clona el repositorio con sus submódulos, cambia a `novaos-flow-native` y construye en Debian 13 Trixie amd64:
 
     git clone --recurse-submodules https://github.com/familiapimini-rgb/NOVAOS.git
     cd NOVAOS
     git checkout novaos-flow-native
     ./scripts/build-novaos-native.sh
 
-Salida: `output/NOVAOS-1.1.0-amd64.iso` y su SHA-256. El límite del medio es 3.5 GB para conservar compatibilidad con memorias USB de 4 GB.
+La salida prevista es `output/NOVAOS-1.1.0-amd64.iso` y su SHA-256. Se mantiene un límite de 3.5 GB para poder usar memorias USB de 4 GB.
 
-GitHub Actions valida la fidelidad de la interfaz Flow, compila el escritorio y el servidor, construye la ISO e inspecciona el medio antes de publicar una preview.
+GitHub Actions genera los fondos NOVA, compila el tema y el servidor, verifica la integración visual/funcional, construye la ISO e inspecciona el medio antes de publicar una preview.
 
-## Validación
+## Estado de validación
 
-La QA estática comprueba BIOS/UEFI, ISO9660, SquashFS, sesión nativa, bundles Flow y NOVA Access. No sustituye pruebas físicas de arranque, instalación, aceleración gráfica, Wi-Fi, audio, Bluetooth, suspensión, batería, teclado/touchpad ni consumo de memoria.
+La QA automatizada comprueba BIOS/UEFI, ISO9660, SquashFS, sesión nativa, tema NOVA Glass, fondos originales y componentes clave del escritorio. No sustituye pruebas físicas de arranque, instalación, aceleración gráfica, Wi-Fi, audio, Bluetooth, suspensión, batería, teclado/touchpad ni consumo de memoria.
 
-Los primeros equipos objetivo son el HP All-in-One Ryzen/Vega y, posteriormente, otros equipos x86_64. La compatibilidad se declara solo después de probar el chipset y las funciones reales.
+El motor gráfico, SDK y runtime todavía parten de la base LordOS fijada; la capa NOVAOS aporta distribución, identidad e integración visual propias. La separación y optimización más profunda de servicios del sistema sigue siendo trabajo pendiente, al igual que la validación de hardware real. **NOVAAI está prevista como función futura y opcional.**
 
 ## Filosofía NOVA
 
-NOVAOS busca prolongar la vida útil de computadores modestos con una experiencia gráfica completa, fluida, accesible y eficiente. La optimización debe actuar bajo la interfaz y medirse con datos; no debe recortar arbitrariamente la experiencia Flow ni prometer cifras sin pruebas.
+NOVAOS busca prolongar la vida útil de computadores modestos con un escritorio bonito, fluido, accesible y eficiente. El diseño no debe desaparecer para ahorrar recursos: los efectos pueden adaptarse al hardware, manteniendo la estructura y la identidad del escritorio.
