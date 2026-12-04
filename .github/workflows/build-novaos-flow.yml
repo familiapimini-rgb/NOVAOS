@@ -41,7 +41,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: vendor/upstream/lordos/package-lock.json
-      - name: Validate source pin, complete Flow UI parity and NOVA adaptations
+      - name: Validate NOVA Glass visuals, native components and NOVA adaptations
         run: |
           set -Eeuo pipefail
           chmod +x scripts/*.sh
@@ -103,7 +103,7 @@ jobs:
           ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.1.0-amd64.iso
           (cd output && sha256sum -c NOVAOS-1.1.0-amd64.iso.sha256)
 
-      - name: Publish verified Flow preview
+      - name: Publish verified NOVA Glass preview
         if: github.ref == 'refs/heads/novaos-flow-native' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -152,7 +152,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "## NOVAOS Flow native"
+            echo "## NOVAOS Glass native"
             echo "- Build: ${{ job.status }}"
             echo "- Output: NOVAOS-1.1.0-amd64.iso"
             echo "- Static ISO QA and Flow interface parity required before preview publication."
