@@ -26,6 +26,9 @@ cd "$UPSTREAM"
 npm ci --no-audit --no-fund
 node tools/build-theme.mjs
 [[ -s themes/default/theme.bundle.js ]] || { echo "No se genero el bundle NOVA Flow." >&2; exit 5; }
+grep -Fq 'NOVA_NATIVE_SHELL_1' themes/default/theme.bundle.js || {
+  echo "El bundle default no contiene la huella del shell NOVA nativo." >&2; exit 9;
+}
 [[ -s themes/greeter/theme.bundle.js ]] || { echo "No se genero NOVA Access." >&2; exit 6; }
 grep -q '"name": "NOVA Flow"' themes/default/theme.json
 grep -q '"name": "NOVA Access"' themes/greeter/theme.json
