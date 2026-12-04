@@ -1,34 +1,25 @@
-# NOVAOS native Flow migration — estado
+# NOVAOS Glass migration — estado
 
-## Decisión vigente
+## Dirección vigente
 
-El escritorio anterior basado en Openbox, Plank, Tint2 y Picom queda archivado como prototipo legado. No es la arquitectura de la preview Flow.
+NOVAOS desarrolla un escritorio Linux propio inspirado en macOS, Cutefish y la base técnica nativa de LordOS. No pretende copiar literalmente a LordOS ni utilizarlo como una distribución reetiquetada.
 
-La interfaz objetivo es **LordOS Flow completa**, no el prototipo NOVA Glass ni una reimplementación parcial. NOVAOS conserva barra, Dock, gestor de ventanas, menús, Launchpad, Control Center, notificaciones, calendario y Files/Finder desde el pin revisado de Flow.
+El lenguaje visual **NOVA Glass** es original: paleta propia, transparencias, Dock flotante y auto-ocultable, barra superior, controles de ventana, panel rápido y cuatro fondos propios.
 
-## Fuente y compilación
+## Estado de integración
 
-- Submódulo: `vendor/upstream/lordos`
-- Commit: `fdf0818c2bcafbe84e38b420507d60ce3326d619`
-- Licencia del código propio upstream: MIT, con avisos e inventario de terceros conservados.
-- Constructor: `scripts/build-nova-theme.sh`
-- Verificación: `scripts/verify-flow-interface-parity.sh`
-
-La compilación usa el entry point, componentes y tokens originales de Flow. La identidad de producto NOVAOS se adapta por separado. El antiguo `desktop/nova-theme/index.jsx` y sus tokens ya no forman parte del flujo de compilación.
-
-## Estado real
-
-- [x] Submódulo y commit upstream fijados.
-- [x] Construcción nativa Wayland/QuickJS/React integrada en la preview.
-- [x] Flow original definido como la interfaz única.
-- [x] Retirado el prototipo visual paralelo NOVA Glass.
-- [x] QA automatizada añadida para componentes Flow y controles críticos.
-- [ ] Ejecutar y aprobar CI después del cambio de paridad.
-- [ ] Conectar y validar servicios de hardware/audio/red/brillo/energía bajo integración NOVAOS.
-- [ ] Implementar y medir las optimizaciones de rendimiento propias de NOVAOS.
-- [ ] Pruebas físicas de GPU, Wi-Fi, Bluetooth, audio, suspensión, teclado/touchpad y RAM.
+- [x] Pin de la base nativa Wayland/SDK/runtime fijado.
+- [x] Tokens visuales NOVA Glass creados.
+- [x] Generación de cuatro wallpapers y miniaturas originales.
+- [x] Adaptaciones de la barra, Dock, ventanas, menús, Launchpad y Centro de control.
+- [x] Dock con auto-ocultación activada por defecto en sesiones nuevas.
+- [x] QA automatizada para comprobar controles nativos y recursos visuales.
+- [ ] Ejecutar CI/compilación completa después de la integración Glass.
+- [ ] Pruebas visuales de escritorio real con capturas lado a lado y distintos tamaños de pantalla.
+- [ ] Medir CPU/GPU/RAM, latencia, energía y temperatura en hardware físico.
+- [ ] Separar más los servicios de sistema NOVAOS de la base upstream y validar adaptadores propios.
 - [ ] Integrar NOVAAI como función futura opcional.
 
-## Límite
+## Límite técnico
 
-La preview actual sigue usando el servidor, SDK y runtime del pin upstream. No se debe anunciar todavía un motor de sistema NOVAOS independiente ni cifras de eficiencia certificadas. La compilación correcta de una ISO y la QA estática no sustituyen las pruebas de hardware real.
+La preview continúa utilizando el compositor, SDK y runtime nativos del commit upstream fijado. NOVAOS aporta su identidad de producto, tema, fondos e integración de distribución. Las optimizaciones de sistema y compatibilidad física aún no deben considerarse certificadas.
