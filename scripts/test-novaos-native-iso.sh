@@ -52,6 +52,7 @@ done
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/os-release | grep -Fq 'PRETTY_NAME="NOVAOS 1.1.0'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/novaos-release | grep -Fq 'NOVAOS_VERSION=1.1.0'
 unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/default/theme.json | grep -Fq '"name": "NOVA Flow"'
+unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/default/theme.bundle.js | grep -Fq 'NOVA_NATIVE_SHELL_1'
 unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/greeter/theme.json | grep -Fq '"name": "NOVA Access"'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/hostname | grep -Fq 'novaos-live'
 
