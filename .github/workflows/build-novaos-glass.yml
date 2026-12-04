@@ -1,0 +1,93 @@
+name: NOVAOS Glass ISO build
+
+on:
+  push:
+    branches: [novaos-glass-ci]
+    paths:
+      - ".github/workflows/build-novaos-glass.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novaos-glass-ci-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Checkout NOVAOS Glass source branch
+        uses: actions/checkout@v7
+        with:
+          ref: novaos-flow-native
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Build the complete Debian 13 amd64 ISO
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --privileged --rm --platform linux/amd64 \
+            -e NOVA_MAX_ISO_BYTES=3500000000 \
+            -e NOVA_MIN_FREE_KB=6291456 \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            node:22-trixie bash -lc '
+              set -Eeuo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                git build-essential pkg-config curl wget ca-certificates python3 python3-pil unzip \
+                debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools \
+                lintian dpkg-dev file \
+                libgbm-dev libegl-dev libgles-dev libssl-dev libcrypt-dev libpoppler-glib-dev libarchive-dev \
+                libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libva-dev \
+                libsrtp2-dev libusrsctp-dev libtesseract-dev libpipewire-0.3-dev libsystemd-dev \
+                clang cmake glslc libvulkan-dev spirv-headers \
+                libwayland-dev libxkbcommon-dev wayland-protocols \
+                freerdp3-dev libwinpr3-dev \
+                gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
+                gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync
+              git config --global --add safe.directory /workspace
+              git config --global --add safe.directory /workspace/vendor/upstream/lordos
+              chmod +x scripts/*.sh
+              bash -n scripts/build-novaos-native.sh scripts/build-nova-theme.sh scripts/test-novaos-native-iso.sh
+              python3 -m py_compile scripts/prepare-novaos-flow.py scripts/generate-nova-wallpapers.py
+              ./scripts/build-novaos-native.sh
+            '
+          sudo chown -R "$(id -u):$(id -g)" output
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Static QA of the ISO and SHA-256
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file
+          chmod +x scripts/test-novaos-native-iso.sh
+          ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.1.0-amd64.iso
+          (cd output && sha256sum -c NOVAOS-1.1.0-amd64.iso.sha256)
+
+      - name: Upload complete NOVA Glass ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVAOS-1.1.0-Glass-amd64
+          path: |
+            output/NOVAOS-1.1.0-amd64.iso
+            output/NOVAOS-1.1.0-amd64.iso.sha256
+            output/NOVAOS-1.1.0-amd64.sources.tsv
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## NOVAOS Glass ISO build"
+            echo "- Source: novaos-flow-native"
+            echo "- Build result: ${{ job.status }}"
+            echo "- Static ISO QA: required before artifact upload."
+            echo "- Physical hardware validation: pending."
+          } >> "$GITHUB_STEP_SUMMARY"
