@@ -27,7 +27,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: novaos-flow-native-v3-${{ github.ref }}
+  group: novaos-glass-native-v4-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
