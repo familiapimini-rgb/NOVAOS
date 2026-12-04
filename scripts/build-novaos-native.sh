@@ -9,7 +9,7 @@ MAX_ISO_BYTES="${NOVA_MAX_ISO_BYTES:-3500000000}"
 JOBS="${NOVA_BUILD_JOBS:-$(nproc)}"
 
 mkdir -p "$OUT" "$ROOT/output"
-trap 'status=$?; if (( status != 0 )); then echo "NOVAOS Flow build failed (exit $status)." >&2; fi' EXIT
+trap 'status=$?; if (( status != 0 )); then echo "NOVAOS Glass build failed (exit $status)." >&2; fi' EXIT
 
 [[ "$(dpkg --print-architecture)" == amd64 ]] || {
   echo "La primera ISO NOVAOS Flow es amd64." >&2
@@ -34,7 +34,7 @@ ACTUAL_UPSTREAM="$(git -C "$UP" rev-parse HEAD)"
 
 df -h "$ROOT" "$WORK"
 
-echo "== Preparando y compilando la interfaz NOVA Flow desde los componentes originales de Flow"
+echo "== Generando los fondos originales y compilando la interfaz NOVA Glass"
 "$ROOT/scripts/build-nova-theme.sh"
 
 cd "$UP"
@@ -142,7 +142,7 @@ SIZE="$(stat -c '%s' "$DEST")"
   cd "$ROOT/output"
   sha256sum NOVAOS-1.1.0-amd64.iso > NOVAOS-1.1.0-amd64.iso.sha256
 )
-echo "ISO NOVAOS Flow creada: $DEST ($SIZE bytes)"
+echo "ISO NOVAOS Glass creada: $DEST ($SIZE bytes)"
 SOURCES="$OUT/lordos-live-${VERSION}-amd64.sources.tsv"
 if [[ -s "$SOURCES" ]]; then
   install -m 644 "$SOURCES" "$ROOT/output/NOVAOS-1.1.0-amd64.sources.tsv"
