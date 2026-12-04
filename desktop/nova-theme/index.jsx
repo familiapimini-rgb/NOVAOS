@@ -12,6 +12,7 @@ import { apps } from '@lordos/apps';
 import { useEffect, useRef, useState } from 'react';
 import { makeTheme } from './tokens.js';
 import { ControlCenter as NovaControlCenter } from './components/ControlCenter.jsx';
+import { NotificationCenter as NovaNotificationCenter } from './components/NotificationCenter.jsx';
 
 const BAR_H = 32;
 const DOCK_H = 76;
@@ -159,6 +160,7 @@ function NovaDock({ t, entries, onLauncher }) {
   const [shown, setShown] = useState(false);
   const [hover, setHover] = useState(false);
   const [mouseX, setMouseX] = useState(-9999);
+  const [dockContext, setDockContext] = useState(null);
   const hoverRef = useRef(false);
   const hideTimer = useRef(null);
   hoverRef.current = hover;
@@ -195,7 +197,7 @@ function NovaDock({ t, entries, onLauncher }) {
         return (
           <View key={entry.id} onMouseEnter={() => setMouseX(center)} onClick={() => {
             if (entry.launcher) onLauncher(); else dockActivate(entry);
-          }} onContextMenu={(e) => { e.stopPropagation(); }}
+          }} onContextMenu={(e) => { e.stopPropagation(); setDockContext({ entry, at: { x: e.x, y: e.y } }); }}
             style={{ width: itemW, height: 62, alignItems: 'center', justifyContent: 'center',
               transform: `translateY(${-Math.max(0, size - 43) * .34}px)` }}>
             <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
@@ -205,6 +207,7 @@ function NovaDock({ t, entries, onLauncher }) {
           </View>
         );
       })}
+      {dockContext ? <GlassMenu t={t} at={dockContext.at} items={dockMenu(dockContext.entry)} onClose={() => setDockContext(null)} /> : null}
     </View>
   );
 }
@@ -247,7 +250,7 @@ function Launcher({ t, appsList, onOpen, onClose }) {
   );
 }
 
-function MenuBar({ t, onLauncher, onControl, focused, windows }) {
+function MenuBar({ t, onLauncher, onControl, onNotifications, notificationsOpen, focused, windows }) {
   const clock = useClock((d) => formatTime(d), 1000);
   const menus = useAppMenus(focused) || [];
   const active = windows.find((w) => w.id === focused);
@@ -259,7 +262,20 @@ function MenuBar({ t, onLauncher, onControl, focused, windows }) {
         flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 7,
         backgroundColor: t.panelBg, backdropFilter: t.blur ? `blur(${t.blur}px)` : undefined,
         borderBottom: `1px solid ${t.separator}` }}>
-        <View onClick={onLauncher} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
+        <View onClick={() => setOpen((v) => v?.index === 'system' ? null : ({
+          index: 'system', x: 8, y: BAR_H + 4, items: [
+            { label: 'About NOVAOS', onClick: () => wm.open('about') },
+            { label: 'System Settings', onClick: () => wm.open('settings') },
+            { label: 'Applications', onClick: onLauncher },
+            '-',
+            { label: 'Force Quit', onClick: () => wm.open('forcequit') },
+            { label: 'Log Out…', onClick: () => session.quit() },
+            ...(session.canPower() ? [
+              { label: 'Restart…', onClick: () => session.restart() },
+              { label: 'Shut Down…', onClick: () => session.shutdown() },
+            ] : []),
+          ],
+        }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 7 }}>
           <NovaMark size={17} />
           <Text style={{ fontSize: 12, fontWeight: 700, color: t.text }}>NOVA</Text>
         </View>
@@ -273,8 +289,7 @@ function MenuBar({ t, onLauncher, onControl, focused, windows }) {
         ))}
         <View style={{ flex: 1 }} />
         <ActionButton t={t} label="⌁" onClick={onControl} />
-        <ActionButton t={t} label="◖" onClick={() => wm.open('settings', { args: { section: 'sound' } })} />
-        <ActionButton t={t} label="◷" onClick={() => wm.open('settings', { args: { section: 'datetime' } })} />
+        <ActionButton t={t} label="◉" active={notificationsOpen} onClick={onNotifications} />
         <Text style={{ fontSize: 12, fontWeight: 600, color: t.text, paddingHorizontal: 8 }}>{clock}</Text>
       </View>
       {open ? <GlassMenu t={t} at={open} items={open.items} onClose={() => setOpen(null)} /> : null}
@@ -289,6 +304,7 @@ function Desktop() {
   const launcherApps = useLauncherApps();
   const [launcher, setLauncher] = useState(false);
   const [control, setControl] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [desktopMenu, setDesktopMenu] = useState(null);
   const entries = useDockEntries(DOCK_ORDER, {
     launcher: { Icon: NovaMark, onOpen: () => setLauncher(true) },
@@ -312,9 +328,14 @@ function Desktop() {
         <DesktopWidgets layer="below" />
         {visible.map((w) => <NovaWindow key={w.id} t={t} win={w} focused={w.id === focused} />)}
         <DesktopWidgets layer="above" />
-        <Layer name="menubar"><MenuBar t={t} onLauncher={() => setLauncher(true)} onControl={() => setControl((v) => !v)} focused={focused} windows={windows} /></Layer>
+        <Layer name="menubar"><MenuBar t={t} onLauncher={() => setLauncher(true)} onControl={() => {
+          setNotificationsOpen(false); setControl((v) => !v);
+        }} onNotifications={() => {
+          setControl(false); setNotificationsOpen((v) => !v);
+        }} notificationsOpen={notificationsOpen} focused={focused} windows={windows} /></Layer>
         <Layer name="dock"><NovaDock t={t} entries={entries} onLauncher={() => setLauncher(true)} /></Layer>
         {control ? <NovaControlCenter t={t} onClose={() => setControl(false)} /> : null}
+        {notificationsOpen ? <NovaNotificationCenter t={t} onClose={() => setNotificationsOpen(false)} /> : null}
         {desktopMenu && <GlassMenu t={t} at={desktopMenu} items={menuItems} onClose={() => setDesktopMenu(null)} />}
         {launcher && <Layer name="overlay"><Launcher t={t} appsList={launcherApps} onOpen={launchApp} onClose={() => setLauncher(false)} /></Layer>}
         <Layer name="modal"><PowerDialog /></Layer>
