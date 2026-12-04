@@ -66,6 +66,22 @@ cmp -s "$TMP" "$UP/themes/default/index.jsx" || {
   exit 7
 }
 
+# The primary visual controls must also remain byte-for-byte original. Distribution
+# branding is not allowed to replace the Flow top bar or Dock artwork/interactions.
+for f in \
+  themes/default/components/MenuBar.jsx \
+  themes/default/components/Dock.jsx \
+  themes/default/components/Launchpad.jsx \
+  themes/default/components/NotificationCenter.jsx \
+  themes/default/components/Window.jsx \
+  themes/default/components/Menu.jsx; do
+  git -C "$UP" show "$PIN:$f" > "$TMP"
+  cmp -s "$TMP" "$UP/$f" || {
+    echo "Flow UI component was modified: $f" >&2
+    exit 9
+  }
+done
+
 echo "Flow interface parity: PASS"
 echo "Original Flow shell, window UI, Dock, Launchpad, menus, notifications, Quick Settings and Files are present."
 echo "Original Flow entry point and visual tokens are preserved."
