@@ -18,6 +18,7 @@ on:
       - "scripts/**"
       - "docs/**"
       - "desktop/nova-brand/**"
+      - "desktop/nova-theme/**"
       - "vendor/upstream/lordos"
       - ".gitmodules"
   workflow_dispatch:
@@ -103,6 +104,17 @@ jobs:
           ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.1.0-amd64.iso
           (cd output && sha256sum -c NOVAOS-1.1.0-amd64.iso.sha256)
 
+      - name: Upload verified NOVA Glass ISO for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVAOS-1.1.0-Glass-verified
+          path: |
+            output/NOVAOS-1.1.0-amd64.iso
+            output/NOVAOS-1.1.0-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish verified NOVA Glass preview
         if: github.ref == 'refs/heads/novaos-flow-native' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
@@ -113,7 +125,7 @@ jobs:
           ISO="output/NOVAOS-1.1.0-amd64.iso"
           CHECKSUM="$ISO.sha256"
           [[ -s "$ISO" && -s "$CHECKSUM" ]]
-          TAG="novaos-1.1.0-flow-build-${GITHUB_RUN_NUMBER}"
+          TAG="novaos-1.1.0-glass-build-${GITHUB_RUN_NUMBER}"
           SIZE="$(stat -c '%s' "$ISO")"
           ASSETS=("$ISO" "$CHECKSUM")
           NOTES_EXTRA="ISO monolítica verificada; tamaño: $SIZE bytes."
