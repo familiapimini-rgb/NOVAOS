@@ -1,6 +1,6 @@
 // NOVA Flow Notification Center: native session history and Do Not Disturb controls.
 import {
-  View, Text, ScrollView, Toggle, useStore, notifyHistory, clearNotifyHistory,
+  View, Text, ScrollView, Toggle, screen, useStore, notifyHistory, clearNotifyHistory,
   settings, notifyPrefs, dndActive, getApp, appName, formatTime, openNotification, t as tr,
 } from '@lordos/sdk';
 
@@ -67,8 +67,8 @@ export function NotificationCenter({ t, onClose }) {
 
   return (
     <View onMouseDown={(e) => e.stopPropagation()}
-      style={{ position: 'absolute', right: 12, top: 40, width: 352, maxWidth: 'calc(100% - 24px)',
-        maxHeight: 'calc(100% - 54px)', borderRadius: 20, padding: 13, gap: 10,
+      style={{ position: 'absolute', right: 12, top: 40, width: Math.min(352, screen.width - 24), maxWidth: screen.width - 24,
+        maxHeight: screen.height - 54, borderRadius: 20, padding: 13, gap: 10,
         backgroundColor: t.panelBg, backdropFilter: t.blur ? `blur(${t.blur + 10}px)` : undefined,
         border: `1px solid ${t.windowBorder}`, boxShadow: t.shadow }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
