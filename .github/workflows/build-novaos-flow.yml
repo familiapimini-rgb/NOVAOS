@@ -2,7 +2,7 @@ name: NOVAOS Flow native ISO
 
 on:
   push:
-    branches: [novaos-flow-native]
+    branches: [novaos-flow-native, novaos-native-ui-rebuild]
     paths:
       - ".github/workflows/build-novaos-flow.yml"
       - "scripts/**"
@@ -49,6 +49,7 @@ jobs:
           python3 -m py_compile scripts/prepare-novaos-flow.py
           ./scripts/build-nova-theme.sh
           grep -Fq '"name": "NOVA Flow"' vendor/upstream/lordos/themes/default/theme.json
+          grep -Fq 'NOVA_NATIVE_SHELL_1' vendor/upstream/lordos/themes/default/theme.bundle.js
           grep -Fq '"name": "NOVA Access"' vendor/upstream/lordos/themes/greeter/theme.json
 
   build:
