@@ -29,6 +29,8 @@ La integración mantiene, como un conjunto inseparable:
 
 Los detalles de interacción deben provenir del componente original y no de una imitación superficial. El script `scripts/verify-flow-interface-parity.sh` comprueba que los componentes y controles críticos siguen presentes antes de compilar.
 
+Además, el verificador compara byte por byte con el pin upstream el entry point, los tokens, la barra superior, el Dock, Launchpad, Notification Center, marcos de ventana y menús. El nombre y los recursos de NOVAOS se aplican a la identidad de distribución (arranque, greeter y About), no mediante una barra o Dock dibujados de nuevo. El Control Center conserva su estructura y controles; la lista corta de fondos se adapta a los cuatro degradados NOVA disponibles mientras se completa el catálogo propio.
+
 ## Qué puede cambiar NOVAOS
 
 Las adaptaciones de NOVAOS se limitan a integración de producto y sistema:
