@@ -1,6 +1,6 @@
 {
   "name": "NOVA Flow",
-  "description": "Escritorio NOVAOS completo: ventanas nativas, Dock inteligente, Launchpad, widgets, gestos, notificaciones y Centro de control con cristal NOVA.",
+  "description": "Shell NOVAOS independiente que reproduce la experiencia visual y funcional de Flow con ventanas nativas, Dock, barra superior, Launcher, panel de medios y controles rápidos.",
   "author": "NOVAOS",
   "license": "MIT",
   "supports": ["accent", "transparency", "windowButtonSize", "windowButtonSide", "windowMenuTiling", "snap", "browserTabs", "dock", "menuBar", "controlCenter", "windowMenu"],
