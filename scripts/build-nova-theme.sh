@@ -10,20 +10,26 @@ EXPECTED="fdf0818c2bcafbe84e38b420507d60ce3326d619"
 ACTUAL="$(git -C "$UPSTREAM" rev-parse HEAD)"
 [[ "$ACTUAL" == "$EXPECTED" ]] || { echo "Pin upstream incorrecto: $ACTUAL" >&2; exit 3; }
 
+# The canonical GUI is LordOS Flow itself. NOVAOS adapts the OS integration and product
+# identity, but does not substitute a second JSX shell, a custom token set or a visual reskin.
 python3 "$ROOT/scripts/prepare-novaos-flow.py"
 
-# Keep the complete upstream desktop set required by its ISO packager:
-# Flow, greeter, and the optional Classic/Luna/Workspaces theme package.
-# NOVA identity replaces only the default Flow and greeter surfaces; the other themes
-# remain optional upstream desktops, with their original MIT/third-party notices intact.
-for f in index.jsx components/Dock.jsx components/MenuBar.jsx components/Launchpad.jsx \
-         components/ControlCenter.jsx components/NotificationCenter.jsx components/Window.jsx \
-         components/Menu.jsx; do
-  [[ -s "$UPSTREAM/themes/default/$f" ]] || { echo "Falta Flow original: $f" >&2; exit 4; }
-done
-install -m 644 "$ROOT/desktop/nova-theme/theme.json" "$UPSTREAM/themes/default/theme.json"
-install -m 644 "$ROOT/desktop/nova-theme/tokens.js" "$UPSTREAM/themes/default/tokens.js"
+# Give the bundled desktop a NOVAOS product label without replacing the original Flow layout,
+# components, interactions, theme tokens or supported controls.
+python3 - "$UPSTREAM/themes/default/theme.json" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+data = json.loads(p.read_text(encoding="utf-8"))
+data["name"] = "NOVA Flow"
+data["description"] = "Interfaz nativa Flow conservada e integrada en NOVAOS."
+p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+PY
 
+"$ROOT/scripts/verify-flow-interface-parity.sh"
+
+# Build the pinned original Flow desktop and its greeter. The upstream default theme entry point,
+# components and tokens are compiled in place; no desktop/nova-theme overlay is copied over them.
 cd "$UPSTREAM"
 npm ci --no-audit --no-fund
 node tools/build-theme.mjs
@@ -38,6 +44,6 @@ done
 grep -Fq '"package": "lordos-themes"' code-manifest.d/lordos-themes.json
 grep -Fq '"lordos": "0.8.9.6.3"' code-manifest.d/lordos-themes.json
 
-echo "NOVA Flow + NOVA Access: bundles nativos compilados."
+echo "NOVA Flow: interfaz original Flow compilada con su JSX, componentes e identidad visual conservados."
+echo "NOVAOS: la identidad de la distribución y las integraciones de sistema se preparan por separado."
 echo "Classic/Luna/Workspaces: bundles y manifiesto de paquete opcional listos."
-echo "Todos los componentes originales de Flow se conservan; NOVA aporta la identidad principal."
