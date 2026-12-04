@@ -35,7 +35,7 @@ required=(
   "usr/lib/lordos/bin/lord-server"
   "usr/lib/lordos/bin/lord-sessiond"
   "usr/lib/lordos/themes/default/theme.bundle.js"
-  "usr/lib/lordos/themes/default/theme.json"
+  "usr/lib/lordos/themes/default/theme.json"\n  "usr/lib/lordos/themes/default/assets/nova-aurora.png"\n  "usr/lib/lordos/themes/default/assets/nova-coast.png"\n  "usr/lib/lordos/themes/default/assets/nova-golden.png"\n  "usr/lib/lordos/themes/default/assets/nova-forest.png"
   "usr/lib/lordos/themes/greeter/theme.bundle.js"
   "usr/share/plymouth/themes/lordos/nova-mark.png"
   "usr/share/grub/themes/lordos/nova-mark.png"
@@ -51,7 +51,7 @@ done
 
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/os-release | grep -Fq 'PRETTY_NAME="NOVAOS 1.1.0'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/novaos-release | grep -Fq 'NOVAOS_VERSION=1.1.0'
-unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/default/theme.json | grep -Fq '"name": "NOVA Flow"'
+unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/default/theme.json | grep -Fq '"name": "NOVA Glass"'
 unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/greeter/theme.json | grep -Fq '"name": "NOVA Access"'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/hostname | grep -Fq 'novaos-live'
 
@@ -93,6 +93,6 @@ fi
 
 ACTUAL="$(sha256sum "$ISO" | awk '{print $1}')"
 echo "$ACTUAL  $(basename "$ISO")"
-echo "NOVAOS FLOW NATIVE ISO QA: PASS"
-echo "BIOS + UEFI + ISO9660 + SquashFS + compositor Wayland + sesión nativa + Flow UI + NOVA Access: PASS"
+echo "NOVAOS GLASS NATIVE ISO QA: PASS"
+echo "BIOS + UEFI + ISO9660 + SquashFS + compositor Wayland + sesión nativa + NOVA Glass UI + NOVA Access: PASS"
 echo "Prueba física de GPU, Wi-Fi, audio, suspensión, teclado/touchpad y consumo RAM: pendiente."
