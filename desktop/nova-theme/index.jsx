@@ -11,6 +11,7 @@ import {
 import { apps } from '@lordos/apps';
 import { useEffect, useRef, useState } from 'react';
 import { makeTheme } from './tokens.js';
+import { ControlCenter as NovaControlCenter } from './components/ControlCenter.jsx';
 
 const BAR_H = 32;
 const DOCK_H = 76;
@@ -246,45 +247,6 @@ function Launcher({ t, appsList, onOpen, onClose }) {
   );
 }
 
-function ControlCenter({ t, at, onClose }) {
-  const sections = [
-    ['Network', 'Wi-Fi and Ethernet', 'network', 'wifi'],
-    ['Bluetooth', 'Wireless devices', 'bluetooth'],
-    ['Sound', 'Output and input volume', 'sound'],
-    ['Displays', 'Brightness and resolution', 'displays'],
-    ['Power', 'Battery and energy saving', 'power'],
-    ['Appearance', 'Glass, accent and wallpaper', 'appearance'],
-  ];
-  return (
-    <Layer name="popover">
-      <View onMouseDown={onClose} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
-      <View onMouseDown={(e) => e.stopPropagation()} style={{ position: 'absolute', right: 12, top: BAR_H + 8,
-        width: 336, padding: 14, borderRadius: 20, backgroundColor: t.panelBg,
-        backdropFilter: t.blur ? `blur(${t.blur + 8}px)` : undefined, border: `1px solid ${t.windowBorder}`,
-        boxShadow: t.shadow }}>
-        <Text style={{ fontSize: 14, color: t.text, fontWeight: 600 }}>Control Center</Text>
-        <View style={{ marginTop: 10, gap: 7 }}>
-          {sections.map(([name, detail, section, page]) => (
-            <View key={name} onClick={() => { onClose(); wm.open('settings', { args: { section, ...(page ? { page } : {}) } }); }}
-              style={{ height: 48, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10,
-                borderRadius: 12, backgroundColor: t.hover }}>
-              <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: 'rgba(112,217,232,.18)' }}>
-                <Text style={{ color: t.accent, fontSize: 16 }}>{name === 'Network' ? '⌁' : name === 'Bluetooth' ? 'ᛒ' : name === 'Sound' ? '◖' : name === 'Displays' ? '▣' : name === 'Power' ? 'ϟ' : '◐'}</Text>
-              </View>
-              <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: 12, color: t.text, fontWeight: 600 }}>{name}</Text>
-                <Text style={{ fontSize: 10, color: t.textDim }}>{detail}</Text>
-              </View>
-              <Text style={{ color: t.textDim }}>›</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    </Layer>
-  );
-}
-
 function MenuBar({ t, onLauncher, onControl, focused, windows }) {
   const clock = useClock((d) => formatTime(d), 1000);
   const menus = useAppMenus(focused) || [];
@@ -352,7 +314,7 @@ function Desktop() {
         <DesktopWidgets layer="above" />
         <Layer name="menubar"><MenuBar t={t} onLauncher={() => setLauncher(true)} onControl={() => setControl((v) => !v)} focused={focused} windows={windows} /></Layer>
         <Layer name="dock"><NovaDock t={t} entries={entries} onLauncher={() => setLauncher(true)} /></Layer>
-        {control ? <ControlCenter t={t} onClose={() => setControl(false)} /> : null}
+        {control ? <NovaControlCenter t={t} onClose={() => setControl(false)} /> : null}
         {desktopMenu && <GlassMenu t={t} at={desktopMenu} items={menuItems} onClose={() => setDesktopMenu(null)} />}
         {launcher && <Layer name="overlay"><Launcher t={t} appsList={launcherApps} onOpen={launchApp} onClose={() => setLauncher(false)} /></Layer>}
         <Layer name="modal"><PowerDialog /></Layer>
