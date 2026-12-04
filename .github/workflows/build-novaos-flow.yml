@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/build-novaos-flow.yml"
       - "scripts/**"
-      - "desktop/nova-theme/**"
+      - "docs/**"
       - "desktop/nova-brand/**"
       - "vendor/upstream/lordos"
       - ".gitmodules"
@@ -15,7 +15,7 @@ on:
     paths:
       - ".github/workflows/build-novaos-flow.yml"
       - "scripts/**"
-      - "desktop/nova-theme/**"
+      - "docs/**"
       - "desktop/nova-brand/**"
       - "vendor/upstream/lordos"
       - ".gitmodules"
@@ -40,12 +40,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: vendor/upstream/lordos/package-lock.json
-      - name: Validate source pin, scripts and NOVA adaptations
+      - name: Validate source pin, complete Flow UI parity and NOVA adaptations
         run: |
           set -Eeuo pipefail
           chmod +x scripts/*.sh
           ./scripts/verify-upstream-lordos.sh
-          bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh
+          bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh scripts/verify-flow-interface-parity.sh
+          ./scripts/verify-flow-interface-parity.sh
           python3 -m py_compile scripts/prepare-novaos-flow.py
           ./scripts/build-nova-theme.sh
           grep -Fq '"name": "NOVA Flow"' vendor/upstream/lordos/themes/default/theme.json
@@ -132,9 +133,10 @@ jobs:
           {
             echo "NOVAOS 1.1.0 Flow Preview — Debian 13 Trixie amd64."
             echo
-            echo "- Motor nativo Wayland y tema NOVA Flow basado en los componentes Flow upstream."
+            echo "- Interfaz original LordOS Flow preservada: barra, Dock, ventanas, Launchpad, Finder/Archivos y panel rápido."
             echo "- QA estática del ISO real aprobada: BIOS/UEFI, ISO9660, SquashFS, sesión, tema y acceso."
             echo "- SHA-256 incluido."
+            echo "- El servidor/SDK/runtime siguen en el pin upstream; la capa de servicios y optimizaciones propias NOVAOS está pendiente de integración y medición."
             echo "- Compatibilidad física, GPU, Wi-Fi, audio, suspensión y consumo RAM aún requieren pruebas."
             echo
             echo "$NOTES_EXTRA"
@@ -151,6 +153,6 @@ jobs:
             echo "## NOVAOS Flow native"
             echo "- Build: ${{ job.status }}"
             echo "- Output: NOVAOS-1.1.0-amd64.iso"
-            echo "- Static ISO QA required before preview publication."
+            echo "- Static ISO QA and Flow interface parity required before preview publication."
             echo "- Physical hardware validation: pending."
           } >> "$GITHUB_STEP_SUMMARY"
