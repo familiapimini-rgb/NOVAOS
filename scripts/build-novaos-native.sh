@@ -36,6 +36,13 @@ df -h "$ROOT" "$WORK"
 
 echo "== Generando los fondos originales y compilando la interfaz NOVA Glass"
 "$ROOT/scripts/build-nova-theme.sh"
+echo "== Verificando los cuatro recursos visuales NOVA Glass"
+for asset in nova-aurora.png nova-coast.png nova-golden.png nova-forest.png; do
+  [[ -s "$UP/themes/default/assets/$asset" ]] || {
+    echo "Falta un fondo original NOVA Glass: $asset" >&2
+    exit 12
+  }
+done
 
 cd "$UP"
 echo "== Descargando las dos dependencias externas fijadas por upstream"
