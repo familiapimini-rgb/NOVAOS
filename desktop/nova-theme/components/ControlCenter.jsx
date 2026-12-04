@@ -1,3 +1,4 @@
+// CI smoke-test branch: compile the NOVA-native Control Center entry.
 // NOVA Flow Control Center — native controls, not decorative shortcuts.
 import {
   View, Text, Slider, ScrollView, screen, wm,
