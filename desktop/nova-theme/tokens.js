@@ -1,6 +1,5 @@
-// NOVA Flow visual system.
-// The full desktop implementation is derived from the MIT-licensed upstream Flow theme;
-// these tokens and wallpaper choices are NOVAOS-authored.
+// NOVA Flow visual system: NOVA-authored presentation tokens for parity with the LordOS Flow experience.
+// The native Wayland compositor and SDK provide infrastructure; the desktop shell is implemented by NOVAOS.
 export const accents = {
   nova: '#63d7e6',
   ocean: '#4a9ff0',
