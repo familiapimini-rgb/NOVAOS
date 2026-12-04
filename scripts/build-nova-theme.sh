@@ -26,7 +26,7 @@ data["description"] = "Interfaz nativa Flow conservada e integrada en NOVAOS."
 p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 PY
 
-"$ROOT/scripts/verify-flow-interface-parity.sh"
+bash "$ROOT/scripts/verify-flow-interface-parity.sh"
 
 # Build the pinned original Flow desktop and its greeter. The upstream default theme entry point,
 # components and tokens are compiled in place; no desktop/nova-theme overlay is copied over them.
