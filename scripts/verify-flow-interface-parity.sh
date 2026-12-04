@@ -84,4 +84,4 @@ done
 
 echo "Flow interface parity: PASS"
 echo "Original Flow shell, window UI, Dock, Launchpad, menus, notifications, Quick Settings and Files are present."
-echo "Original Flow entry point and visual tokens are preserved."
+echo "Original Flow entry point, visual tokens, Menu Bar, Dock, Launcher, windows and menus are preserved byte-for-byte."
