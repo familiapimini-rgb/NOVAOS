@@ -3,7 +3,7 @@
 import {
   startShell, View, Text, Image, Layer, ScrollView, TextInput, ThemeProvider,
   useSettings, useWindows, configureWindows, getApp, wm, AppHost, WindowShell,
-  windowTitle, windowIcon, useAppMenus, windowMenuItems, useLauncherApps, launchApp,
+  windowTitle, windowIcon, windowAccent, useWindowButtons, useAppMenus, windowMenuItems, useLauncherApps, launchApp,
   screenDisplays, screen, mainDisplay, useClock, formatTime, solidOver, session,
   useDockEntries, dockActivate, dockMenu, dockPrefs, dock, DOCK_LAUNCHER,
   DesktopWidgets, PowerDialog, addListener, t as tr,
@@ -95,22 +95,39 @@ function MenuRow({ t, item, close }) {
   );
 }
 
-function TrafficLights({ t, win }) {
-  const colors = ['#ff625c', '#ffbd44', '#35c96f'];
-  const actions = [() => wm.close(win.id), () => wm.minimize(win.id), () => wm.toggleMaximize(win.id)];
+const WINDOW_LIGHTS = {
+  close: { color: '#ff5f57', glyph: '×', action: (id) => wm.close(id) },
+  minimize: { color: '#febc2e', glyph: '−', action: (id) => wm.minimize(id) },
+  maximize: { color: '#28c840', glyph: '+', action: (id) => wm.toggleMaximize(id) },
+};
+
+function TrafficLights({ t, win, focused, order, size }) {
+  const [hover, setHover] = useState(false);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 }}>
-      {colors.map((c, i) => (
-        <View key={i} onMouseDown={(e) => e.stopPropagation()} onClick={actions[i]}
-          style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c,
-            border: '1px solid rgba(0,0,0,.18)', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }} />
-      ))}
+    <View onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: Math.max(6, size * .55), paddingHorizontal: 5 }}>
+      {order.map((name) => {
+        const light = WINDOW_LIGHTS[name];
+        if (!light) return null;
+        return (
+          <View key={name} onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => light.action(win.id)}
+            style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: focused || hover ? light.color : t.lightOff,
+              border: '1px solid rgba(0,0,0,.16)' }}>
+            {hover ? <Text style={{ color: 'rgba(30,30,30,.78)', fontSize: size * .82, fontWeight: 700, lineHeight: size }}>{light.glyph}</Text> : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 function NovaWindow({ t, win, focused }) {
   const app = getApp(win.id);
+  const { atStart, order, px } = useWindowButtons(true);
+  const bar = px(TITLE_H);
+  const buttonSize = px(13);
   const [menu, setMenu] = useState(null);
   const appMenus = useAppMenus(win.id) || [];
   const windowItems = [
@@ -118,41 +135,43 @@ function NovaWindow({ t, win, focused }) {
     { label: 'Window', submenu: windowMenuItems(win.id) },
   ];
   const frame = {
-    borderRadius: win.maximized || win.fullscreen ? 0 : 15,
+    borderRadius: win.maximized || win.fullscreen ? 0 : 12,
     overflow: 'hidden',
     backgroundColor: app?.transparent ? 'transparent' : t.windowBg,
     border: `1px solid ${app?.transparent ? solidOver(t.windowBorder, t.titleBg) : t.windowBorder}`,
-    boxShadow: focused ? '0 24px 70px rgba(0,0,0,.38)' : '0 12px 32px rgba(0,0,0,.24)',
+    boxShadow: focused ? '0 24px 56px rgba(0,0,0,.42)' : '0 10px 30px rgba(0,0,0,.28)',
   };
-  if (win.args?.csd) {
+  if (win.args?.csd || app?.ownFrame) {
     return (
       <WindowShell win={win} onMouseDown={() => wm.focus(win.id)} style={frame}>
         <AppHost id={win.id} focused={focused} />
-        {win.windowMenu && <GlassMenu t={t} at={win.windowMenu} items={windowMenuItems(win.id)} onClose={() => wm.closeWindowMenu(win.id)} />}
+        {win.windowMenu ? <GlassMenu t={t} at={win.windowMenu} items={windowMenuItems(win.id)} onClose={() => wm.closeWindowMenu(win.id)} /> : null}
       </WindowShell>
     );
   }
   const Icon = windowIcon(win);
+  const accent = windowAccent(win);
   return (
     <WindowShell win={win} onMouseDown={() => wm.focus(win.id)} style={frame}>
       <View onMouseDown={(e) => { if (!e.button) wm.beginMove(win.id); }}
         onDoubleClick={() => wm.toggleMaximize(win.id)}
         onContextMenu={(e) => setMenu({ x: e.x, y: e.y })}
-        style={{ height: TITLE_H, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12,
+        style={{ height: bar, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
           backgroundColor: t.titleBg, borderBottom: `1px solid ${t.separator}` }}>
-        <TrafficLights t={t} win={win} />
-        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-            {Icon ? <Icon size={15} /> : null}
-            <Text style={{ fontSize: 12, fontWeight: 600, color: focused ? t.text : t.textDim,
-              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{windowTitle(win)}</Text>
-          </View>
+        {atStart ? <TrafficLights t={t} win={win} focused={focused} order={order} size={buttonSize} /> : <View style={{ width: buttonSize * 3 + 22 }} />}
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 }}>
+          {Icon ? <Icon size={15} /> : null}
+          <Text style={{ fontSize: 12, fontWeight: 600, color: focused ? t.text : t.textDim,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{windowTitle(win)}</Text>
         </View>
+        {atStart ? <View style={{ width: buttonSize * 3 + 22 }} /> :
+          <TrafficLights t={t} win={win} focused={focused} order={order} size={buttonSize} />}
         <ActionButton t={t} label="⋯" onClick={() => setMenu({ x: screen.width - 270, y: 48 })} />
       </View>
-      <View style={{ height: 1, backgroundColor: t.separator }} />
+      {app?.transparent ? <View style={{ height: 1, backgroundColor: solidOver(t.separator, t.titleBg) }} /> : <View style={{ height: 1, backgroundColor: t.separator }} />}
       <View style={{ flex: 1 }}><AppHost id={win.id} focused={focused} /></View>
-      {menu && <GlassMenu t={t} at={menu} items={windowItems} onClose={() => setMenu(null)} />}
+      {accent ? <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 3, backgroundColor: accent, pointerEvents: 'none' }} /> : null}
+      {menu ? <GlassMenu t={t} at={menu} items={windowItems} onClose={() => setMenu(null)} /> : null}
     </WindowShell>
   );
 }
