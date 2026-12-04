@@ -11,7 +11,7 @@ on:
       - "vendor/upstream/lordos"
       - ".gitmodules"
   pull_request:
-    branches: [main]
+    branches: [main, novaos-native-ui-rebuild]
     paths:
       - ".github/workflows/build-novaos-flow.yml"
       - "scripts/**"
