@@ -27,80 +27,9 @@ dest = UP / "assets/brand/nova-mark.svg"
 dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(brand, dest)
 
-# Top menu identity.
-patch("themes/default/components/MenuBar.jsx", [
-    ("LordOSGlyph, spotlight", "spotlight"),
-    ('label="LordOS"', 'label="NOVAOS"'),
-    ("<LordOSGlyph size={16} color={t.menuText} />", "<NovaGlyph size={16} color={t.menuText} />"),
-    (": 'LordOS'", ": 'NOVAOS'"),
-])
-menubar = UP / "themes/default/components/MenuBar.jsx"
-s = menubar.read_text(encoding="utf-8")
-if "function NovaGlyph(" not in s:
-    marker = "// Date and time with the region's format"
-    component = """function NovaGlyph({ size = 16, color = '#ffffff' }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.29, alignItems: 'center', justifyContent: 'center',
-      background: 'linear-gradient(145deg, #8cebf0, #3889bc)', boxShadow: '0 1px 8px rgba(70,190,215,.35)' }}>
-      <Text style={{ fontSize: size * 0.68, lineHeight: size, fontWeight: 800, color: '#10273a' }}>N</Text>
-    </View>
-  );
-}
-
-"""
-    if marker not in s: raise SystemExit("No encuentro el punto de insercion de NovaGlyph.")
-    s = s.replace(marker, component + marker, 1)
-menubar.write_text(s, encoding="utf-8")
-
-# Dock: preserve drag/reorder, magnification, autohide and animation logic; draw a NOVA trash icon.
-dock_path = UP / "themes/default/components/Dock.jsx"
-s = dock_path.read_text(encoding="utf-8")
-# Dock: preserve all Flow interaction logic and replace only its brand-specific trash artwork.
-dock_path = UP / "themes/default/components/Dock.jsx"
-s = dock_path.read_text(encoding="utf-8")
-function_at = s.find("export function TrashIcon(")
-if function_at < 0:
-    raise SystemExit("No encuentro TrashIcon en el Dock Flow fijado.")
-comment_at = s.rfind("// The Trash:", 0, function_at)
-auto_hide_at = s.find("// Auto-hide:", function_at)
-if auto_hide_at < 0:
-    raise SystemExit("No encuentro el bloque Auto-hide después de TrashIcon.")
-# Work with the actual exported component boundary instead of relying on a fragile comment sentence.
-start = comment_at if comment_at >= 0 else function_at
-trash = """// NOVA's own minimal trash glyph; Flow's drag, magnification, auto-hide and animation logic stays intact.
-export function TrashIcon({ size: s, full }) {
-  const stroke = 'rgba(255,255,255,.94)';
-  return (
-    <View style={{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', top: s * .12, width: s * .64, height: s * .10,
-        borderRadius: s * .05, backgroundColor: stroke }} />
-      <View style={{ position: 'absolute', top: s * .055, width: s * .28, height: s * .07,
-        borderTopLeftRadius: s * .05, borderTopRightRadius: s * .05, borderWidth: Math.max(1, s * .035),
-        borderBottomWidth: 0, borderColor: stroke }} />
-      <View style={{ position: 'absolute', top: s * .25, width: s * .50, height: s * .59,
-        borderWidth: Math.max(1, s * .04), borderTopWidth: 0, borderColor: stroke,
-        borderBottomLeftRadius: s * .11, borderBottomRightRadius: s * .11, alignItems: 'center',
-        justifyContent: 'center', flexDirection: 'row', gap: s * .10 }}>
-        <View style={{ width: Math.max(1, s * .04), height: s * .34, borderRadius: s, backgroundColor: stroke }} />
-        <View style={{ width: Math.max(1, s * .04), height: s * .34, borderRadius: s, backgroundColor: stroke }} />
-      </View>
-      {full ? <View style={{ position: 'absolute', top: s * .38, width: s * .23, height: s * .08,
-        borderRadius: s * .04, backgroundColor: '#63d7e6' }} /> : null}
-    </View>
-  );
-}
-
-"""
-s = s[:start] + trash + s[auto_hide_at:]
-if "Image" in s:
-    s = s.replace("View, Text, Image, screen,", "View, Text, screen,", 1)
-dock_path.write_text(s, encoding="utf-8")
-
-
-patch("themes/default/components/ControlCenter.jsx", [
-    ("const QUICK = ['lumo-celestial', 'crystal-crown', 'royal-flow', 'event-horizon', 'aurora'];",
-     "const QUICK = ['aurora', 'ocean', 'sunset', 'graphite'];"),
-])
+# Keep LordOS Flow's Menu Bar and Dock components byte-for-byte unchanged.
+# NOVAOS product identity belongs to the distribution, installer, greeter and About metadata;
+# it must not replace the original Flow glyph, menu label, Dock artwork or interaction code.
 
 # Greeter: retain the secure native login protocol and all layout behavior.
 greeter_path = UP / "themes/greeter/index.jsx"
