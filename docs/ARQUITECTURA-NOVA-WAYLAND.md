@@ -1,85 +1,73 @@
-# NOVAOS — arquitectura Flow sobre servicios NOVAOS
+# NOVAOS — arquitectura del escritorio Glass
 
-## Objetivo
+## Objetivo de diseño
 
-Conservar la interfaz completa de LordOS Flow —incluidos sus componentes visuales, gestor de ventanas, menús, barra, Dock, Launchpad, panel de control, notificaciones y aplicación Files— y conectar sus acciones a una capa de sistema NOVAOS optimizada.
+NOVAOS debe sentirse como un escritorio Linux propio inspirado en la composición de macOS, la ligereza/translucidez de Cutefish y las capacidades técnicas nativas de LordOS. No se busca un clon literal ni un cambio superficial de logotipo.
 
-La interfaz y el sistema son capas distintas:
+El resultado es **NOVA Glass**: lenguaje visual original de NOVAOS sobre una base gráfica Wayland nativa, con componentes y servicios integrados de manera coherente.
 
-1. **Capa de experiencia Flow:** presentación, disposición, animaciones e interacción. Debe mantenerse fiel al Flow upstream fijado.
-2. **Capa de integración NOVAOS:** contratos/adaptadores que conectan los controles gráficos con servicios de sistema.
-3. **Capa de sistema NOVAOS:** hardware, red, sonido, brillo, energía, procesos, seguridad, almacenamiento, actualizaciones, telemetría y optimizaciones.
-4. **Base Debian:** Debian 13 Trixie amd64, firmware y paquetes base.
+## Referencias de diseño
 
-La reutilización de código Flow se hace respetando la licencia MIT y los avisos de terceros. No se redistribuyen marcas, mascotas ni materiales promocionales upstream como identidad de NOVAOS.
-
-## Fuente de la interfaz
-
-- Repositorio: https://github.com/lordbasex/LordOS
-- Commit fijo: `fdf0818c2bcafbe84e38b420507d60ce3326d619`
-- Tema principal: `themes/default`
-- Aplicación de archivos: `apps/files`
-- Runtime/SDK actuales: `runtime/` y `sdk/`
-
-El pin es deliberado. No se debe seguir una rama flotante. Cualquier actualización requiere comparar código, avisos de licencia, comportamiento e interfaz.
-
-## Componentes Flow que no se deben sustituir
-
-| Componente | Función que se conserva |
+| Referencia | Qué aporta a NOVAOS |
 |---|---|
-| `themes/default/index.jsx` | Ensamblaje real del escritorio Flow |
-| `components/MenuBar.jsx` | Barra superior y menús de aplicación/sistema |
-| `components/Dock.jsx` | Dock, magnificación, arrastre, menús y auto-ocultación |
-| `components/Launchpad.jsx` | Lanzador, búsqueda, categorías y arrastre al Dock |
-| `components/ControlCenter.jsx` | Reproductor, volumen, brillo, Wi-Fi, Bluetooth y controles rápidos |
-| `components/NotificationCenter.jsx` | Notificaciones e interfaz de calendario |
-| `components/Window.jsx` | Marcos y acciones de ventana |
-| `components/Menu.jsx` | Menús, submenús y navegación por teclado |
-| `apps/files/` | Gestor de archivos con pestañas, vistas y Quick Look |
+| macOS | Barra superior contextual, Dock inferior, menús globales, controles de ventana rojo/amarillo/verde, Launchpad, jerarquía limpia y movimientos suaves |
+| Cutefish | Minimalismo, superficies ligeras, espacios, translucidez, blur, paneles y wallpaper de naturaleza |
+| LordOS | Compositor Wayland, gestor de ventanas, capas, API de escritorio, Dock/gestos nativos, Control Center, notificaciones y aplicaciones |
 
-La verificación `scripts/verify-flow-interface-parity.sh` comprueba el pin, la existencia de estos componentes, las funciones esenciales y que la entrada de Flow y sus tokens originales no hayan sido sustituidos.
+Las referencias describen principios de diseño. NOVAOS mantiene iconos, paleta, fondos, marca, disposición y ajustes propios.
 
-## Capa NOVAOS: responsabilidad de sistema
+## Capas técnicas
 
-La UI no debe simular los controles. Cada control debe actuar sobre hardware y servicios reales:
+1. **NOVA Glass UI:** tokens, recursos, fondos, barra, Dock, menú, Launchpad, panel rápido, ventanas y estilos compartidos.
+2. **Integración NOVAOS:** adaptadores y configuración para audio, multimedia, brillo, conectividad, energía, almacenamiento, seguridad y mantenimiento.
+3. **Motor gráfico nativo:** compositor Wayland, superficies, capas, foco, entrada y gestión de ventanas.
+4. **Base Linux:** Debian 13 Trixie, kernel, firmware, servicios y paquetes.
 
-- Audio y reproducción: PipeWire/WirePlumber, dispositivos de salida, volumen y estado multimedia.
-- Brillo y pantalla: backlight disponible, modos de pantalla, escalado y Night Light cuando esté soportado.
-- Conectividad: NetworkManager o adaptador de red equivalente, Wi-Fi, Bluetooth y estados reales.
-- Energía: batería, suspensión, ahorro de energía y perfiles térmicos cuando el hardware lo admita.
-- Ventanas e input: mantener respuesta fluida, foco, latencia baja, accesibilidad y compatibilidad de aplicaciones.
-- Almacenamiento: discos, USB, montaje, expulsión, papelera y recuperación segura.
-- Mantenimiento: actualizaciones firmadas de NOVAOS, diagnóstico, telemetría local y registros.
-- NOVAAI: integración futura opcional, aislada y sin ralentizar el escritorio básico.
+El motor y parte del runtime de la preview provienen del repositorio abierto LordOS fijado a `fdf0818c2bcafbe84e38b420507d60ce3326d619`. NOVAOS mantiene su propia capa visual y de distribución sobre esa base y conserva los avisos de licencia. No se debe declarar que el motor completo fue reescrito por NOVAOS.
 
-Los adaptadores deben devolver estados reales, informar de funciones no disponibles y no mostrar controles activos falsos. No se debe afirmar compatibilidad de un chipset solo porque exista un paquete de firmware.
+## Componentes visibles
 
-## Rendimiento: criterios medibles
+- **Barra superior:** menú NOVA y menús contextuales, estado, reloj, notificaciones y panel rápido.
+- **Dock glass:** flotante, largo, auto-ocultable, magnificado, con indicadores de tareas, arrastre y reordenamiento.
+- **Ventanas:** controles estilo semáforo, esquinas redondeadas, sombreado suave, movimiento, redimensionado, enfoque y ajuste.
+- **Launchpad:** búsqueda, categorías y cuadrícula.
+- **Centro de control:** Now Playing, volumen, salidas, brillo, Wi-Fi, Bluetooth, apariencia y funciones del dispositivo.
+- **Notificaciones/calendario:** superficies desplegables con acciones.
+- **Finder / Archivos:** Files nativo, pestañas, distintas vistas, Quick Look, USB, discos, red y papelera.
+- **Fondos:** cuatro escenas originales NOVA: aurora, costa, Golden Gate y bosque.
 
-La optimización no consiste en eliminar funciones visuales ni en reducir la interfaz a una maqueta. Debe medirse en la máquina real:
+## Sistema e integración
 
-- tiempo desde el gestor de arranque hasta el escritorio utilizable;
+La interfaz no debe mostrar controles ficticios:
+
+- Audio y reproducción: PipeWire/WirePlumber, salidas, volumen y estado multimedia.
+- Pantalla: backlight, resoluciones, escalado y Night Light cuando haya soporte.
+- Red: NetworkManager o adaptador equivalente, Wi-Fi, Ethernet y Bluetooth.
+- Energía: batería, suspensión y perfiles energéticos/térmicos cuando el hardware lo permita.
+- Almacenamiento: discos, USB, montaje, expulsión y papelera.
+- Seguridad/mantenimiento: servicios mínimos, actualizaciones firmadas, diagnóstico y registros.
+- NOVAAI: futura función opcional, aislada para no afectar la sesión básica.
+
+Los controles deben reflejar el estado real del sistema y deshabilitarse o explicar la limitación cuando un dispositivo no soporte una función.
+
+## Rendimiento verificable
+
+El objetivo de eficiencia debe medirse en equipos reales:
+
+- tiempo de arranque hasta escritorio utilizable;
 - RAM en reposo tras estabilizar la sesión;
-- CPU/GPU al mover ventanas, abrir el Dock y usar el centro de control;
-- latencia y fluidez del puntero/teclado;
-- consumo en reposo y reproducción multimedia;
+- CPU/GPU durante composición, Dock y paneles;
+- latencia de teclado/puntero;
+- consumo en reposo y reproducción;
 - temperatura, ventiladores y suspensión/reanudación;
-- comportamiento con almacenamiento HDD y SSD.
+- rendimiento en HDD y SSD.
 
-Los perfiles de bajo consumo pueden reducir blur, animaciones o efectos únicamente mediante opciones soportadas y de forma explícita; no cambian de forma arbitraria la geometría de Flow.
+Blur, animación y otros efectos podrán reducirse en hardware limitado o por preferencia del usuario. La barra, Dock, ventanas y estructura visual seguirán disponibles. No se publicarán cifras como resultados medidos sin registros repetibles.
 
-## Estado y limitaciones actuales
+## Estado actual
 
-La preview actual sigue usando el servidor gráfico nativo, el SDK y el runtime incluidos en el pin upstream, junto con Debian 13 y adaptaciones de NOVAOS. Eso proporciona la base nativa para conservar Flow, pero **no equivale todavía a un motor de sistema NOVAOS reescrito ni a optimizaciones de hardware verificadas**.
-
-La compatibilidad de GPU, Wi-Fi, audio, suspensión, teclado/touchpad y consumo debe verificarse físicamente en cada equipo objetivo. Las pruebas estáticas de ISO no sustituyen esas pruebas.
+La preview compila el servidor Wayland, SDK/runtime y aplicaciones desde la base upstream fijada, con NOVA Glass, fondos e identidad NOVAOS propios. La capa de servicios y optimizaciones de bajo nivel de NOVAOS aún debe separarse más y validarse. La QA estática de la ISO no garantiza compatibilidad de GPU, Wi-Fi, audio, Bluetooth, suspensión ni consumo en cada computador.
 
 ## Regla de cambios
 
-No se debe crear otro escritorio paralelo en `desktop/nova-theme/index.jsx`, reemplazar los tokens de Flow ni sustituir las funciones descritas por una implementación visual aproximada. Toda modificación de la capa Flow requiere:
-
-1. explicar la razón y el impacto;
-2. mantener la misma funcionalidad o documentar una limitación real;
-3. ejecutar QA de paridad;
-4. comparar capturas en la misma resolución y escala;
-5. comprobar uso de recursos y regresiones de interacción.
+Toda modificación de diseño debe mantener accesibilidad, comportamiento nativo y coherencia visual. Cualquier cambio de compositor, Dock, ventana o panel requiere prueba de interacción, revisión de la jerarquía de capas y verificación de rendimiento.
