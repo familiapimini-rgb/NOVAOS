@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/build-novaos-glass.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-novaos-glass.yml"
+      - "scripts/**"
+      - "desktop/nova-brand/**"
+      - "desktop/nova-theme/**"
+      - "vendor/upstream/lordos"
   workflow_dispatch:
 
 permissions:
