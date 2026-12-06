@@ -100,6 +100,9 @@ for path, replacements in patches.items():
     print(f"Live CMake progress enabled: {path}")
 PY
 
+echo "== Preparando Secure Boot Debian y requisitos EAC Linux v2"
+python3 "$ROOT/scripts/enable-novaos-secureboot.py" prepare "$UP"
+
 echo "== Compilando compositor Wayland, servidor de sesión y procesos nativos"
 make -C server -j"$JOBS"
 
@@ -120,8 +123,6 @@ fi
 echo "== Empaquetando rclone verificado para el servicio Cloud"
 sh tools/iso/mkdeb-rclone.sh "$OUT" amd64
 
-echo "== Preparando Secure Boot Debian y requisitos EAC Linux v2"
-python3 "$ROOT/scripts/enable-novaos-secureboot.py" prepare "$UP"
 echo "== Construyendo el sistema Live e instalable Debian 13 Trixie"
 if (( EUID == 0 )); then
   tools/iso/build.sh "$WORK"
