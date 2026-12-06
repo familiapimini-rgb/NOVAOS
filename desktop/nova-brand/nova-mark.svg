@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">
+  <defs><linearGradient id="nova" x1="14" y1="10" x2="99" y2="104" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#A9F4F2"/><stop offset=".48" stop-color="#63D7E6"/><stop offset="1" stop-color="#347CB6"/>
+  </linearGradient></defs>
+  <rect x="8" y="8" width="96" height="96" rx="29" fill="#071725"/>
+  <rect x="9" y="9" width="94" height="94" rx="28" fill="url(#nova)" opacity=".16"/>
+  <path d="M31 80V32h11l29 31V32h11v48H71L42 49v31H31Z" fill="#EAFBFF"/>
+  <path d="M31 80V32h11l29 31V32h11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/>
+</svg>

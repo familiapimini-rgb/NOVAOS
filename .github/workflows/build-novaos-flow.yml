@@ -1,0 +1,172 @@
+name: NOVAOS Glass native ISO
+
+on:
+  push:
+    branches: [novaos-flow-native]
+    paths:
+      - ".github/workflows/build-novaos-flow.yml"
+      - "scripts/**"
+      - "docs/**"
+      - "desktop/nova-brand/**"
+      - "desktop/nova-theme/**"
+      - "vendor/upstream/lordos"
+      - ".gitmodules"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-novaos-flow.yml"
+      - "scripts/**"
+      - "docs/**"
+      - "desktop/nova-brand/**"
+      - "desktop/nova-theme/**"
+      - "vendor/upstream/lordos"
+      - ".gitmodules"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novaos-glass-native-v4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vendor/upstream/lordos/package-lock.json
+      - name: Validate NOVA Glass visuals, native components and NOVA adaptations
+        run: |
+          set -Eeuo pipefail
+          chmod +x scripts/*.sh
+          ./scripts/verify-upstream-lordos.sh
+          bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh scripts/verify-flow-interface-parity.sh
+          python3 -m py_compile scripts/prepare-novaos-flow.py scripts/generate-nova-wallpapers.py
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-pil
+          ./scripts/build-nova-theme.sh
+          grep -Fq '"name": "NOVA Glass"' vendor/upstream/lordos/themes/default/theme.json
+          grep -Fq '"name": "NOVA Access"' vendor/upstream/lordos/themes/greeter/theme.json
+
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Build in Debian 13 Trixie with Node 22
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --privileged --rm --platform linux/amd64 \
+            -e NOVA_MAX_ISO_BYTES=3500000000 \
+            -e NOVA_MIN_FREE_KB=6291456 \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            node:22-trixie bash -lc '
+              set -Eeuo pipefail
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                git build-essential pkg-config curl wget ca-certificates python3 python3-pil unzip \
+                debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools \
+                lintian dpkg-dev file \
+                libgbm-dev libegl-dev libgles-dev libssl-dev libcrypt-dev libpoppler-glib-dev libarchive-dev \
+                libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev libva-dev \
+                libsrtp2-dev libusrsctp-dev libtesseract-dev libpipewire-0.3-dev libsystemd-dev \
+                clang cmake glslc libvulkan-dev spirv-headers \
+                libwayland-dev libxkbcommon-dev wayland-protocols \
+                freerdp3-dev libwinpr3-dev \
+                gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
+                gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync
+              git config --global --add safe.directory /workspace
+              git config --global --add safe.directory /workspace/vendor/upstream/lordos
+              chmod +x scripts/*.sh
+              ./scripts/build-novaos-native.sh
+            '
+          sudo chown -R "$(id -u):$(id -g)" output
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Static QA of the actual NOVAOS ISO
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file
+          chmod +x scripts/test-novaos-native-iso.sh
+          ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.1.0-amd64.iso
+          (cd output && sha256sum -c NOVAOS-1.1.0-amd64.iso.sha256)
+
+      - name: Upload verified NOVA Glass ISO for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVAOS-1.1.0-Glass-verified
+          path: |
+            output/NOVAOS-1.1.0-amd64.iso
+            output/NOVAOS-1.1.0-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish verified NOVA Glass preview
+        if: github.ref == 'refs/heads/novaos-flow-native' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ISO="output/NOVAOS-1.1.0-amd64.iso"
+          CHECKSUM="$ISO.sha256"
+          [[ -s "$ISO" && -s "$CHECKSUM" ]]
+          TAG="novaos-1.1.0-glass-build-${GITHUB_RUN_NUMBER}"
+          SIZE="$(stat -c '%s' "$ISO")"
+          ASSETS=("$ISO" "$CHECKSUM")
+          NOTES_EXTRA="ISO monolítica verificada; tamaño: $SIZE bytes."
+          if (( SIZE > 2000000000 )); then
+            PREFIX="$ISO.part-"
+            rm -f "${PREFIX}"*
+            split --bytes=1800M --numeric-suffixes=0 --suffix-length=2 "$ISO" "$PREFIX"
+            PARTS=("$PREFIX"*)
+            (( ${#PARTS[@]} >= 2 ))
+            EXPECTED_SHA="$(awk '{print $1}' "$CHECKSUM")"
+            ACTUAL_SHA="$(cat "${PARTS[@]}" | sha256sum | awk '{print $1}')"
+            [[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]]
+            ASSETS=("${PARTS[@]}" "$CHECKSUM")
+            rm -f "$ISO"
+            NOTES_EXTRA="ISO dividida en partes menores de 2 GiB. Windows: copy /b NOVAOS-1.1.0-amd64.iso.part-00+NOVAOS-1.1.0-amd64.iso.part-01 NOVAOS-1.1.0-amd64.iso"
+          fi
+          NOTES="$(mktemp)"
+          trap 'rm -f "$NOTES"' EXIT
+          {
+            echo "NOVAOS 1.1.0 Glass Preview — Debian 13 Trixie amd64."
+            echo
+            echo "- NOVA Glass: escritorio propio con barra superior translúcida, Dock autoocultable, ventanas macOS-like, fondos originales y panel rápido nativo."
+            echo "- QA estática del ISO real aprobada: BIOS/UEFI, ISO9660, SquashFS, sesión, tema y acceso."
+            echo "- SHA-256 incluido."
+            echo "- El motor gráfico/SDK/runtime parte del código nativo upstream de LordOS; NOVAOS aporta integración visual y de sistema propia. Las optimizaciones de hardware siguen pendientes de pruebas y medición."
+            echo "- Compatibilidad física, GPU, Wi-Fi, audio, suspensión y consumo RAM aún requieren pruebas."
+            echo
+            echo "$NOTES_EXTRA"
+          } > "$NOTES"
+          gh release create "$TAG" "${ASSETS[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "NOVAOS 1.1.0 Glass Preview — build $GITHUB_RUN_NUMBER" \
+            --prerelease --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## NOVAOS Glass native"
+            echo "- Build: ${{ job.status }}"
+            echo "- Output: NOVAOS-1.1.0-amd64.iso"
+            echo "- Static ISO QA and Flow interface parity required before preview publication."
+            echo "- Physical hardware validation: pending."
+          } >> "$GITHUB_STEP_SUMMARY"

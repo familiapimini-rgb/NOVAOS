@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ISO="${1:-}"
+[[ -n "$ISO" && -s "$ISO" ]] || {
+  echo "Uso: $0 output/NOVAOS-1.1.0-amd64.iso" >&2
+  exit 2
+}
+for cmd in file xorriso unsquashfs sha256sum grep awk; do
+  command -v "$cmd" >/dev/null 2>&1 || {
+    echo "Falta la herramienta QA: $cmd" >&2
+    exit 3
+  }
+done
+
+file "$ISO" | grep -q 'ISO 9660'
+REPORT="$(xorriso -indev "$ISO" -report_el_torito plain 2>&1)"
+printf '%s\n' "$REPORT"
+# xorriso -report_el_torito plain identifica las plataformas por nombre (BIOS/UEFI),
+# no por los códigos numéricos de plataforma 0x00/0xef.
+printf '%s\n' "$REPORT" | grep -Eqi 'BIOS'
+printf '%s\n' "$REPORT" | grep -Eqi 'UEFI'
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.squashfs "$TMP/filesystem.squashfs" >/dev/null 2>&1
+[[ -s "$TMP/filesystem.squashfs" ]] || {
+  echo "Falta live/filesystem.squashfs." >&2
+  exit 4
+}
+unsquashfs -s "$TMP/filesystem.squashfs" >/dev/null
+unsquashfs -ll "$TMP/filesystem.squashfs" > "$TMP/tree.txt"
+
+required=(
+  "usr/lib/lordos/bin/lord-server"
+  "usr/lib/lordos/bin/lord-sessiond"
+  "usr/lib/lordos/themes/default/theme.bundle.js"
+  "usr/lib/lordos/themes/default/theme.json"
+  "usr/lib/lordos/themes/default/assets/nova-aurora.png"
+  "usr/lib/lordos/themes/default/assets/nova-coast.png"
+  "usr/lib/lordos/themes/default/assets/nova-golden.png"
+  "usr/lib/lordos/themes/default/assets/nova-forest.png"
+  "usr/lib/lordos/themes/greeter/theme.bundle.js"
+  "usr/share/plymouth/themes/lordos/nova-mark.png"
+  "usr/share/grub/themes/lordos/nova-mark.png"
+  "etc/novaos-release"
+  "etc/os-release"
+)
+for path in "${required[@]}"; do
+  grep -Fq "$path" "$TMP/tree.txt" || {
+    echo "Falta en el sistema Live: $path" >&2
+    exit 5
+  }
+done
+
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/os-release | grep -Fq 'PRETTY_NAME="NOVAOS 1.1.0'
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/novaos-release | grep -Fq 'NOVAOS_VERSION=1.1.0'
+unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/default/theme.json | grep -Fq '"name": "NOVA Glass"'
+unsquashfs -cat "$TMP/filesystem.squashfs" usr/lib/lordos/themes/greeter/theme.json | grep -Fq '"name": "NOVA Access"'
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/hostname | grep -Fq 'novaos-live'
+
+# La edición NOVA preview no debe habilitar ni instalar el repositorio ni los fondos de marca upstream.
+for forbidden in \
+  "usr/lib/lordos/apt/lordos.sources" \
+  "etc/apt/sources.list.d/lordos.sources" \
+  "usr/share/keyrings/lordos-archive-keyring.gpg" \
+  "usr/share/backgrounds/lordos" \
+  "usr/lib/lordos/assets/mascot" \
+  "usr/share/plymouth/themes/lordos/crown.png" \
+  "usr/share/plymouth/themes/lordos/crown@2x.png" \
+  "usr/share/grub/themes/lordos/crown.png"; do
+  if grep -Fq "$forbidden" "$TMP/tree.txt"; then
+    echo "Se detectó un recurso o repositorio upstream que NOVAOS no debe distribuir: $forbidden" >&2
+    exit 8
+  fi
+done
+
+
+# El escritorio nativo no debe regresar al shell X11 anterior.
+for legacy in usr/bin/openbox usr/bin/plank usr/bin/tint2 usr/bin/picom; do
+  if grep -Fq "$legacy" "$TMP/tree.txt"; then
+    echo "Se detectó el shell X11 anterior: $legacy" >&2
+    exit 6
+  fi
+done
+
+xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1
+grep -Fq 'NOVAOS' "$TMP/grub.cfg"
+# Revisar únicamente el menú de arranque. La búsqueda anterior también
+# escaneaba todos los nombres del filesystem y daba falsos positivos por
+# recursos/documentación upstream que no se muestran durante el arranque.
+if grep -Eqi 'menuentry[[:space:]]+"LordOS|crown[.]png|lumo-celestial' "$TMP/grub.cfg"; then
+  echo "Se encontró marca gráfica upstream en el menú de arranque GRUB." >&2
+  grep -Ein 'menuentry|crown[.]png|lumo-celestial' "$TMP/grub.cfg" >&2 || true
+  exit 7
+fi
+
+ACTUAL="$(sha256sum "$ISO" | awk '{print $1}')"
+echo "$ACTUAL  $(basename "$ISO")"
+echo "NOVAOS GLASS NATIVE ISO QA: PASS"
+echo "BIOS + UEFI + ISO9660 + SquashFS + compositor Wayland + sesión nativa + NOVA Glass UI + NOVA Access: PASS"
+echo "Prueba física de GPU, Wi-Fi, audio, suspensión, teclado/touchpad y consumo RAM: pendiente."

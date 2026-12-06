@@ -1,7 +1,11 @@
 {
   "name": "NOVA Glass",
-  "description": "An original translucent desktop for NOVAOS with a floating dock, top menu bar and native Linux windows.",
+  "description": "Un escritorio Linux refinado: cristal, luz, profundidad y controles nativos.",
   "author": "NOVAOS",
+  "organization": "NOVAOS",
   "license": "MIT",
-  "supports": ["accent", "transparency", "windowButtonSize", "windowButtonSide", "snap", "dock", "menuBar", "controlCenter"]
+  "supports": ["accent", "transparency", "windowButtonSize", "windowButtonSide", "windowMenuTiling", "snap", "browserTabs", "dock", "menuBar", "controlCenter", "windowMenu"],
+  "windowMenu": { "opener": ["menuBar", "titlebarRightClick", "altSpace"], "linuxMenuRow": false },
+  "windowButtonsDefault": "left",
+  "wallpaper": { "id": "nova-aurora" }
 }
