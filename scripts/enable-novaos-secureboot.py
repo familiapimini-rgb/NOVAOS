@@ -41,7 +41,7 @@ def prepare(up):
     for old, new in replacements:
         if old not in s:
             raise SystemExit(f"Secure Boot patch point missing in pinned upstream build.sh: {old}")
-        s = s.replace(old, new, 1)
+        s = s.replace(old, new)
     build.write_text(s, encoding="utf-8")
     print("NOVAOS Secure Boot preparation applied to the pinned Debian 13 image builder.")
 
