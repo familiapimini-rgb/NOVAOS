@@ -12,8 +12,9 @@ NOVAOS amd64 incorpora la cadena de arranque firmada de Debian 13 y los parámet
 - El instalador invoca `grub-install --uefi-secure-boot` y registra `shimx64.efi` como cargador de firmware.
 - GRUB mide comandos y ficheros a través del módulo TPM cuando el módulo está disponible.
 - Parámetros de kernel: `intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 security=apparmor`.
-- `kernel.kexec_load_disabled=1` se aplica mediante sysctl.
+- `kernel.kexec_load_disabled=1` y `kernel.kexec_file_load_disabled=1` se aplican mediante sysctl.
 - AppArmor y herramientas TPM/MOK se incluyen en el sistema.
+- Steam Installer y Steam Devices quedan preinstalados; Debian multiarch i386 y bibliotecas Mesa/Vulkan de 32 bits se preparan para Steam/Proton y juegos como Warframe.
 - `novaos-eac-check` informa de Secure Boot, Lockdown, BPF LSM, AppArmor, kexec, IOMMU y el registro TPM.
 
 ## Requisitos del equipo
@@ -34,7 +35,7 @@ Si el portátil no ofrece PTT/TPM 2.0, Secure Boot o VT-d en su firmware, no se 
 - Fortnite está en beta para Linux desde el 2 de diciembre de 2026. Los torneos no están habilitados en Linux por ahora.
 - La ISO se debe validar con firmas y pruebas UEFI reales antes de declararla lista. La QA estática no reemplaza un arranque físico con Secure Boot activado ni una sesión real de Fortnite/EAC.
 - El servicio EAC Linux se instala cuando el launcher/juego oficial lo solicita; NOVAOS no incluye ni falsifica el servicio de Epic.
-- Warframe se ejecuta mediante Steam Proton; su compatibilidad debe probarse en la GPU y la sesión Wayland reales.
+- Warframe se instala desde Steam y se ejecuta mediante Proton; Steam Installer y las bibliotecas de 32 bits quedan incluidas, pero su compatibilidad y rendimiento deben probarse en la GPU y la sesión Wayland reales.
 
 ## Comprobación tras instalar
 
