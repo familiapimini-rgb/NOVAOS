@@ -144,7 +144,7 @@ NATIVE_ISO="$OUT/lordos-live-${VERSION}-amd64.iso"
 echo "== Sellando el arranque UEFI con shim y GRUB firmados por Debian"
 python3 "$ROOT/scripts/enable-novaos-secureboot.py" seal "$UP" "$WORK" "$NATIVE_ISO"
 
-DEST="$ROOT/output/NOVAOS-1.1.0-amd64.iso"
+DEST="$ROOT/output/NOVAOS-1.2.0-amd64.iso"
 install -m 644 "$NATIVE_ISO" "$DEST"
 SIZE="$(stat -c '%s' "$DEST")"
 (( SIZE <= MAX_ISO_BYTES )) || {
@@ -153,11 +153,11 @@ SIZE="$(stat -c '%s' "$DEST")"
 }
 (
   cd "$ROOT/output"
-  sha256sum NOVAOS-1.1.0-amd64.iso > NOVAOS-1.1.0-amd64.iso.sha256
+  sha256sum NOVAOS-1.2.0-amd64.iso > NOVAOS-1.2.0-amd64.iso.sha256
 )
 echo "ISO NOVAOS Glass creada: $DEST ($SIZE bytes)"
 SOURCES="$OUT/lordos-live-${VERSION}-amd64.sources.tsv"
 if [[ -s "$SOURCES" ]]; then
-  install -m 644 "$SOURCES" "$ROOT/output/NOVAOS-1.1.0-amd64.sources.tsv"
+  install -m 644 "$SOURCES" "$ROOT/output/NOVAOS-1.2.0-amd64.sources.tsv"
 fi
-cat "$ROOT/output/NOVAOS-1.1.0-amd64.iso.sha256"
+cat "$ROOT/output/NOVAOS-1.2.0-amd64.iso.sha256"
