@@ -126,14 +126,17 @@ def seal(up, work, iso):
     for p in (shim, grub, mok):
         if not p.is_file():
             raise SystemExit(f"Missing Debian-signed EFI binary: {p}")
-    for cmd in ("xorriso", "mcopy", "mmd", "sbverify"):
+    for cmd in ("xorriso", "mformat", "mcopy", "mmd", "sbverify"):
         if not shutil.which(cmd):
             raise SystemExit(f"Missing Secure Boot sealing tool: {cmd}")
     with tempfile.TemporaryDirectory(prefix="novaos-secureboot-") as td:
         td = Path(td)
         efi = td / "efi.img"
         sealed = td / "novaos-secure.iso"
-        run(["xorriso", "-osirrox", "on", "-indev", iso, "-extract", "/boot/grub/efi.img", efi])
+        # LordOS may embed its EFI image only in the El Torito catalog, without
+        # exposing /boot/grub/efi.img in the ISO filesystem. The sealing step
+        # replaces that boot image anyway, so do not require extraction of it.
+        print("Creating a fresh EFI System Partition; the upstream ISO has no extractable /boot/grub/efi.img.", flush=True)
         # Recreate the El Torito EFI System Partition with enough room for signed Debian loaders.
         with efi.open("wb") as image:
             image.truncate(64 * 1024 * 1024)
