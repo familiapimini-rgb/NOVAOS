@@ -61,6 +61,7 @@ def prepare(up):
     hardware = repo_root / "desktop/nova-hardware"
     hardware_files = {
         "novaos-hardware-center.py": up / "tools/iso/rootfs/usr/bin/novaos-hardware-center",
+        "novaos-driver-manager": up / "tools/iso/rootfs/usr/libexec/novaos-driver-manager",
         "novaos-hwctl": up / "tools/iso/rootfs/usr/libexec/novaos-hwctl",
         "novaos-driverctl": up / "tools/iso/rootfs/usr/libexec/novaos-driverctl",
         "novaos-power-limit.service": up / "tools/iso/rootfs/etc/systemd/system/novaos-power-limit.service",
@@ -86,6 +87,8 @@ def prepare(up):
          'PKGS_APPS="foot featherpad qt6-wayland chromium firefox-esr steam-installer steam-devices fwupd dmidecode lm-sensors linux-cpupower zram-tools python3-psutil ethtool iw rfkill lshw intel-gpu-tools nvme-cli smartmontools"'),
         ('in_ch apt-get install -y -q --no-install-recommends $PKGS_BASE $PKGS_TOOLS $PKGS_LORDOS $PKGS_FIRMWARE $PKGS_MICROCODE $PKGS_GPU $PKGS_APPS $PKGS_TOOLKITS $PKGS_INSTALLER $PKGS_SPLASH $PKGS_VM $PKGS_SSH \\\n    >> "$WORK/apt.log" 2>&1 || { tail -30 "$WORK/apt.log"; exit 1; }\n',
          'in_ch apt-get install -y -q --no-install-recommends $PKGS_BASE $PKGS_TOOLS $PKGS_LORDOS $PKGS_FIRMWARE $PKGS_MICROCODE $PKGS_GPU $PKGS_APPS $PKGS_TOOLKITS $PKGS_INSTALLER $PKGS_SPLASH $PKGS_VM $PKGS_SSH \\\n    >> "$WORK/apt.log" 2>&1 || { tail -30 "$WORK/apt.log"; exit 1; }\nin_ch apt-get install -y -q --no-install-recommends -t "$SUITE-backports" "$PKG_KERNEL" >> "$WORK/apt.log" 2>&1 || { tail -50 "$WORK/apt.log"; exit 1; }\n'),
+        ('install -D -m 755 tools/iso/rootfs/usr/bin/novaos-hardware-center "$CH/usr/bin/novaos-hardware-center"\n',
+         'install -D -m 755 tools/iso/rootfs/usr/bin/novaos-hardware-center "$CH/usr/bin/novaos-hardware-center"\ninstall -D -m 755 tools/iso/rootfs/usr/libexec/novaos-driver-manager "$CH/usr/libexec/novaos-driver-manager"\n'),
         ('cp "$DEB" "$CH/tmp/lordos.deb"\n',
          'cp "$DEB" "$CH/tmp/lordos.deb"\ninstall -D -m 755 tools/iso/rootfs/usr/bin/novaos-hardware-center "$CH/usr/bin/novaos-hardware-center"\ninstall -D -m 755 tools/iso/rootfs/usr/libexec/novaos-hwctl "$CH/usr/libexec/novaos-hwctl"\ninstall -D -m 755 tools/iso/rootfs/usr/libexec/novaos-driverctl "$CH/usr/libexec/novaos-driverctl"\ninstall -D -m 644 tools/iso/rootfs/etc/systemd/system/novaos-power-limit.service "$CH/etc/systemd/system/novaos-power-limit.service"\ninstall -D -m 644 tools/iso/rootfs/usr/share/polkit-1/actions/org.novaos.hardware.policy "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"\ninstall -D -m 644 tools/iso/rootfs/usr/share/applications/novaos-hardware-center.desktop "$CH/usr/share/applications/novaos-hardware-center.desktop"\ninstall -D -m 644 tools/iso/rootfs/etc/default/zramswap "$CH/etc/default/zramswap"\ninstall -D -m 755 tools/iso/rootfs/usr/local/sbin/novaos-eac-check "$CH/usr/local/sbin/novaos-eac-check"\n'),
         ('in_ch systemctl enable lord-fand.service > /dev/null     # fans by temperature (docs/FANS.md)\n',
@@ -132,6 +135,20 @@ def seal(up, work, iso):
             raise SystemExit(f"Missing Secure Boot sealing tool: {cmd}")
     with tempfile.TemporaryDirectory(prefix="novaos-secureboot-") as td:
         td = Path(td)
+        # Preserve the signed EFI binaries, then discard the multi-gigabyte chroot and
+        # expanded image tree. xorriso needs room for a second complete ISO while sealing.
+        shim_copy, grub_copy, mok_copy = td / "shimx64.efi.signed", td / "grubx64.efi.signed", td / "mmx64.efi.signed"
+        shutil.copy2(shim, shim_copy)
+        shutil.copy2(grub, grub_copy)
+        shutil.copy2(mok, mok_copy)
+        shim, grub, mok = shim_copy, grub_copy, mok_copy
+        shutil.rmtree(chroot, ignore_errors=True)
+        shutil.rmtree(work / "image", ignore_errors=True)
+        required_free = iso.stat().st_size + 512 * 1024 * 1024
+        available_free = shutil.disk_usage(iso.parent).free
+        print(f"Free space before ISO sealing: {available_free} bytes; required: {required_free}.", flush=True)
+        if available_free < required_free:
+            raise SystemExit("Not enough disk space to rebuild the ISO after removing temporary chroot/image data.")
         efi = td / "efi.img"
         sealed = td / "novaos-secure.iso"
         # LordOS may embed its EFI image only in the El Torito catalog, without
