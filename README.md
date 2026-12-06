@@ -114,3 +114,5 @@ La descripción extendida, visión, misión, objetivos, público, usos, filosof�
 NOVAOS incluye una base amplia de controladores del kernel Linux, firmware de Debian, microcódigos Intel/AMD, soporte gráfico Intel/AMD/NVIDIA/Nouveau, Wi-Fi y Bluetooth comunes, audio ALSA/PipeWire, y controladores de pantalla de respaldo VESA/FBDEV. Usa la detección automática del kernel (udev) y carga automática de módulos. La herramienta **NOVA Drivers** permite diagnosticar dispositivos, módulos y avisos de firmware.
 
 **Nota:** no existe un controlador único que garantice compatibilidad con todas las PC. Algunos adaptadores Wi-Fi, GPU recientes, impresoras o dispositivos propietarios pueden requerir firmware adicional, Internet o instalación manual según el modelo. El driver propietario NVIDIA no se instala automáticamente.
+
+<!-- NOVAOS hardware and photographic-wallpaper validation branch -->
