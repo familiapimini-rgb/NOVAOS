@@ -20,12 +20,14 @@ MODULE_FIRMWARE_PACKAGES = (
     (("iwlwifi",), ("firmware-iwlwifi",)),
     (("ath", "ath9k", "ath10k", "ath11k", "ath12k"), ("firmware-atheros",)),
     (("rtw", "rtl"), ("firmware-realtek",)),
-    (("brcm", "b43", "bcma"), ("firmware-brcm80211",)),
+    (("brcm",), ("firmware-brcm80211",)),
     (("mt76", "mt792", "mtk"), ("firmware-mediatek",)),
     (("i915", "xe"), ("firmware-intel-graphics",)),
     (("amdgpu",), ("firmware-amd-graphics",)),
     (("snd_sof", "sof_"), ("firmware-sof-signed",)),
     (("btusb",), ("bluez-firmware",)),
+    (("mwifiex", "libertas"), ("firmware-libertas",)),
+    (("ath11k", "ath12k"), ("firmware-qcom-soc",)),
     (("nvidia",), ("firmware-nvidia-gsp",)),
 )
 GRAPHICS_PACKAGES = ["mesa-vulkan-drivers", "libgl1-mesa-dri", "mesa-va-drivers"]
@@ -49,7 +51,8 @@ def output(argv: list[str], timeout: int = 20) -> str:
         return f"{argv[0]} no está instalado."
     try:
         result = run(argv, timeout)
-        return ((result.stdout or "") + (result.stderr or "")).strip() or f"Código {result.returncode}"
+        text = ((result.stdout or "") + (result.stderr or "")).strip()
+        return text if text else ("" if result.returncode == 0 else f"Código {result.returncode}")
     except (OSError, subprocess.TimeoutExpired) as exc:
         return f"No se pudo ejecutar {' '.join(argv)}: {exc}"
 
@@ -77,9 +80,12 @@ def resolve_modules(modalias: str) -> list[str]:
 def module_info(module: str) -> tuple[str, list[str], str]:
     if not shutil.which("modinfo"):
         return "", [], ""
-    path = output(["modinfo", "-n", module], 5).splitlines()[0]
+    path_text = output(["modinfo", "-n", module], 5)
+    path = path_text.splitlines()[0] if path_text else ""
     fw_text = output(["modinfo", "-F", "firmware", module], 5)
-    firmware = [x.strip() for x in fw_text.splitlines() if x.strip() and not x.startswith("modinfo:")]
+    firmware = [x.strip() for x in fw_text.splitlines()
+                if x.strip() and x.strip().lower() not in ("none", "código 0")
+                and not x.startswith("modinfo:")]
     owner = ""
     if path and path != "modinfo no está instalado." and shutil.which("dpkg-query"):
         owner_text = output(["dpkg-query", "-S", path], 5)
@@ -327,6 +333,8 @@ def firmware_check() -> int:
         print("No se pudo actualizar el catálogo LVFS; comprueba Internet y la configuración de fwupd.")
     print("\n=== Dispositivos y versiones de firmware ===")
     print(output(["fwupdmgr", "get-devices"], 60))
+    print("\n=== Remotos de firmware configurados y confiables ===")
+    print(output(["fwupdmgr", "get-remotes"], 60))
     print("\n=== Actualizaciones ofrecidas y compatibles ===")
     print(output(["fwupdmgr", "get-updates"], 120))
     print("\nfwupd solo muestra versiones que coinciden con los GUID/CHID y metadatos firmados del dispositivo.")
