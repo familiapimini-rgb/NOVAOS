@@ -40,16 +40,16 @@ Clona el repositorio con sus submódulos, cambia a `novaos-flow-native` y constr
 
     git clone --recurse-submodules https://github.com/familiapimini-rgb/NOVAOS.git
     cd NOVAOS
-    git checkout novaos-flow-native
+    git checkout novaos-secureboot-eac
     ./scripts/build-novaos-native.sh
 
 La salida prevista es `output/NOVAOS-1.1.0-amd64.iso` y su SHA-256. Se mantiene un límite de 3.5 GB para poder usar memorias USB de 4 GB.
 
-GitHub Actions genera los fondos NOVA, compila el tema y el servidor, verifica la integración visual/funcional, construye la ISO e inspecciona el medio antes de publicar una preview.
+GitHub Actions genera los fondos NOVA, compila el tema y el servidor, verifica la integración visual/funcional, prepara Secure Boot y EAC Linux v2, construye la ISO e inspecciona el medio antes de publicar una preview.
 
 ## Estado de validación
 
-La QA automatizada comprueba BIOS/UEFI, ISO9660, SquashFS, sesión nativa, tema NOVA Glass, fondos originales y componentes clave del escritorio. No sustituye pruebas físicas de arranque, instalación, aceleración gráfica, Wi-Fi, audio, Bluetooth, suspensión, batería, teclado/touchpad ni consumo de memoria.
+La QA automatizada comprueba BIOS/UEFI, ISO9660, SquashFS, sesión nativa, tema NOVA Glass, fondos originales y componentes clave del escritorio. La rama `novaos-secureboot-eac` añade la cadena UEFI firmada de Debian y la configuración base de EAC Linux v2; consulta `docs/NOVA-SECURE-BOOT-EAC.md`. La verificación de firmas en la ISO no sustituye un arranque físico con Secure Boot activado, pruebas de TPM medido, instalación, aceleración gráfica, Wi-Fi, audio, Bluetooth, suspensión, batería, teclado/touchpad, consumo de memoria ni la prueba real del servicio EAC.
 
 El motor gráfico, SDK y runtime todavía parten de la base LordOS fijada; la capa NOVAOS aporta distribución, identidad e integración visual propias. La separación y optimización más profunda de servicios del sistema sigue siendo trabajo pendiente, al igual que la validación de hardware real. **NOVAAI está prevista como función futura y opcional.**
 
