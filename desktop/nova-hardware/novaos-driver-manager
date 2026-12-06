@@ -217,9 +217,19 @@ def suggested_firmware(vendors: set[str] | None = None) -> list[str]:
             pass
 
     for module in modules:
+        mapped = False
         for prefixes, package_names in MODULE_FIRMWARE_PACKAGES:
             if any(module.startswith(prefix) for prefix in prefixes):
                 suggestions.update(package_names)
+                mapped = True
+        # For less common in-tree drivers, install Debian's generic firmware
+        # bundle only when modinfo explicitly requests a file that is absent.
+        if not mapped and shutil.which("modinfo"):
+            fw_text = output(["modinfo", "-F", "firmware", module], 5)
+            requested = [x.strip() for x in fw_text.splitlines()
+                         if x.strip() and not x.lower().startswith(("modinfo:", "no se pudo"))]
+            if any(not firmware_file_exists(item) for item in requested):
+                suggestions.add("firmware-misc-nonfree")
 
     if gpu_present:
         suggestions.update(GRAPHICS_PACKAGES)
