@@ -52,6 +52,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pil
           ./scripts/build-nova-theme.sh
+          python3 scripts/enable-novaos-secureboot.py prepare vendor/upstream/lordos
+          grep -Fq -- '--uefi-secure-boot' vendor/upstream/lordos/server/src/install/install.c
+          grep -Fq 'shimx64.efi' vendor/upstream/lordos/server/src/install/install.c
+          grep -Fq 'lockdown=integrity' vendor/upstream/lordos/tools/iso/build.sh
+          grep -Fq 'grub-efi-amd64-signed' vendor/upstream/lordos/tools/iso/build.sh
           grep -Fq '"name": "NOVA Glass"' vendor/upstream/lordos/themes/default/theme.json
           grep -Fq '"name": "NOVA Access"' vendor/upstream/lordos/themes/greeter/theme.json
 
@@ -90,6 +95,7 @@ jobs:
               git config --global --add safe.directory /workspace
               git config --global --add safe.directory /workspace/vendor/upstream/lordos
               chmod +x scripts/*.sh
+              python3 -m py_compile scripts/enable-novaos-secureboot.py
               ./scripts/build-novaos-native.sh
             '
           sudo chown -R "$(id -u):$(id -g)" output
