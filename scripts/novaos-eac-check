@@ -9,7 +9,7 @@ if mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then pass "UE
 if grep -q '\[integrity\]' /sys/kernel/security/lockdown 2>/dev/null; then pass "Kernel lockdown integrity mode"; else bad "Kernel lockdown integrity mode"; fi
 if grep -qw bpf /sys/kernel/security/lsm 2>/dev/null; then pass "BPF LSM active"; else bad "BPF LSM active"; fi
 if grep -qw apparmor /sys/kernel/security/lsm 2>/dev/null; then pass "AppArmor LSM active"; else bad "AppArmor LSM active"; fi
-if [ "$(sysctl -n kernel.kexec_load_disabled 2>/dev/null || echo 0)" = 1 ]; then pass "kexec disabled"; else bad "kexec disabled"; fi
+if [ "$(sysctl -n kernel.kexec_load_disabled 2>/dev/null || echo 0)" = 1 ] && [ "$(sysctl -n kernel.kexec_file_load_disabled 2>/dev/null || echo 0)" = 1 ]; then pass "kexec_load and kexec_file_load disabled"; else bad "both kexec interfaces disabled"; fi
 if find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then pass "IOMMU groups active"; else bad "IOMMU groups active (enable Intel VT-d in firmware)"; fi
 if [ -r /sys/kernel/security/tpm0/binary_bios_measurements ] && [ -s /sys/kernel/security/tpm0/binary_bios_measurements ]; then pass "TPM measured-boot event log present"; else bad "TPM measured-boot event log present (enable Intel PTT / TPM 2.0)"; fi
 if command -v aa-status >/dev/null 2>&1 && aa-status --enabled >/dev/null 2>&1; then pass "AppArmor enforcement enabled"; else bad "AppArmor enforcement enabled"; fi
