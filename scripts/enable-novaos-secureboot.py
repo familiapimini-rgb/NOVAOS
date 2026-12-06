@@ -43,7 +43,28 @@ def prepare(up):
             raise SystemExit(f"Secure Boot patch point missing in pinned upstream build.sh: {old}")
         s = s.replace(old, new)
     build.write_text(s, encoding="utf-8")
-    print("NOVAOS Secure Boot preparation applied to the pinned Debian 13 image builder.")
+
+    # The installed system must use Debian's signed GRUB too, not only the Live USB.
+    installer = up / "server/src/install/install.c"
+    c = installer.read_text(encoding="utf-8")
+    c_replacements = [
+        ('#define GRUB_EFI_FILE    "grubx64.efi"',
+         '#define GRUB_EFI_FILE    "grubx64.efi"\n#define GRUB_EFI_SECURE_BOOT_ARG "--uefi-secure-boot"'),
+        ('#define GRUB_EFI_FILE    "grubaa64.efi"',
+         '#define GRUB_EFI_FILE    "grubaa64.efi"\n#define GRUB_EFI_SECURE_BOOT_ARG "--no-uefi-secure-boot"'),
+        ('GRUB_EFI_TARGET, "--efi-directory=/boot/efi"',
+         'GRUB_EFI_TARGET, GRUB_EFI_SECURE_BOOT_ARG, "--efi-directory=/boot/efi"'),
+        ('quiet %sloglevel=3',
+         'quiet intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 security=apparmor %sloglevel=3'),
+        ('GRUB_DISTRIBUTOR=LordOS',
+         'GRUB_DISTRIBUTOR=NOVAOS'),
+    ]
+    for old, new in c_replacements:
+        if old not in c:
+            raise SystemExit(f"Secure Boot patch point missing in pinned installer: {old}")
+        c = c.replace(old, new)
+    installer.write_text(c, encoding="utf-8")
+    print("NOVAOS Secure Boot preparation applied to Live ISO builder and installed-system bootloader.")
 
 def seal(up, work, iso):
     chroot = work / "chroot"
