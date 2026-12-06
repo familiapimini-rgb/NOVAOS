@@ -6,7 +6,7 @@ ISO="${1:-}"
   echo "Uso: $0 output/NOVAOS-1.1.0-amd64.iso" >&2
   exit 2
 }
-for cmd in file xorriso unsquashfs sha256sum grep awk; do
+for cmd in file xorriso unsquashfs sha256sum grep awk mcopy mdir sbverify; do
   command -v "$cmd" >/dev/null 2>&1 || {
     echo "Falta la herramienta QA: $cmd" >&2
     exit 3
@@ -84,8 +84,26 @@ for legacy in usr/bin/openbox usr/bin/plank usr/bin/tint2 usr/bin/picom; do
   fi
 done
 
+# Debian Secure Boot chain: Microsoft-signed shim -> Debian-signed GRUB -> Debian-signed kernel.
+xorriso -osirrox on -indev "$ISO" -extract /boot/grub/efi.img "$TMP/efi.img" >/dev/null 2>&1
+mcopy -i "$TMP/efi.img" ::/EFI/BOOT/BOOTX64.EFI "$TMP/BOOTX64.EFI"
+mcopy -i "$TMP/efi.img" ::/EFI/BOOT/grubx64.efi "$TMP/grubx64.efi"
+mcopy -i "$TMP/efi.img" ::/EFI/BOOT/mmx64.efi "$TMP/mmx64.efi"
+sbverify --list "$TMP/BOOTX64.EFI" >/dev/null
+sbverify --list "$TMP/grubx64.efi" >/dev/null
+xorriso -osirrox on -indev "$ISO" -extract /live/vmlinuz "$TMP/vmlinuz" >/dev/null 2>&1
+sbverify --list "$TMP/vmlinuz" >/dev/null
+
 xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1
 grep -Fq 'NOVAOS' "$TMP/grub.cfg"
+grep -Fq 'insmod tpm' "$TMP/grub.cfg"
+for flag in intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf' kexec_load_disabled; do
+  if [[ "$flag" == "kexec_load_disabled" ]]; then
+    unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_load_disabled = 1'
+  else
+    grep -Fq "$flag" "$TMP/grub.cfg"
+  fi
+done
 # Revisar únicamente el menú de arranque. La búsqueda anterior también
 # escaneaba todos los nombres del filesystem y daba falsos positivos por
 # recursos/documentación upstream que no se muestran durante el arranque.
@@ -98,5 +116,5 @@ fi
 ACTUAL="$(sha256sum "$ISO" | awk '{print $1}')"
 echo "$ACTUAL  $(basename "$ISO")"
 echo "NOVAOS GLASS NATIVE ISO QA: PASS"
-echo "BIOS + UEFI + ISO9660 + SquashFS + compositor Wayland + sesión nativa + NOVA Glass UI + NOVA Access: PASS"
+echo "BIOS + UEFI + Debian shim/GRUB/kernel signatures + TPM measurement hook + EAC kernel flags + ISO9660 + SquashFS + NOVA Glass: PASS"
 echo "Prueba física de GPU, Wi-Fi, audio, suspensión, teclado/touchpad y consumo RAM: pendiente."
