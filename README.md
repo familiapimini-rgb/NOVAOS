@@ -47,6 +47,10 @@ La salida prevista es `output/NOVAOS-1.1.0-amd64.iso` y su SHA-256. Se mantiene 
 
 GitHub Actions genera los fondos NOVA, compila el tema y el servidor, verifica la integración visual/funcional, prepara Secure Boot y EAC Linux v2, construye la ISO e inspecciona el medio antes de publicar una preview.
 
+## Gaming Linux
+
+La edición de desarrollo `novaos-secureboot-eac` integra Secure Boot con claves Debian reconocidas, requisitos EAC Linux v2 y Steam Installer con bibliotecas Mesa/Vulkan de 32 bits para Steam/Proton. Fortnite depende además del Epic Games Launcher Linux y de que el equipo pase `sudo novaos-eac-check`; ni Fortnite ni Warframe se consideran validados hasta completar pruebas reales en hardware. Consulta `docs/NOVA-SECURE-BOOT-EAC.md`.
+
 ## Estado de validación
 
 La QA automatizada comprueba BIOS/UEFI, ISO9660, SquashFS, sesión nativa, tema NOVA Glass, fondos originales y componentes clave del escritorio. La rama `novaos-secureboot-eac` añade la cadena UEFI firmada de Debian y la configuración base de EAC Linux v2; consulta `docs/NOVA-SECURE-BOOT-EAC.md`. La verificación de firmas en la ISO no sustituye un arranque físico con Secure Boot activado, pruebas de TPM medido, instalación, aceleración gráfica, Wi-Fi, audio, Bluetooth, suspensión, batería, teclado/touchpad, consumo de memoria ni la prueba real del servicio EAC.
