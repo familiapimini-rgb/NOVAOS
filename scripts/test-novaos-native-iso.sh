@@ -47,6 +47,7 @@ required=(
   "etc/os-release"
   "usr/bin/novaos-hardware-center"
   "usr/libexec/novaos-hwctl"
+  "usr/local/sbin/novaos-eac-check"
   "etc/systemd/system/novaos-power-limit.service"
   "usr/share/applications/novaos-hardware-center.desktop"
   "usr/share/polkit-1/actions/org.novaos.hardware.policy"
