@@ -52,7 +52,7 @@ jobs:
           ./scripts/verify-upstream-lordos.sh
           bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh scripts/verify-flow-interface-parity.sh
           python3 -m py_compile scripts/prepare-novaos-flow.py scripts/generate-nova-wallpapers.py scripts/enable-novaos-secureboot.py
-          python3 -m py_compile desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl desktop/nova-hardware/novaos-driver-manager
+          python3 -m py_compile desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl
           python3 - <<'PY'
           from pathlib import Path
           compile(Path("desktop/nova-hardware/novaos-driver-manager").read_text(encoding="utf-8"), "novaos-driver-manager", "exec")
