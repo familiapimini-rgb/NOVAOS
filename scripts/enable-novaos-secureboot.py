@@ -49,7 +49,7 @@ def prepare(up):
     c = installer.read_text(encoding="utf-8")
     c_replacements = [
         ('#define GRUB_EFI_FILE    "grubx64.efi"',
-         '#define GRUB_EFI_FILE    "grubx64.efi"\n#define GRUB_EFI_SECURE_BOOT_ARG "--uefi-secure-boot"'),
+         '#define GRUB_EFI_FILE    "shimx64.efi"\n#define GRUB_EFI_SECURE_BOOT_ARG "--uefi-secure-boot"'),
         ('#define GRUB_EFI_FILE    "grubaa64.efi"',
          '#define GRUB_EFI_FILE    "grubaa64.efi"\n#define GRUB_EFI_SECURE_BOOT_ARG "--no-uefi-secure-boot"'),
         ('GRUB_EFI_TARGET, "--efi-directory=/boot/efi"',
