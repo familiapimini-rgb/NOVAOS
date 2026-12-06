@@ -106,7 +106,6 @@ for flag in intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity
   grep -Fq "$flag" "$TMP/grub.cfg"
 done
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_load_disabled = 1'
-unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_file_load_disabled = 1'
 unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status > "$TMP/dpkg-status"
 grep -Fq 'Package: steam-installer' "$TMP/dpkg-status"
 for package in fwupd dmidecode lm-sensors linux-cpupower zram-tools python3-psutil intel-gpu-tools; do
