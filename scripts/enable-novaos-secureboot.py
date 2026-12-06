@@ -139,7 +139,7 @@ def seal(up, work, iso):
         print("Creating a fresh EFI System Partition; the upstream ISO has no extractable /boot/grub/efi.img.", flush=True)
         # Recreate the El Torito EFI System Partition with enough room for signed Debian loaders.
         with efi.open("wb") as image:
-            image.truncate(64 * 1024 * 1024)
+            image.truncate(32 * 1024 * 1024 - 512)
         run(["mformat", "-i", efi, "-F", "::"])
         for directory in ("::/EFI", "::/EFI/BOOT", "::/EFI/debian"):
             run(["mmd", "-i", efi, directory])
@@ -160,8 +160,12 @@ def seal(up, work, iso):
             out = td / name
             run(["mcopy", "-i", efi, f"::/EFI/BOOT/{name}", out])
             run(["sbverify", "--list", out])
-        run(["xorriso", "-indev", iso, "-outdev", sealed, "-boot_image", "any", "replay",
-             "-map", efi, "/boot/grub/efi.img", "-commit"])
+        # UEFI El Torito boot images must fit within 65535 512-byte blocks.
+        # Apply file changes before replay so xorriso rebuilds El Torito/GPT data
+        # against the replacement EFI image, not the original boot-image entry.
+        run(["xorriso", "-indev", iso, "-outdev", sealed,
+             "-map", efi, "/boot/grub/efi.img",
+             "-boot_image", "any", "replay", "-commit"])
         if not sealed.is_file() or sealed.stat().st_size < 100_000_000:
             raise SystemExit("Secure Boot ISO reconstruction produced an invalid image.")
         os.replace(sealed, iso)
