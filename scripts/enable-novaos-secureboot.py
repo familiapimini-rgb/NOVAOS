@@ -43,8 +43,6 @@ def prepare(up):
          'boot=live components ' + ARGS + ' quiet loglevel=3'),
         ('boot=live components loglevel=3',
          'boot=live components ' + ARGS + ' loglevel=3'),
-        ('-volid LORDOS_LIVE',
-         '-volid NOVAOS_LIVE'),
     ]
     for old, new in replacements:
         if old not in s:
