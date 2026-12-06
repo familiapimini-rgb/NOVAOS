@@ -154,7 +154,7 @@ def seal(up, work, iso):
         print("Creating a fresh EFI System Partition; the upstream ISO has no extractable /boot/grub/efi.img.", flush=True)
         # Recreate the El Torito EFI System Partition with enough room for signed Debian loaders.
         with efi.open("wb") as image:
-            image.truncate(32 * 1024 * 1024 - 512)
+            image.truncate(32 * 1024 * 1024 - 2048)
         # The El Torito image is capped below 32 MiB. Let mtools choose FAT16 for this
         # small UEFI boot volume; forcing FAT32 here can fail its minimum-cluster rule.
         run(["mformat", "-i", efi, "::"])
@@ -177,7 +177,7 @@ def seal(up, work, iso):
             out = td / name
             run(["mcopy", "-i", efi, f"::/EFI/BOOT/{name}", out])
             run(["sbverify", "--list", out])
-        # UEFI El Torito boot images must fit within 65535 512-byte blocks.
+        # UEFI El Torito load size is capped at 33,552,384 bytes by xorriso.
         # Apply file changes before replay so xorriso rebuilds El Torito/GPT data
         # against the replacement EFI image, not the original boot-image entry.
         run(["xorriso", "-indev", iso, "-outdev", sealed,
