@@ -10,6 +10,7 @@ on:
       - "desktop/nova-brand/**"
       - "desktop/nova-theme/**"
       - "desktop/nova-hardware/**"
+      - "desktop/nova-hardware/**"
       - "vendor/upstream/lordos"
       - ".gitmodules"
   pull_request:
@@ -20,6 +21,7 @@ on:
       - "docs/**"
       - "desktop/nova-brand/**"
       - "desktop/nova-theme/**"
+      - "desktop/nova-hardware/**"
       - "vendor/upstream/lordos"
       - ".gitmodules"
   workflow_dispatch:
