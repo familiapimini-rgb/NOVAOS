@@ -49,6 +49,8 @@ jobs:
           ./scripts/verify-upstream-lordos.sh
           bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh scripts/verify-flow-interface-parity.sh
           python3 -m py_compile scripts/prepare-novaos-flow.py scripts/generate-nova-wallpapers.py scripts/enable-novaos-secureboot.py
+          python3 -m py_compile desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl
+          bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pil
           ./scripts/build-nova-theme.sh
@@ -57,6 +59,8 @@ jobs:
           grep -Fq 'shimx64.efi' vendor/upstream/lordos/server/src/install/install.c
           grep -Fq 'lockdown=integrity' vendor/upstream/lordos/tools/iso/build.sh
           grep -Fq 'grub-efi-amd64-signed' vendor/upstream/lordos/tools/iso/build.sh
+grep -Fq 'trixie-backports' vendor/upstream/lordos/tools/iso/build.sh
+grep -Fq 'novaos-hardware-center' vendor/upstream/lordos/tools/iso/build.sh
           grep -Fq '"name": "NOVA Glass"' vendor/upstream/lordos/themes/default/theme.json
           grep -Fq '"name": "NOVA Access"' vendor/upstream/lordos/themes/greeter/theme.json
 

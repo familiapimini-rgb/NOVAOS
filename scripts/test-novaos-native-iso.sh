@@ -45,6 +45,11 @@ required=(
   "usr/share/grub/themes/lordos/nova-mark.png"
   "etc/novaos-release"
   "etc/os-release"
+  "usr/bin/novaos-hardware-center"
+  "usr/libexec/novaos-hwctl"
+  "etc/systemd/system/novaos-power-limit.service"
+  "usr/share/applications/novaos-hardware-center.desktop"
+  "usr/share/polkit-1/actions/org.novaos.hardware.policy"
 )
 for path in "${required[@]}"; do
   grep -Fq "$path" "$TMP/tree.txt" || {
@@ -102,7 +107,12 @@ for flag in intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity
 done
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_load_disabled = 1'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_file_load_disabled = 1'
-unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status | grep -Fq 'Package: steam-installer'
+unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status > "$TMP/dpkg-status"
+grep -Fq 'Package: steam-installer' "$TMP/dpkg-status"
+for package in fwupd dmidecode lm-sensors linux-cpupower zram-tools python3-psutil intel-gpu-tools; do
+  grep -Fq "Package: $package" "$TMP/dpkg-status" || { echo "Falta el paquete de hardware: $package" >&2; exit 9; }
+done
+awk '/^Package: linux-image-amd64$/ { getline; if ($0 ~ /^Status: install ok installed$/) { getline; if ($0 ~ /^Priority:/) { getline; } if ($0 ~ /^Section:/) { getline; } if ($0 ~ /^Installed-Size:/) { getline; } if ($0 ~ /^Maintainer:/) { getline; } if ($0 ~ /^Architecture:/) { getline; } if ($0 ~ /^Source:/) { getline; } if ($0 ~ /^Version: 7\./) found=1 } } END { exit !found }' "$TMP/dpkg-status" || { echo "No se detectó el metapaquete de kernel Debian 7.x instalado." >&2; exit 10; }
 # Revisar únicamente el menú de arranque. La búsqueda anterior también
 # escaneaba todos los nombres del filesystem y daba falsos positivos por
 # recursos/documentación upstream que no se muestran durante el arranque.

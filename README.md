@@ -47,6 +47,10 @@ La salida prevista es `output/NOVAOS-1.1.0-amd64.iso` y su SHA-256. Se mantiene 
 
 GitHub Actions genera los fondos NOVA, compila el tema y el servidor, verifica la integración visual/funcional, prepara Secure Boot y EAC Linux v2, construye la ISO e inspecciona el medio antes de publicar una preview.
 
+## Centro de hardware NOVA
+
+El Centro de hardware NOVA detecta CPU, GPU, Wi-Fi, Bluetooth, periféricos PCI/USB, módulos activos, BIOS/UEFI, TPM, sensores térmicos y ventiladores. Actualiza kernel firmado Debian desde Trixie Backports, firmware, microcódigo Intel y Mesa. Incluye límites PL1/PL2 Intel RAPL, memoria ZRAM y diagnóstico de caché; los ventiladores de portátiles permanecen bajo control del firmware cuando no existe PWM seguro. Consulta `docs/NOVA-HARDWARE-CENTER.md`.
+
 ## Gaming Linux
 
 La edición de desarrollo `novaos-secureboot-eac` integra Secure Boot con claves Debian reconocidas, requisitos EAC Linux v2 y Steam Installer con bibliotecas Mesa/Vulkan de 32 bits para Steam/Proton. Fortnite depende además del Epic Games Launcher Linux y de que el equipo pase `sudo novaos-eac-check`; ni Fortnite ni Warframe se consideran validados hasta completar pruebas reales en hardware. Consulta `docs/NOVA-SECURE-BOOT-EAC.md`.
