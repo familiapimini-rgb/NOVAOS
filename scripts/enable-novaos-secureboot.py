@@ -32,7 +32,7 @@ def prepare(up):
         ('grub-common grub2-common efibootmgr os-prober $PKGS_GRUB"',
          'grub-common grub2-common efibootmgr os-prober mokutil tpm2-tools $PKGS_GRUB"'),
         ('# ping without root (in the live system the executable\'s cap_net_raw capability does not survive)',
-         '# NOVAOS EAC Linux v2: install diagnostics and lock down kernel mutation before protected games start.\ninstall -D -m 755 tools/iso/rootfs/usr/local/sbin/novaos-eac-check "$CH/usr/local/sbin/novaos-eac-check"\ncat > "$CH/etc/sysctl.d/99-novaos-eac.conf" <<\'EOF_EAC\'\nkernel.kexec_load_disabled = 1\nEOF_EAC\n\n# ping without root (in the live system the executable\'s cap_net_raw capability does not survive)'),
+         '# NOVAOS EAC Linux v2: install diagnostics and lock down kernel mutation before protected games start.\ninstall -D -m 755 tools/iso/rootfs/usr/local/sbin/novaos-eac-check "$CH/usr/local/sbin/novaos-eac-check"\ncat > "$CH/etc/sysctl.d/99-novaos-eac.conf" <<\'EOF_EAC\'\nkernel.kexec_load_disabled = 1\nkernel.kexec_file_load_disabled = 1\nEOF_EAC\n\n# ping without root (in the live system the executable\'s cap_net_raw capability does not survive)'),
         ('in_ch systemctl enable lordos.service > /dev/null',
          'in_ch systemctl enable apparmor.service > /dev/null 2>&1 || true\nin_ch systemctl enable lordos.service > /dev/null'),
         ('cat > "$IMG/boot/grub/grub.cfg" <<EOF\nset default=0',
