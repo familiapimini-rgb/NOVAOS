@@ -120,6 +120,8 @@ fi
 echo "== Empaquetando rclone verificado para el servicio Cloud"
 sh tools/iso/mkdeb-rclone.sh "$OUT" amd64
 
+echo "== Preparando Secure Boot Debian y requisitos EAC Linux v2"
+python3 "$ROOT/scripts/enable-novaos-secureboot.py" prepare "$UP"
 echo "== Construyendo el sistema Live e instalable Debian 13 Trixie"
 if (( EUID == 0 )); then
   tools/iso/build.sh "$WORK"
@@ -137,6 +139,9 @@ NATIVE_ISO="$OUT/lordos-live-${VERSION}-amd64.iso"
   echo "No se produjo la ISO nativa esperada: $NATIVE_ISO" >&2
   exit 6
 }
+
+echo "== Sellando el arranque UEFI con shim y GRUB firmados por Debian"
+python3 "$ROOT/scripts/enable-novaos-secureboot.py" seal "$UP" "$WORK" "$NATIVE_ISO"
 
 DEST="$ROOT/output/NOVAOS-1.1.0-amd64.iso"
 install -m 644 "$NATIVE_ISO" "$DEST"
