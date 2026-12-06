@@ -16,14 +16,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-FIRMWARE_PACKAGES = [
-    "firmware-amd-graphics", "firmware-atheros", "firmware-brcm80211",
-    "firmware-intel-graphics", "firmware-iwlwifi", "firmware-mediatek",
-    "firmware-misc-nonfree", "firmware-nvidia-gsp", "firmware-qcom-soc",
-    "firmware-realtek", "firmware-sof-signed", "wireless-regdb",
-    "bluez-firmware", "intel-microcode", "amd64-microcode",
-]
-GRAPHICS_PACKAGES = ["mesa-vulkan-drivers", "libgl1-mesa-dri"]
+MODULE_FIRMWARE_PACKAGES = (
+    (("iwlwifi",), ("firmware-iwlwifi",)),
+    (("ath", "ath9k", "ath10k", "ath11k", "ath12k"), ("firmware-atheros",)),
+    (("rtw", "rtl"), ("firmware-realtek",)),
+    (("brcm", "b43", "bcma"), ("firmware-brcm80211",)),
+    (("mt76", "mt792", "mtk"), ("firmware-mediatek",)),
+    (("i915", "xe"), ("firmware-intel-graphics",)),
+    (("amdgpu",), ("firmware-amd-graphics",)),
+    (("snd_sof", "sof_"), ("firmware-sof-signed",)),
+    (("btusb",), ("bluez-firmware",)),
+    (("nvidia",), ("firmware-nvidia-gsp",)),
+)
+GRAPHICS_PACKAGES = ["mesa-vulkan-drivers", "libgl1-mesa-dri", "mesa-va-drivers"]
 OEM_PORTALS = [
     ("ASUS", "https://www.asus.com/support/Download-Center/"),
     ("HP", "https://support.hp.com/drivers"),
@@ -169,20 +174,56 @@ def usb_report() -> list[str]:
     return lines
 
 
-def suggested_firmware(vendors: set[str]) -> list[str]:
+def suggested_firmware(vendors: set[str] | None = None) -> list[str]:
+    """Choose firmware packages from actual kernel module aliases, not OEM name alone."""
     suggestions: set[str] = set()
-    mapping = {
-        "1002": {"firmware-amd-graphics"},
-        "10de": {"firmware-nvidia-gsp"},
-        "8086": {"firmware-intel-graphics", "firmware-iwlwifi", "firmware-sof-signed"},
-        "10ec": {"firmware-realtek"},
-        "14c3": {"firmware-mediatek"},
-        "14e4": {"firmware-brcm80211"},
-        "168c": {"firmware-atheros"},
-        "17cb": {"firmware-atheros", "firmware-qcom-soc"},
-    }
-    for vendor in vendors:
-        suggestions.update(mapping.get(vendor, set()))
+    modules: set[str] = set()
+    gpu_present = False
+
+    for dev in sorted(Path("/sys/bus/pci/devices").glob("*")):
+        modalias = read(dev / "modalias")
+        active = ""
+        try:
+            if (dev / "driver" / "module").exists():
+                active = (dev / "driver" / "module").resolve().name
+            elif (dev / "driver").exists():
+                active = (dev / "driver").resolve().name
+        except OSError:
+            pass
+        if active:
+            modules.add(active)
+        modules.update(resolve_modules(modalias))
+        class_id = read(dev / "class").removeprefix("0x")
+        if class_id.startswith("03"):
+            gpu_present = True
+
+    for dev in sorted(Path("/sys/bus/usb/devices").glob("*")):
+        modalias = read(dev / "modalias")
+        if modalias:
+            modules.update(resolve_modules(modalias))
+        try:
+            for interface in sorted(dev.parent.glob(dev.name + ":*")):
+                if (interface / "driver" / "module").exists():
+                    modules.add((interface / "driver" / "module").resolve().name)
+                elif (interface / "driver").exists():
+                    modules.add((interface / "driver").resolve().name)
+        except OSError:
+            pass
+
+    for module in modules:
+        for prefixes, package_names in MODULE_FIRMWARE_PACKAGES:
+            if any(module.startswith(prefix) for prefix in prefixes):
+                suggestions.update(package_names)
+
+    if gpu_present:
+        suggestions.update(GRAPHICS_PACKAGES)
+
+    cpuinfo = read(Path("/proc/cpuinfo"))
+    if "GenuineIntel" in cpuinfo:
+        suggestions.add("intel-microcode")
+    elif "AuthenticAMD" in cpuinfo:
+        suggestions.add("amd64-microcode")
+
     return sorted(suggestions)
 
 
@@ -200,7 +241,7 @@ def scan() -> int:
     usb = usb_report()
     print("\n".join(usb) if usb else "No se encontraron dispositivos USB enumerables.")
     suggestions = suggested_firmware(vendors)
-    print("\n=== Paquetes de firmware sugeridos según fabricante PCI ===")
+    print("\n=== Paquetes compatibles sugeridos según módulos detectados ===")
     print(", ".join(suggestions) if suggestions else "No hay coincidencias directas en el catálogo local.")
     if shutil.which("journalctl"):
         logs = output(["journalctl", "-k", "-b", "--no-pager"], 15)
@@ -208,7 +249,7 @@ def scan() -> int:
         print("\n=== Errores de carga de firmware registrados por el kernel ===")
         print("\n".join(missing[-25:]) if missing else "No se detectaron errores explícitos de firmware en el registro actual.")
     print("\n=== Canales de actualización confiables ===")
-    print("1. Debian stable (APT firmado): kernel, controladores y firmware.")
+    print("1. Debian stable (APT firmado): controladores, firmware y microcódigo elegidos por módulos detectados.")
     print("2. Debian trixie-backports (APT firmado): kernel/Mesa más recientes.")
     print("3. LVFS mediante fwupd: BIOS/UEFI y firmware de dispositivos solo si el OEM publica una cápsula compatible.")
     print("No se instalan .exe, .run, módulos DKMS sin firma ni BIOS de otro modelo.")
@@ -247,13 +288,20 @@ def update_drivers() -> int:
     if result.returncode:
         print(result.stderr, file=sys.stderr)
         return result.returncode
-    available = [p for p in FIRMWARE_PACKAGES + GRAPHICS_PACKAGES if package_available(p)]
+
+    selected = suggested_firmware()
+    available = [p for p in selected if package_available(p)]
+    unavailable = sorted(set(selected) - set(available))
+    if unavailable:
+        print("Se omiten paquetes que no existen en los repositorios habilitados: " + ", ".join(unavailable))
     if available:
         result = run(["apt-get", "install", "-y", "--no-install-recommends", "-t", "trixie", *available], 1800)
         print(result.stdout, end="")
         print(result.stderr, file=sys.stderr, end="")
         if result.returncode:
             return result.returncode
+    else:
+        print("No hay paquetes de firmware adicionales para los módulos detectados; se conserva el stack actual.")
     backports = output(["apt-cache", "policy", "linux-image-amd64"], 15)
     if "trixie-backports" in backports:
         result = run(["apt-get", "install", "-y", "--no-install-recommends", "-t", "trixie-backports",
