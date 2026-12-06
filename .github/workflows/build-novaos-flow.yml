@@ -59,7 +59,7 @@ jobs:
           grep -Fq 'shimx64.efi' vendor/upstream/lordos/server/src/install/install.c
           grep -Fq 'lockdown=integrity' vendor/upstream/lordos/tools/iso/build.sh
           grep -Fq 'grub-efi-amd64-signed' vendor/upstream/lordos/tools/iso/build.sh
-          grep -Fq 'trixie-backports' vendor/upstream/lordos/tools/iso/build.sh
+          grep -Fq '$SUITE-backports' vendor/upstream/lordos/tools/iso/build.sh || { echo 'Falta el repositorio Trixie Backports en el constructor.' >&2; exit 1; }
           grep -Fq 'firmware-mediatek' vendor/upstream/lordos/tools/iso/build.sh
           grep -Fq 'novaos-hardware-center' vendor/upstream/lordos/tools/iso/build.sh
           grep -Fq '"name": "NOVA Glass"' vendor/upstream/lordos/themes/default/theme.json
