@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-ARGS = "intel_iommu=on iommu.strict=1 lockdown=integrity lsm=landlock,lockdown,yama,apparmor,bpf apparmor=1 security=apparmor"
+ARGS = "intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 security=apparmor"
 
 def run(argv, **kwargs):
     print("+", " ".join(map(str, argv)), flush=True)
@@ -61,6 +61,12 @@ def seal(up, work, iso):
         efi = td / "efi.img"
         sealed = td / "novaos-secure.iso"
         run(["xorriso", "-osirrox", "on", "-indev", iso, "-extract", "/boot/grub/efi.img", efi])
+        # Recreate the El Torito EFI System Partition with enough room for signed Debian loaders.
+        with efi.open("wb") as image:
+            image.truncate(64 * 1024 * 1024)
+        run(["mformat", "-i", efi, "-F", "::"])
+        for directory in ("::/EFI", "::/EFI/BOOT", "::/EFI/debian"):
+            run(["mmd", "-i", efi, directory])
         stub = (
             "search --no-floppy --label NOVAOS_LIVE --set=root\n"
             "set prefix=($root)/boot/grub\n"
@@ -68,8 +74,6 @@ def seal(up, work, iso):
         )
         cfg = td / "grub.cfg"
         cfg.write_text(stub, encoding="ascii")
-        run(["mmd", "-i", efi, "::/EFI/BOOT"])
-        run(["mmd", "-i", efi, "::/EFI/debian"])
         run(["mcopy", "-o", "-i", efi, shim, "::/EFI/BOOT/BOOTX64.EFI"])
         run(["mcopy", "-o", "-i", efi, grub, "::/EFI/BOOT/grubx64.efi"])
         run(["mcopy", "-o", "-i", efi, mok, "::/EFI/BOOT/mmx64.efi"])
