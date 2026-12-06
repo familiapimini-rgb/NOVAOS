@@ -306,6 +306,16 @@ class HardwareCenter(Gtk.Application):
         update = Gtk.Button(label="Buscar y actualizar drivers compatibles")
         update.connect("clicked", self.update_drivers)
         outer.append(update)
+        outer.append(self.card(
+            "Canales técnicos de confianza",
+            "Debian APT firmado, kernel.org y linux-firmware son los canales automáticos. Los portales del fabricante sirven para contrastar IDs, BIOS y notas de compatibilidad; NOVA no ejecuta instaladores de Windows o scripts externos."
+        ))
+        for url, label in (
+            ("https://packages.debian.org/", "Debian Packages"),
+            ("https://www.kernel.org/", "Linux Kernel"),
+            ("https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/", "Linux Firmware"),
+        ):
+            outer.append(Gtk.LinkButton.new_with_label(url, label))
         return self.scroll_page(outer)
 
     def build_performance_page(self):
@@ -386,6 +396,18 @@ class HardwareCenter(Gtk.Application):
         install = Gtk.Button(label="Instalar actualizaciones ofrecidas por fwupd")
         install.connect("clicked", self.install_firmware)
         page.append(install)
+        for url, label in (
+            ("https://www.asus.com/support/Download-Center/", "ASUS Support"),
+            ("https://support.hp.com/drivers", "HP Drivers"),
+            ("https://pcsupport.lenovo.com/", "Lenovo Support"),
+            ("https://www.dell.com/support/home/", "Dell Support"),
+            ("https://www.acer.com/support", "Acer Support"),
+            ("https://www.intel.com/content/www/us/en/download-center/home.html", "Intel Downloads"),
+            ("https://www.amd.com/en/support/download/drivers.html", "AMD Drivers"),
+            ("https://www.nvidia.com/Download/index.aspx", "NVIDIA Drivers"),
+            ("https://fwupd.org/lvfs/devicelist", "LVFS Device List"),
+        ):
+            page.append(Gtk.LinkButton.new_with_label(url, label))
         return self.scroll_page(page)
 
     def log(self, message: str):
