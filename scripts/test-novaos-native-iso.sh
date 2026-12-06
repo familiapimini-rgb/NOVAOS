@@ -97,13 +97,12 @@ sbverify --list "$TMP/vmlinuz" >/dev/null
 xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1
 grep -Fq 'NOVAOS' "$TMP/grub.cfg"
 grep -Fq 'insmod tpm' "$TMP/grub.cfg"
-for flag in intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf' kexec_load_disabled; do
-  if [[ "$flag" == "kexec_load_disabled" ]]; then
-    unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_load_disabled = 1'
-  else
-    grep -Fq "$flag" "$TMP/grub.cfg"
-  fi
+for flag in intel_iommu=on iommu.passthrough=0 iommu.strict=1 lockdown=integrity 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf'; do
+  grep -Fq "$flag" "$TMP/grub.cfg"
 done
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_load_disabled = 1'
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/sysctl.d/99-novaos-eac.conf | grep -Fq 'kernel.kexec_file_load_disabled = 1'
+unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status | grep -Fq 'Package: steam-installer'
 # Revisar únicamente el menú de arranque. La búsqueda anterior también
 # escaneaba todos los nombres del filesystem y daba falsos positivos por
 # recursos/documentación upstream que no se muestran durante el arranque.
