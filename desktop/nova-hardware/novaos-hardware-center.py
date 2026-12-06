@@ -300,7 +300,10 @@ class HardwareCenter(Gtk.Application):
         scroll.set_vexpand(True)
         scroll.set_child(self.hardware_view)
         outer.append(scroll)
-        update = Gtk.Button(label="Actualizar kernel, firmware y gráficos")
+        identify = Gtk.Button(label="Identificar drivers por IDs PCI/USB")
+        identify.connect("clicked", lambda _b: self.run_async([["/usr/libexec/novaos-driver-manager", "scan"]], "Diagnóstico de hardware y búsqueda por IDs"))
+        outer.append(identify)
+        update = Gtk.Button(label="Buscar y actualizar drivers compatibles")
         update.connect("clicked", self.update_drivers)
         outer.append(update)
         return self.scroll_page(outer)
@@ -375,10 +378,10 @@ class HardwareCenter(Gtk.Application):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.append(self.card(
             "BIOS / UEFI, TPM y firmware",
-            "NOVA muestra la versión de BIOS, estado UEFI/Secure Boot y actualizaciones que publica LVFS mediante fwupd. Una actualización de BIOS solo se instala bajo confirmación explícita y siguiendo las condiciones de energía del fabricante."
+            "NOVA identifica BIOS/UEFI y firmware de placa, SSD y periféricos mediante fwupd/LVFS. Solo ofrecerá cápsulas firmadas y compatibles con el GUID/variante del equipo. Si el OEM no publica soporte LVFS, informa que no hay actualización automática; nunca fuerza una BIOS de otro modelo."
         ))
-        check = Gtk.Button(label="Buscar actualizaciones de firmware")
-        check.connect("clicked", lambda _b: self.run_async([["fwupdmgr", "get-devices"], ["fwupdmgr", "get-updates"]], "Comprobación fwupd"))
+        check = Gtk.Button(label="Buscar BIOS/UEFI y firmware compatible")
+        check.connect("clicked", lambda _b: self.run_async([["/usr/libexec/novaos-driver-manager", "firmware", "check"]], "Comprobación LVFS / fwupd"))
         page.append(check)
         install = Gtk.Button(label="Instalar actualizaciones ofrecidas por fwupd")
         install.connect("clicked", self.install_firmware)
@@ -418,12 +421,7 @@ class HardwareCenter(Gtk.Application):
         threading.Thread(target=worker, daemon=True).start()
 
     def update_drivers(self, _button):
-        commands = [
-            ["apt-get", "update"],
-            ["apt-get", "install", "-y", "--only-upgrade", *FIRMWARE_PACKAGES],
-            ["apt-get", "install", "-y", "-t", "trixie-backports", KERNEL_PACKAGE],
-        ]
-        self.run_async(commands, "Actualizar controladores, firmware, microcódigo, Mesa y kernel firmado")
+        self.run_async([["/usr/libexec/novaos-driver-manager", "drivers-update"]], "Buscar y actualizar drivers, firmware, microcódigo, Mesa y kernel Debian firmado")
 
     def apply_power_limits(self, _button):
         pl1 = int(self.pl1_spin.get_value())
@@ -441,10 +439,10 @@ class HardwareCenter(Gtk.Application):
 
     def install_firmware(self, _button):
         if not shutil.which("foot"):
-            self.log("No se encontró foot. Abre una terminal y ejecuta: pkexec fwupdmgr update")
+            self.log("No se encontró foot. Abre una terminal y ejecuta: pkexec /usr/libexec/novaos-driver-manager firmware update")
             return
         try:
-            subprocess.Popen(["foot", "-e", "pkexec", "fwupdmgr", "update"])
+            subprocess.Popen(["foot", "-e", "pkexec", "/usr/libexec/novaos-driver-manager", "firmware", "update"])
             self.log("Se abrió la actualización interactiva de firmware. Mantén el cargador conectado y no apagues el equipo.")
         except OSError as exc:
             self.log(f"No se pudo abrir fwupd: {exc}")
