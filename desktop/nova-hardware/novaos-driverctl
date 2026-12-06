@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""NOVAOS trusted driver discovery and update planner.
+
+Only installs kernel/firmware packages from configured, signature-checked APT
+repositories. It never downloads third-party .run/.exe/.zip driver packages.
+"""
+from __future__ import annotations
+import argparse, os, platform, re, shutil, subprocess, sys
+from pathlib import Path
+
+PCI_ROOT = Path("/sys/bus/pci/devices")
+USB_ROOT = Path("/sys/bus/usb/devices")
+KERNEL_PACKAGE = "linux-image-amd64"
+MODULE_PACKAGES = (
+    (("iwlwifi",), ("firmware-iwlwifi",)),
+    (("ath", "ath9k", "ath10k", "ath11k", "ath12k"), ("firmware-atheros",)),
+    (("rtw", "rtl"), ("firmware-realtek",)),
+    (("brcm", "b43", "bcma"), ("firmware-brcm80211",)),
+    (("mt76", "mt792", "mtk"), ("firmware-mediatek",)),
+    (("i915", "xe"), ("firmware-intel-graphics",)),
+    (("amdgpu",), ("firmware-amd-graphics",)),
+    (("snd_sof", "sof_"), ("firmware-sof-signed",)),
+    (("btusb",), ("bluez-firmware",)),
+)
+GRAPHICS_PACKAGES = ("mesa-vulkan-drivers", "libgl1-mesa-dri", "mesa-va-drivers")
+SAFE_SOURCE_NOTE = (
+    "Fuentes automáticas: APT de Debian con firmas, kernel Linux y firmware "
+    "empaquetado por Debian. Firmware de plataforma: LVFS mediante fwupd. "
+    "Los portales OEM se consultan manualmente; NOVA no ejecuta instaladores "
+    "de Windows ni paquetes externos sin verificación."
+)
+
+def run(argv, timeout=20):
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return subprocess.CompletedProcess(argv, 127, "", str(exc))
+
+def read(path):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+def symlink_name(path):
+    try:
+        return Path(path).resolve().name
+    except OSError:
+        return ""
+
+def module_candidates(modalias):
+    if not modalias or not shutil.which("modprobe"):
+        return []
+    result = run(["modprobe", "--resolve-alias", modalias], timeout=8)
+    return sorted({x.strip() for x in result.stdout.splitlines() if re.fullmatch(r"[A-Za-z0-9_+-]+", x.strip())})
+
+def bound_module(device):
+    module = symlink_name(device / "driver" / "module")
+    return module or symlink_name(device / "driver")
+
+def collect_devices():
+    devices = []
+    for bus, root in (("PCI", PCI_ROOT), ("USB", USB_ROOT)):
+        if not root.is_dir():
+            continue
+        for item in sorted(root.iterdir()):
+            modalias = read(item / "modalias")
+            if not modalias:
+                continue
+            if bus == "PCI":
+                vendor = read(item / "vendor").removeprefix("0x")
+                device_id = read(item / "device").removeprefix("0x")
+                subvendor = read(item / "subsystem_vendor").removeprefix("0x")
+                subdevice = read(item / "subsystem_device").removeprefix("0x")
+                class_id = read(item / "class").removeprefix("0x")
+                hardware_id = f"PCI:{vendor}:{device_id} SUBSYS:{subvendor}:{subdevice}"
+            else:
+                vendor = read(item / "idVendor")
+                device_id = read(item / "idProduct")
+                class_id = read(item / "bDeviceClass")
+                hardware_id = f"USB:{vendor}:{device_id}"
+            current = bound_module(item)
+            candidates = module_candidates(modalias)
+            modules = sorted(set(candidates + ([current] if current else [])))
+            devices.append({
+                "bus": bus, "name": item.name, "id": hardware_id,
+                "class": class_id, "modalias": modalias,
+                "driver": current or "sin driver enlazado",
+                "modules": ",".join(modules) if modules else "sin módulo coincidente",
+            })
+    return devices
+
+def packages_for_modules(modules, devices):
+    packages = set()
+    for module in modules:
+        for prefixes, names in MODULE_PACKAGES:
+            if any(module.startswith(prefix) for prefix in prefixes):
+                packages.update(names)
+    if any(d["bus"] == "PCI" and d["class"].startswith("03") for d in devices):
+        packages.update(GRAPHICS_PACKAGES)
+    cpuinfo = read("/proc/cpuinfo")
+    if "GenuineIntel" in cpuinfo:
+        packages.add("intel-microcode")
+    elif "AuthenticAMD" in cpuinfo:
+        packages.add("amd64-microcode")
+    return packages
+
+def scan():
+    devices = collect_devices()
+    modules = set()
+    for device in devices:
+        if device["driver"] != "sin driver enlazado":
+            modules.add(device["driver"])
+        modules.update(x for x in device["modules"].split(",") if x and x != "sin módulo coincidente")
+    return devices, packages_for_modules(modules, devices)
+
+def apt_candidate(package):
+    if not shutil.which("apt-cache"):
+        return False
+    result = run(["apt-cache", "policy", package], timeout=12)
+    match = re.search(r"^\s*Candidate:\s*(\S+)", result.stdout, re.MULTILINE)
+    return bool(match and match.group(1) != "(none)")
+
+def report():
+    devices, packages = scan()
+    print(f"NOVAOS DRIVER SCAN — {platform.machine()} / kernel {platform.release()}")
+    print(SAFE_SOURCE_NOTE, "")
+    if not devices:
+        print("No se encontraron dispositivos PCI/USB con modalias accesible.")
+    unresolved = 0
+    for item in devices:
+        print(f"[{item['bus']}] {item['id']} driver={item['driver']} módulos={item['modules']}")
+        if item["driver"] == "sin driver enlazado" and item["modules"] == "sin módulo coincidente":
+            unresolved += 1
+    print(f"\nDispositivos examinados: {len(devices)}")
+    print(f"Sin módulo candidato local: {unresolved}")
+    print("Paquetes sugeridos por hardware/módulos:")
+    for name in sorted(packages):
+        print(f"  - {name}")
+    print("\nDispositivos sin candidato se reportan para investigación; no se fuerza un driver incompatible.")
+    return 0
+
+def update():
+    if os.geteuid() != 0:
+        print("Ejecuta esta operación mediante pkexec/root.", file=sys.stderr)
+        return 2
+    devices, packages = scan()
+    print("Actualizando índices APT con verificación de firmas...", flush=True)
+    result = run(["apt-get", "update"], timeout=1800)
+    sys.stdout.write(result.stdout or "")
+    sys.stderr.write(result.stderr or "")
+    if result.returncode:
+        return result.returncode
+    selected = sorted(name for name in packages if apt_candidate(name))
+    unavailable = sorted(packages - set(selected))
+    if unavailable:
+        print("Paquetes sin candidato en repositorios (se omiten): " + ", ".join(unavailable))
+    commands = [["apt-get", "install", "-y", "--no-install-recommends",
+                 "-t", "trixie-backports", KERNEL_PACKAGE]]
+    if selected:
+        commands.append(["apt-get", "install", "-y", "--no-install-recommends", *selected])
+    for command in commands:
+        print("+ " + " ".join(command), flush=True)
+        result = run(command, timeout=3600)
+        sys.stdout.write(result.stdout or "")
+        sys.stderr.write(result.stderr or "")
+        if result.returncode:
+            return result.returncode
+    print(f"\nActualización terminada. Dispositivos analizados: {len(devices)}.")
+    print("Módulos externos no se han descargado ni cargado; se conserva Secure Boot.")
+    print("Reinicia si APT actualizó el kernel o el firmware solicita reinicio.")
+    return 0
+
+def main():
+    parser = argparse.ArgumentParser(description="NOVAOS trusted hardware driver manager")
+    parser.add_argument("action", choices=("report", "update"))
+    args = parser.parse_args()
+    return report() if args.action == "report" else update()
+
+if __name__ == "__main__":
+    raise SystemExit(main())
