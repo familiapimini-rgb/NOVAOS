@@ -58,7 +58,17 @@ jobs:
           PY
           bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-pil
+          sudo apt-get install -y --no-install-recommends python3-pil mtools
+          EFI_TEST="$(mktemp)"
+          trap 'rm -f "$EFI_TEST"' EXIT
+          truncate -s $((32 * 1024 * 1024 - 2048)) "$EFI_TEST"
+          mformat -i "$EFI_TEST" ::
+          mmd -i "$EFI_TEST" ::/EFI
+          mmd -i "$EFI_TEST" ::/EFI/BOOT
+          printf 'NOVAOS EFI format test\\n' > /tmp/novaos-efi-test.txt
+          mcopy -i "$EFI_TEST" /tmp/novaos-efi-test.txt ::/EFI/BOOT/TEST.TXT
+          mdir -i "$EFI_TEST" ::/EFI/BOOT
+          rm -f /tmp/novaos-efi-test.txt
           ./scripts/build-nova-theme.sh
           python3 scripts/enable-novaos-secureboot.py prepare vendor/upstream/lordos
           grep -Fq -- '--uefi-secure-boot' vendor/upstream/lordos/server/src/install/install.c
