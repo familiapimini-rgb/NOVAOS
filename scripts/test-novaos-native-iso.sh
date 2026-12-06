@@ -111,7 +111,7 @@ grep -Fq 'Package: steam-installer' "$TMP/dpkg-status"
 for package in fwupd dmidecode lm-sensors linux-cpupower zram-tools python3-psutil intel-gpu-tools; do
   grep -Fq "Package: $package" "$TMP/dpkg-status" || { echo "Falta el paquete de hardware: $package" >&2; exit 9; }
 done
-awk '/^Package: linux-image-amd64$/ { getline; if ($0 ~ /^Status: install ok installed$/) { getline; if ($0 ~ /^Priority:/) { getline; } if ($0 ~ /^Section:/) { getline; } if ($0 ~ /^Installed-Size:/) { getline; } if ($0 ~ /^Maintainer:/) { getline; } if ($0 ~ /^Architecture:/) { getline; } if ($0 ~ /^Source:/) { getline; } if ($0 ~ /^Version: 7\./) found=1 } } END { exit !found }' "$TMP/dpkg-status" || { echo "No se detectó el metapaquete de kernel Debian 7.x instalado." >&2; exit 10; }
+awk 'BEGIN { RS=""; FS="\\n" } { package=0; installed=0; version=0; for (i=1; i<=NF; i++) { if ($i == "Package: linux-image-amd64") package=1; if ($i == "Status: install ok installed") installed=1; if ($i ~ /^Version: 7\\./) version=1; } if (package && installed && version) found=1; } END { exit !found }' "$TMP/dpkg-status" || { echo "No se detectó el metapaquete de kernel Debian 7.x instalado." >&2; exit 10; }
 # Revisar únicamente el menú de arranque. La búsqueda anterior también
 # escaneaba todos los nombres del filesystem y daba falsos positivos por
 # recursos/documentación upstream que no se muestran durante el arranque.
