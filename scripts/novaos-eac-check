@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -uo pipefail
+ok=0
+fail=0
+pass() { printf 'PASS  %s\n' "$1"; ok=$((ok+1)); }
+bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); }
+
+if mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then pass "UEFI Secure Boot enabled"; else bad "UEFI Secure Boot enabled"; fi
+if grep -q '\[integrity\]' /sys/kernel/security/lockdown 2>/dev/null; then pass "Kernel lockdown integrity mode"; else bad "Kernel lockdown integrity mode"; fi
+if grep -qw bpf /sys/kernel/security/lsm 2>/dev/null; then pass "BPF LSM active"; else bad "BPF LSM active"; fi
+if grep -qw apparmor /sys/kernel/security/lsm 2>/dev/null; then pass "AppArmor LSM active"; else bad "AppArmor LSM active"; fi
+if [ "$(sysctl -n kernel.kexec_load_disabled 2>/dev/null || echo 0)" = 1 ]; then pass "kexec disabled"; else bad "kexec disabled"; fi
+if find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then pass "IOMMU groups active"; else bad "IOMMU groups active (enable Intel VT-d in firmware)"; fi
+if [ -r /sys/kernel/security/tpm0/binary_bios_measurements ] && [ -s /sys/kernel/security/tpm0/binary_bios_measurements ]; then pass "TPM measured-boot event log present"; else bad "TPM measured-boot event log present (enable Intel PTT / TPM 2.0)"; fi
+if command -v aa-status >/dev/null 2>&1 && aa-status --enabled >/dev/null 2>&1; then pass "AppArmor enforcement enabled"; else bad "AppArmor enforcement enabled"; fi
+
+printf '\nEAC Linux v2 prerequisites: %s passed, %s failed\n' "$ok" "$fail"
+printf 'This checks platform prerequisites only; Fortnite/EAC must still validate the system at game launch.\n'
+[ "$fail" -eq 0 ]
