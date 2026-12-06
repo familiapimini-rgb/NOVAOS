@@ -1,4 +1,4 @@
-# NOVAOS 1.1.0 — Glass Preview
+# NOVAOS 1.2.0 — Glass + Secure Boot Preview
 
 **NOVAOS es un escritorio Linux propio, basado en Debian 13 Trixie y construido alrededor de un compositor Wayland nativo.** Su dirección visual combina tres referencias sin intentar clonar literalmente ninguna:
 
@@ -43,7 +43,7 @@ Clona el repositorio con sus submódulos, cambia a `novaos-flow-native` y constr
     git checkout novaos-secureboot-eac
     ./scripts/build-novaos-native.sh
 
-La salida prevista es `output/NOVAOS-1.1.0-amd64.iso` y su SHA-256. Se mantiene un límite de 3.5 GB para poder usar memorias USB de 4 GB.
+La salida prevista es `output/NOVAOS-1.2.0-amd64.iso` y su SHA-256. Se mantiene un límite de 3.5 GB para poder usar memorias USB de 4 GB.
 
 GitHub Actions genera los fondos NOVA, compila el tema y el servidor, verifica la integración visual/funcional, prepara Secure Boot y EAC Linux v2, construye la ISO e inspecciona el medio antes de publicar una preview.
 
