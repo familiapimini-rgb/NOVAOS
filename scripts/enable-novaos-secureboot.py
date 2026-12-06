@@ -29,6 +29,8 @@ def prepare(up):
          'PKGS_GRUB="grub-efi-amd64-bin grub-efi-amd64-signed shim-signed shim-helpers-amd64-signed grub-pc-bin"'),
         ('gsettings-desktop-schemas xwayland pciutils usbutils"',
          'gsettings-desktop-schemas xwayland pciutils usbutils apparmor"'),
+        ('echo "== paquetes"\nin_ch apt-get update -q',
+         'echo "== paquetes"\nin_ch dpkg --add-architecture i386\nin_ch apt-get update -q'),
         ('grub-common grub2-common efibootmgr os-prober $PKGS_GRUB"',
          'grub-common grub2-common efibootmgr os-prober mokutil tpm2-tools $PKGS_GRUB"'),
         ('PKGS_APPS="foot featherpad qt6-wayland chromium firefox-esr"',
