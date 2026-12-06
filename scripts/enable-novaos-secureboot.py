@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Prepare NOVAOS's Debian-signed Secure Boot chain and seal the live ISO."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ARGS = "intel_iommu=on iommu.strict=1 lockdown=integrity lsm=landlock,lockdown,yama,apparmor,bpf apparmor=1 security=apparmor"
+
+def run(argv, **kwargs):
+    print("+", " ".join(map(str, argv)), flush=True)
+    subprocess.run(list(map(str, argv)), check=True, **kwargs)
+
+def prepare(up):
+    build = up / "tools/iso/build.sh"
+    s = build.read_text(encoding="utf-8")
+    replacements = [
+        ('PKGS_GRUB="grub-efi-amd64-bin grub-pc-bin"',
+         'PKGS_GRUB="grub-efi-amd64-bin grub-efi-amd64-signed shim-signed shim-helpers-amd64-signed grub-pc-bin"'),
+        ('gsettings-desktop-schemas xwayland pciutils usbutils"',
+         'gsettings-desktop-schemas xwayland pciutils usbutils apparmor"'),
+        ('grub-common grub2-common efibootmgr os-prober $PKGS_GRUB"',
+         'grub-common grub2-common efibootmgr os-prober mokutil tpm2-tools $PKGS_GRUB"'),
+        ('# ping without root (in the live system the executable\'s cap_net_raw capability does not survive)',
+         '# NOVAOS EAC Linux v2: lock down kernel mutation before protected games start.\ncat > "$CH/etc/sysctl.d/99-novaos-eac.conf" <<\'EOF_EAC\'\nkernel.kexec_load_disabled = 1\nEOF_EAC\n\n# ping without root (in the live system the executable\'s cap_net_raw capability does not survive)'),
+        ('in_ch systemctl enable lordos.service > /dev/null',
+         'in_ch systemctl enable apparmor.service > /dev/null 2>&1 || true\nin_ch systemctl enable lordos.service > /dev/null'),
+        ('cat > "$IMG/boot/grub/grub.cfg" <<EOF\nset default=0',
+         'cat > "$IMG/boot/grub/grub.cfg" <<EOF\nsearch --no-floppy --label NOVAOS_LIVE --set=root\nset default=0'),
+        ('insmod all_video\ninsmod gfxterm',
+         'if insmod tpm; then true; fi\ninsmod all_video\ninsmod gfxterm'),
+        ('boot=live components quiet loglevel=3',
+         'boot=live components ' + ARGS + ' quiet loglevel=3'),
+        ('boot=live components loglevel=3',
+         'boot=live components ' + ARGS + ' loglevel=3'),
+        ('-volid LORDOS_LIVE',
+         '-volid NOVAOS_LIVE'),
+    ]
+    for old, new in replacements:
+        if old not in s:
+            raise SystemExit(f"Secure Boot patch point missing in pinned upstream build.sh: {old}")
+        s = s.replace(old, new, 1)
+    build.write_text(s, encoding="utf-8")
+    print("NOVAOS Secure Boot preparation applied to the pinned Debian 13 image builder.")
+
+def seal(up, work, iso):
+    chroot = work / "chroot"
+    shim = chroot / "usr/lib/shim/shimx64.efi.signed"
+    grub = chroot / "usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"
+    mok = chroot / "usr/lib/shim/mmx64.efi.signed"
+    for p in (shim, grub, mok):
+        if not p.is_file():
+            raise SystemExit(f"Missing Debian-signed EFI binary: {p}")
+    for cmd in ("xorriso", "mcopy", "mmd", "sbverify"):
+        if not shutil.which(cmd):
+            raise SystemExit(f"Missing Secure Boot sealing tool: {cmd}")
+    with tempfile.TemporaryDirectory(prefix="novaos-secureboot-") as td:
+        td = Path(td)
+        efi = td / "efi.img"
+        sealed = td / "novaos-secure.iso"
+        run(["xorriso", "-osirrox", "on", "-indev", iso, "-extract", "/boot/grub/efi.img", efi])
+        stub = (
+            "search --no-floppy --label NOVAOS_LIVE --set=root\n"
+            "set prefix=($root)/boot/grub\n"
+            "configfile $prefix/grub.cfg\n"
+        )
+        cfg = td / "grub.cfg"
+        cfg.write_text(stub, encoding="ascii")
+        run(["mmd", "-i", efi, "::/EFI/BOOT"])
+        run(["mmd", "-i", efi, "::/EFI/debian"])
+        run(["mcopy", "-o", "-i", efi, shim, "::/EFI/BOOT/BOOTX64.EFI"])
+        run(["mcopy", "-o", "-i", efi, grub, "::/EFI/BOOT/grubx64.efi"])
+        run(["mcopy", "-o", "-i", efi, mok, "::/EFI/BOOT/mmx64.efi"])
+        run(["mcopy", "-o", "-i", efi, grub, "::/EFI/debian/grubx64.efi"])
+        run(["mcopy", "-o", "-i", efi, cfg, "::/EFI/debian/grub.cfg"])
+        run(["mcopy", "-o", "-i", efi, cfg, "::/EFI/BOOT/grub.cfg"])
+        for name in ("BOOTX64.EFI", "grubx64.efi"):
+            out = td / name
+            run(["mcopy", "-i", efi, f"::/EFI/BOOT/{name}", out])
+            run(["sbverify", "--list", out])
+        run(["xorriso", "-indev", iso, "-outdev", sealed, "-boot_image", "any", "replay",
+             "-map", efi, "/boot/grub/efi.img", "-commit"])
+        if not sealed.is_file() or sealed.stat().st_size < 100_000_000:
+            raise SystemExit("Secure Boot ISO reconstruction produced an invalid image.")
+        os.replace(sealed, iso)
+    print("NOVAOS UEFI image sealed with Debian shim + Debian-signed GRUB.")
+
+def main():
+    if len(sys.argv) < 3:
+        raise SystemExit("Usage: enable-novaos-secureboot.py prepare UPSTREAM | seal UPSTREAM WORK ISO")
+    mode = sys.argv[1]
+    up = Path(sys.argv[2]).resolve()
+    if mode == "prepare":
+        prepare(up)
+    elif mode == "seal" and len(sys.argv) == 5:
+        seal(up, Path(sys.argv[3]).resolve(), Path(sys.argv[4]).resolve())
+    else:
+        raise SystemExit("Invalid arguments.")
+
+if __name__ == "__main__":
+    main()
