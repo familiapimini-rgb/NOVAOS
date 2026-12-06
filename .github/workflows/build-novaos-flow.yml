@@ -118,8 +118,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file mtools sbsigntool
           chmod +x scripts/test-novaos-native-iso.sh
-          ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.1.0-amd64.iso
-          (cd output && sha256sum -c NOVAOS-1.1.0-amd64.iso.sha256)
+          ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.2.0-amd64.iso
+          (cd output && sha256sum -c NOVAOS-1.2.0-amd64.iso.sha256)
 
       - name: Publish verified NOVAOS Secure Boot release
         if: github.ref == 'refs/heads/novaos-secureboot-eac' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -128,7 +128,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          ISO="output/NOVAOS-1.1.0-amd64.iso"
+          ISO="output/NOVAOS-1.2.0-amd64.iso"
           CHECKSUM="$ISO.sha256"
           [[ -s "$ISO" && -s "$CHECKSUM" ]]
           TAG="novaos-1.2.0-secureboot-build-${GITHUB_RUN_NUMBER}"
@@ -174,7 +174,7 @@ jobs:
           {
             echo "## NOVAOS Glass native"
             echo "- Build: ${{ job.status }}"
-            echo "- Output: NOVAOS-1.1.0-amd64.iso"
+            echo "- Output: NOVAOS-1.2.0-amd64.iso"
             echo "- Static ISO QA and Flow interface parity required before preview publication."
             echo "- Physical hardware validation: pending."
           } >> "$GITHUB_STEP_SUMMARY"
