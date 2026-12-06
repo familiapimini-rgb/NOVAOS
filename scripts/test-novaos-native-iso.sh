@@ -47,6 +47,7 @@ required=(
   "etc/os-release"
   "usr/bin/novaos-hardware-center"
   "usr/libexec/novaos-hwctl"
+  "usr/libexec/novaos-driver-manager"
   "usr/local/sbin/novaos-eac-check"
   "etc/systemd/system/novaos-power-limit.service"
   "usr/share/applications/novaos-hardware-center.desktop"
