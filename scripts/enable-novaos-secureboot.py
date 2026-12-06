@@ -155,7 +155,9 @@ def seal(up, work, iso):
         # Recreate the El Torito EFI System Partition with enough room for signed Debian loaders.
         with efi.open("wb") as image:
             image.truncate(32 * 1024 * 1024 - 512)
-        run(["mformat", "-i", efi, "-F", "::"])
+        # The El Torito image is capped below 32 MiB. Let mtools choose FAT16 for this
+        # small UEFI boot volume; forcing FAT32 here can fail its minimum-cluster rule.
+        run(["mformat", "-i", efi, "::"])
         for directory in ("::/EFI", "::/EFI/BOOT", "::/EFI/debian"):
             run(["mmd", "-i", efi, directory])
         stub = (
