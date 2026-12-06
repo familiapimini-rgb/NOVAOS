@@ -48,7 +48,7 @@ jobs:
           chmod +x scripts/*.sh
           ./scripts/verify-upstream-lordos.sh
           bash -n scripts/build-novaos-native.sh scripts/test-novaos-native-iso.sh scripts/build-nova-theme.sh scripts/verify-flow-interface-parity.sh
-          python3 -m py_compile scripts/prepare-novaos-flow.py scripts/generate-nova-wallpapers.py
+          python3 -m py_compile scripts/prepare-novaos-flow.py scripts/generate-nova-wallpapers.py scripts/enable-novaos-secureboot.py
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pil
           ./scripts/build-nova-theme.sh
@@ -86,7 +86,7 @@ jobs:
                 libwayland-dev libxkbcommon-dev wayland-protocols \
                 freerdp3-dev libwinpr3-dev \
                 gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
-                gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync
+                gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync sbsigntool
               git config --global --add safe.directory /workspace
               git config --global --add safe.directory /workspace/vendor/upstream/lordos
               chmod +x scripts/*.sh
@@ -99,7 +99,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file mtools sbsigntool
           chmod +x scripts/test-novaos-native-iso.sh
           ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.1.0-amd64.iso
           (cd output && sha256sum -c NOVAOS-1.1.0-amd64.iso.sha256)
