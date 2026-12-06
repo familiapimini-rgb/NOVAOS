@@ -62,6 +62,7 @@ def prepare(up):
     hardware_files = {
         "novaos-hardware-center.py": up / "tools/iso/rootfs/usr/bin/novaos-hardware-center",
         "novaos-hwctl": up / "tools/iso/rootfs/usr/libexec/novaos-hwctl",
+        "novaos-driverctl": up / "tools/iso/rootfs/usr/libexec/novaos-driverctl",
         "novaos-power-limit.service": up / "tools/iso/rootfs/etc/systemd/system/novaos-power-limit.service",
         "org.novaos.hardware.policy": up / "tools/iso/rootfs/usr/share/polkit-1/actions/org.novaos.hardware.policy",
         "novaos-hardware-center.desktop": up / "tools/iso/rootfs/usr/share/applications/novaos-hardware-center.desktop",
@@ -73,7 +74,7 @@ def prepare(up):
             raise SystemExit(f"Missing NOVA hardware component: {source}")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
-        target.chmod(0o755 if source_name.endswith(".py") or source_name == "novaos-hwctl" else 0o644)
+        target.chmod(0o755 if source_name.endswith(".py") or source_name in ("novaos-hwctl", "novaos-driverctl") else 0o644)
 
     s = build.read_text(encoding="utf-8")
     hardware_replacements = [
@@ -86,7 +87,7 @@ def prepare(up):
         ('in_ch apt-get install -y -q --no-install-recommends $PKGS_BASE $PKGS_TOOLS $PKGS_LORDOS $PKGS_FIRMWARE $PKGS_MICROCODE $PKGS_GPU $PKGS_APPS $PKGS_TOOLKITS $PKGS_INSTALLER $PKGS_SPLASH $PKGS_VM $PKGS_SSH \\\n    >> "$WORK/apt.log" 2>&1 || { tail -30 "$WORK/apt.log"; exit 1; }\n',
          'in_ch apt-get install -y -q --no-install-recommends $PKGS_BASE $PKGS_TOOLS $PKGS_LORDOS $PKGS_FIRMWARE $PKGS_MICROCODE $PKGS_GPU $PKGS_APPS $PKGS_TOOLKITS $PKGS_INSTALLER $PKGS_SPLASH $PKGS_VM $PKGS_SSH \\\n    >> "$WORK/apt.log" 2>&1 || { tail -30 "$WORK/apt.log"; exit 1; }\nin_ch apt-get install -y -q --no-install-recommends -t "$SUITE-backports" "$PKG_KERNEL" >> "$WORK/apt.log" 2>&1 || { tail -50 "$WORK/apt.log"; exit 1; }\n'),
         ('cp "$DEB" "$CH/tmp/lordos.deb"\n',
-         'cp "$DEB" "$CH/tmp/lordos.deb"\ninstall -D -m 755 tools/iso/rootfs/usr/bin/novaos-hardware-center "$CH/usr/bin/novaos-hardware-center"\ninstall -D -m 755 tools/iso/rootfs/usr/libexec/novaos-hwctl "$CH/usr/libexec/novaos-hwctl"\ninstall -D -m 644 tools/iso/rootfs/etc/systemd/system/novaos-power-limit.service "$CH/etc/systemd/system/novaos-power-limit.service"\ninstall -D -m 644 tools/iso/rootfs/usr/share/polkit-1/actions/org.novaos.hardware.policy "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"\ninstall -D -m 644 tools/iso/rootfs/usr/share/applications/novaos-hardware-center.desktop "$CH/usr/share/applications/novaos-hardware-center.desktop"\ninstall -D -m 644 tools/iso/rootfs/etc/default/zramswap "$CH/etc/default/zramswap"\ninstall -D -m 755 tools/iso/rootfs/usr/local/sbin/novaos-eac-check "$CH/usr/local/sbin/novaos-eac-check"\n'),
+         'cp "$DEB" "$CH/tmp/lordos.deb"\ninstall -D -m 755 tools/iso/rootfs/usr/bin/novaos-hardware-center "$CH/usr/bin/novaos-hardware-center"\ninstall -D -m 755 tools/iso/rootfs/usr/libexec/novaos-hwctl "$CH/usr/libexec/novaos-hwctl"\ninstall -D -m 755 tools/iso/rootfs/usr/libexec/novaos-driverctl "$CH/usr/libexec/novaos-driverctl"\ninstall -D -m 644 tools/iso/rootfs/etc/systemd/system/novaos-power-limit.service "$CH/etc/systemd/system/novaos-power-limit.service"\ninstall -D -m 644 tools/iso/rootfs/usr/share/polkit-1/actions/org.novaos.hardware.policy "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"\ninstall -D -m 644 tools/iso/rootfs/usr/share/applications/novaos-hardware-center.desktop "$CH/usr/share/applications/novaos-hardware-center.desktop"\ninstall -D -m 644 tools/iso/rootfs/etc/default/zramswap "$CH/etc/default/zramswap"\ninstall -D -m 755 tools/iso/rootfs/usr/local/sbin/novaos-eac-check "$CH/usr/local/sbin/novaos-eac-check"\n'),
         ('in_ch systemctl enable lord-fand.service > /dev/null     # fans by temperature (docs/FANS.md)\n',
          'in_ch systemctl enable lord-fand.service > /dev/null     # fans by temperature (docs/FANS.md)\nin_ch systemctl enable zramswap.service > /dev/null 2>&1 || true\nin_ch systemctl enable novaos-power-limit.service > /dev/null 2>&1 || true\n'),
     ]
