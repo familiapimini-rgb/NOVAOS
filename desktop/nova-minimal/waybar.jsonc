@@ -36,7 +36,7 @@
     "custom/files": {"format": "📁", "tooltip": "Archivos", "on-click": "pcmanfm"},
     "custom/browser": {"format": "🌐", "tooltip": "Firefox", "on-click": "firefox-esr"},
     "custom/steam": {"format": "🎮", "tooltip": "Steam · Warframe con Proton", "on-click": "steam"},
-    "custom/epic": {"format": "EPIC", "tooltip": "Epic Games Launcher · Fortnite Beta", "on-click": "xdg-open https://launcher.epicgames.com/"},
+    "custom/epic": {"format": "EPIC", "tooltip": "Epic Games Launcher · Fortnite Beta", "on-click": "foot -e novaos-epic-setup"},
     "custom/hardware": {"format": "⚙", "tooltip": "NOVA Hardware Center", "on-click": "novaos-hardware-center"},
     "custom/install": {"format": "INSTALL", "tooltip": "Instalar NOVAOS", "on-click": "pkexec calamares"}
   }

@@ -109,10 +109,20 @@ def inventory():
         if not vid or not pid: continue
         active = active_module(dev)
         candidates = resolve_alias(read(dev / "modalias"))
+        interfaces = sorted(Path("/sys/bus/usb/devices").glob(dev.name + ":*"))
+        interface_lines = []
+        for interface in interfaces:
+            int_active = active_module(interface)
+            int_candidates = resolve_alias(read(interface / "modalias"))
+            if int_active: modules.add(int_active)
+            modules.update(int_candidates)
+            if int_active or int_candidates:
+                interface_lines.append(f"{interface.name}: activo={int_active or 'ninguno'}; candidatos={','.join(int_candidates[:5])}")
         if active: modules.add(active)
         modules.update(candidates)
-        report.append(f"USB {dev.name} [{vid}:{pid}] — Driver: {active or 'módulo según clase/interfaz'}" +
-                      (f"\n  Candidatos: {', '.join(candidates[:6])}" if candidates else ""))
+        report.append(f"USB {dev.name} [{vid}:{pid}] — Driver: {active or 'módulo por interfaz/clase'}" +
+                      (f"\n  Candidatos: {', '.join(candidates[:6])}" if candidates else "") +
+                      ("\n  Interfaces: " + " | ".join(interface_lines) if interface_lines else ""))
     return report, modules, gpu
 
 def selected_packages(modules: set[str], gpu: bool) -> list[str]:
@@ -124,6 +134,16 @@ def selected_packages(modules: set[str], gpu: bool) -> list[str]:
     cpu = read(Path("/proc/cpuinfo"))
     if "GenuineIntel" in cpu: chosen.add("intel-microcode")
     if "AuthenticAMD" in cpu: chosen.add("amd64-microcode")
+    vendor = read(Path("/sys/class/dmi/id/sys_vendor")).upper()
+    product = read(Path("/sys/class/dmi/id/product_name")).upper()
+    board = read(Path("/sys/class/dmi/id/board_name")).upper()
+    if "ASUS" in vendor and "X1502VA" in (product + " " + board):
+        chosen.update(("firmware-mediatek", "firmware-intel-graphics",
+                       "firmware-sof-signed", "intel-microcode"))
+    for module in modules:
+        _version, _filename, firmware = module_details(module)
+        if any(not firmware_exists(blob) for blob in firmware):
+            chosen.add("firmware-misc-nonfree")
     return sorted(chosen)
 
 def versions() -> int:
@@ -188,6 +208,32 @@ def update_drivers() -> int:
     print("Reinicia para cargar un kernel nuevo. Este proceso nunca flashea BIOS/UEFI.")
     return 0
 
+def manual_guide() -> int:
+    devices, _modules, _gpu = inventory()
+    vendor = read(Path("/sys/class/dmi/id/sys_vendor"), "OEM desconocido")
+    model = read(Path("/sys/class/dmi/id/product_name"), "modelo no identificado")
+    print("NOVAOS — GUÍA PARA COMPONENTES SIN DRIVER AUTOMÁTICO")
+    print(f"Equipo: {vendor} {model}")
+    print("\n=== Dispositivos detectados ===")
+    print("\n\n".join(devices) if devices else "Inventario no disponible.")
+    print("\n=== Procedimiento seguro ===")
+    print("1. Copia el ID PCI [vvvv:dddd] o USB [vvvv:pppp] del dispositivo sin driver.")
+    print("2. Ejecuta: sudo novaos-driver-manager scan")
+    print("3. Revisa el módulo activo/candidato y el firmware que declara modinfo.")
+    print("4. Actualiza kernel y firmware desde Debian firmado: sudo novaos-driver-manager drivers-update")
+    print("5. Si no hay módulo, busca el ID exacto en Linux Hardware y la documentación del kernel.")
+    print("6. Confirma el chip/variante en el portal oficial del OEM.")
+    print("7. Un .exe/.msi/.inf de Windows no se ejecuta en Linux ni se instala con Wine.")
+    print("8. Evita DKMS/módulos externos sin auditar; pueden romper Secure Boot y el perfil EAC.")
+    print("\nFuentes:")
+    print("Debian: https://packages.debian.org/")
+    print("Kernel: https://www.kernel.org/doc/html/latest/")
+    print("IDs y reportes Linux: https://linux-hardware.org/")
+    print("ASUS X1502VA: https://www.asus.com/co/laptops/for-home/vivobook/vivobook-15-x1502/helpdesk_bios?model2Name=X1502VA")
+    print("\nCuando no exista un driver Linux upstream ni firmware compatible, NOVA lo informa como NO SOPORTADO.")
+    return 0
+
+
 def fw_command(mode: str) -> int:
     if not shutil.which("fwupdmgr"):
         print("fwupd no está instalado.")
@@ -210,12 +256,14 @@ def main():
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("scan")
     sub.add_parser("versions")
+    sub.add_parser("manual-guide")
     sub.add_parser("drivers-update")
     fw = sub.add_parser("firmware")
     fw.add_argument("mode", choices=("check", "update"))
     args = parser.parse_args()
     if args.cmd == "scan": return scan()
     if args.cmd == "versions": return versions()
+    if args.cmd == "manual-guide": return manual_guide()
     if args.cmd == "drivers-update": return update_drivers()
     if args.cmd == "firmware": return fw_command(args.mode)
     return 2

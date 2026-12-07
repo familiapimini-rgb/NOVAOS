@@ -65,6 +65,7 @@ required=(
   "usr/libexec/novaos-driver-manager"
   "usr/libexec/novaos-hwctl"
   "usr/libexec/novaos-asus-bios"
+  "usr/bin/novaos-epic-setup"
   "etc/systemd/system/novaos-driver-update.service"
   "etc/systemd/system/novaos-driver-update.timer"
   "usr/local/sbin/novaos-eac-check"

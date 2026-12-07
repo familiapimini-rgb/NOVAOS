@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.deb"
+CACHE="/var/cache/novaos/epic"
+if dpkg-query -W -f='\${Status}' epic-games-launcher 2>/dev/null | grep -q 'install ok installed'; then
+  exec EpicGamesLauncher
+fi
+if [[ "\${1:-}" != "--install" ]]; then
+  exec pkexec /usr/bin/novaos-epic-setup --install
+fi
+if (( EUID != 0 )); then
+  echo "No se obtuvieron permisos administrativos." >&2
+  exit 2
+fi
+if [[ "$(dpkg --print-architecture)" != "amd64" ]]; then
+  echo "El lanzador oficial de Epic para Linux requiere x86-64 (amd64)." >&2
+  exit 3
+fi
+mkdir -p "$CACHE"
+TMP="$(mktemp "$CACHE/epic.XXXXXX.deb")"
+trap 'rm -f "$TMP"' EXIT
+echo "Descargando Epic Games Launcher desde Epic..."
+wget --https-only --secure-protocol=TLSv1_2 --tries=3 --timeout=30 -O "$TMP" "$URL"
+PKG="$(dpkg-deb -f "$TMP" Package)"
+ARCH="$(dpkg-deb -f "$TMP" Architecture)"
+if [[ "$PKG" != "epic-games-launcher" || "$ARCH" != "amd64" ]]; then
+  echo "Paquete rechazado: identidad/arquitectura inesperada ($PKG / $ARCH)." >&2
+  exit 4
+fi
+echo "Instalando el .deb oficial y sus dependencias Debian..."
+apt-get update
+apt-get install -y --no-install-recommends "$TMP"
+rm -f "$TMP"
+trap - EXIT
+echo "Epic Games Launcher instalado. Ábrelo de nuevo desde el Dock."
+echo "Instala Fortnite y sigue el procedimiento EAC Linux v2 para Debian."

@@ -76,7 +76,7 @@ chroot "$CH" apt-get update
 chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   systemd-sysv systemd-timesyncd udev kmod dbus dbus-user-session sudo locales tzdata \
   live-boot live-config live-config-systemd initramfs-tools \
-  intel-microcode amd64-microcode \
+  intel-microcode \
   grub-common grub2-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed \
   shim-signed shim-helpers-amd64-signed mokutil efibootmgr tpm2-tools \
   labwc waybar wofi foot pcmanfm xwayland swaybg swayidle swaylock \
@@ -89,8 +89,7 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 mesa-va-drivers intel-media-va-driver \
   libgl1-mesa-dri:i386 mesa-vulkan-drivers:i386 libvulkan1:i386 \
   firmware-linux-free firmware-misc-nonfree firmware-intel-graphics firmware-mediatek \
-  firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 \
-  firmware-amd-graphics firmware-sof-signed \
+  firmware-sof-signed \
   apparmor apparmor-utils bluez procps sbsigntool \
   calamares calamares-settings-debian \
   fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
@@ -168,6 +167,7 @@ install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-hardware-center.py" "$CH/
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-driver-manager" "$CH/usr/libexec/novaos-driver-manager"
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-hwctl" "$CH/usr/libexec/novaos-hwctl"
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-asus-bios" "$CH/usr/libexec/novaos-asus-bios"
+install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-epic-setup" "$CH/usr/bin/novaos-epic-setup"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.service" "$CH/etc/systemd/system/novaos-driver-update.service"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.timer" "$CH/etc/systemd/system/novaos-driver-update.timer"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/org.novaos.hardware.policy" "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"
@@ -188,7 +188,7 @@ cat > "$CH/usr/share/applications/novaos-epic-launcher.desktop" <<'EOF'
 Type=Application
 Name=Epic Games Launcher
 Comment=Open the official Epic Games Linux preview launcher page
-Exec=xdg-open https://launcher.epicgames.com/
+Exec=foot -e novaos-epic-setup
 Icon=applications-games
 Terminal=false
 Categories=Game;
