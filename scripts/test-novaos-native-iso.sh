@@ -21,6 +21,18 @@ printf '%s\n' "$REPORT"
 printf '%s\n' "$REPORT" | grep -Eqi 'BIOS'
 printf '%s\n' "$REPORT" | grep -Eqi 'UEFI'
 
+# Reject malformed or overlapping GPT layouts, not just missing boot catalog entries.
+GPT_REPORT="$(sgdisk -v "$ISO" 2>&1)" || {
+  printf '%s\n' "$GPT_REPORT" >&2
+  echo "La tabla GPT de NOVAOS no supera la verificación." >&2
+  exit 11
+}
+printf '%s\n' "$GPT_REPORT"
+if printf '%s\n' "$GPT_REPORT" | grep -Eqi 'overlap|CRC mismatch|invalid GPT|corrupt'; then
+  echo "La tabla GPT de NOVAOS contiene solapamientos o corrupción." >&2
+  exit 11
+fi
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.squashfs "$TMP/filesystem.squashfs" >/dev/null 2>&1
