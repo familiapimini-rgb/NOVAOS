@@ -155,6 +155,17 @@ def seal(up, work, iso):
         )
     with tempfile.TemporaryDirectory(prefix="novaos-secureboot-") as td:
         td = Path(td)
+        # The GRUB xorriso wrapper records the exact in-ISO EFI file used by
+        # the El Torito catalog. Do not guess /boot/grub/efi.img: GRUB stages
+        # this file at the path named by --efi-boot (normally /efi.img).
+        efi_path_file = work / "novaos-efi-path.txt"
+        if not efi_path_file.is_file():
+            raise SystemExit("Missing NOVA EFI path manifest from the GPT-safe grub-mkrescue wrapper.")
+        efi_iso_path = efi_path_file.read_text(encoding="utf-8").strip()
+        if not efi_iso_path.startswith("/") or ".." in Path(efi_iso_path).parts:
+            raise SystemExit(f"Unsafe El Torito EFI path in manifest: {efi_iso_path!r}")
+        print(f"El Torito EFI filesystem path: {efi_iso_path}", flush=True)
+
         # Preserve the signed EFI binaries, then discard the multi-gigabyte chroot and
         # expanded image tree. xorriso needs room for a second complete ISO while sealing.
         shim_copy, grub_copy, mok_copy = td / "shimx64.efi.signed", td / "grubx64.efi.signed", td / "mmx64.efi.signed"
@@ -171,10 +182,10 @@ def seal(up, work, iso):
             raise SystemExit("Not enough disk space to rebuild the ISO after removing temporary chroot/image data.")
         efi = td / "efi.img"
         sealed = td / "novaos-secure.iso"
-        # LordOS may embed its EFI image only in the El Torito catalog, without
-        # exposing /boot/grub/efi.img in the ISO filesystem. The sealing step
-        # replaces that boot image anyway, so do not require extraction of it.
-        print("Creating a fresh EFI System Partition; the upstream ISO has no extractable /boot/grub/efi.img.", flush=True)
+        # The wrapper keeps GRUB's EFI image inside the ISO for El Torito boot,
+        # while the GPT partition table points to an appended copy outside the
+        # ISO9660 filesystem. Replace both copies with the Debian-signed image.
+        print("Creating the signed EFI image for El Torito and appended GPT partition 2.", flush=True)
         # Recreate the El Torito EFI System Partition with enough room for signed Debian loaders.
         with efi.open("wb") as image:
             image.truncate(32 * 1024 * 1024 - 2048)
@@ -200,17 +211,23 @@ def seal(up, work, iso):
             out = td / name
             run(["mcopy", "-i", efi, f"::/EFI/BOOT/{name}", out])
             run(["sbverify", "--list", out])
-        # Record the upstream boot map before changing it. This makes any
-        # unexpected El Torito/GPT layout visible directly in the Actions log.
+        # Record the upstream boot map before changing it. This also proves
+        # that the El Torito catalog has a separate in-filesystem EFI image.
         run(["xorriso", "-indev", iso, "-report_el_torito", "as_mkisofs"])
         run(["xorriso", "-indev", iso, "-report_system_area", "plain"])
         # UEFI El Torito load size is capped at 33,552,384 bytes by xorriso.
-        # Replace files first, revoke stale appended-partition declarations,
-        # and only then replay the boot recipe, as required by xorriso's manual.
+        # Keep El Torito pointed at the in-filesystem copy, but explicitly clear
+        # any in-filesystem GPT ESP and append the same signed FAT image as GPT
+        # partition 2 after the ISO filesystem. This avoids impossible overlap.
         run(["xorriso", "-indev", iso, "-outdev", sealed,
-             "-map", efi, "/boot/grub/efi.img",
+             "-map", efi, efi_iso_path,
              "-append_partition", "all", "revoke", "-",
-             "-boot_image", "any", "replay", "-commit"])
+             "-boot_image", "any", "replay",
+             "-boot_image", "any", "efi_boot_part=",
+             "-boot_image", "any", "partition_offset=16",
+             "-boot_image", "any", "appended_part_as=gpt",
+             "-append_partition", "2", "0xef", efi,
+             "-commit"])
         if not sealed.is_file() or sealed.stat().st_size < 100_000_000:
             raise SystemExit("Secure Boot ISO reconstruction produced an invalid image.")
         os.replace(sealed, iso)
