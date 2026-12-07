@@ -1,0 +1,46 @@
+* {
+  font-family: "Noto Sans", "Noto Color Emoji";
+  font-size: 12px;
+  min-height: 0;
+}
+window#waybar.nova-top {
+  color: #eef2fa;
+  background: rgba(15, 19, 29, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+window#waybar.nova-dock {
+  color: #f4f6fb;
+  background: rgba(26, 31, 45, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 19px;
+  margin-bottom: 10px;
+}
+#custom-nova { font-weight: 700; padding: 0 14px; }
+#workspaces button, #clock, #network, #pulseaudio, #battery, #tray, #custom-power {
+  color: #eef2fa;
+  padding: 0 9px;
+  border: none;
+}
+#workspaces button.active {
+  color: #ffffff;
+  background: rgba(120, 155, 220, 0.24);
+  border-radius: 8px;
+}
+#custom-files, #custom-browser, #custom-steam, #custom-epic, #custom-hardware, #custom-install {
+  padding: 0 10px;
+  margin: 6px 2px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 24px;
+}
+#custom-install, #custom-epic { font-size: 12px; font-weight: 700; }
+#custom-files:hover, #custom-browser:hover, #custom-steam:hover, #custom-epic:hover,
+#custom-hardware:hover, #custom-install:hover {
+  background: rgba(140, 170, 225, 0.30);
+}
+tooltip {
+  color: #f4f6fb;
+  background: rgba(20, 25, 38, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+}

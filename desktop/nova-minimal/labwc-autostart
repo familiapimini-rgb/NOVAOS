@@ -1,0 +1,14 @@
+#!/bin/sh
+export XDG_CURRENT_DESKTOP=labwc
+export XDG_SESSION_TYPE=wayland
+export MOZ_ENABLE_WAYLAND=1
+
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE >/dev/null 2>&1 || true
+systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
+
+swaybg -c '#101522' >/dev/null 2>&1 &
+waybar -c /etc/novaos/waybar.jsonc -s /etc/novaos/waybar.css >/tmp/novaos-waybar.log 2>&1 &
+nm-applet --indicator >/dev/null 2>&1 &
+lxqt-policykit-agent >/dev/null 2>&1 &
+mako >/dev/null 2>&1 &
+swayidle -w timeout 900 'swaylock -f -c 101522' before-sleep 'swaylock -f -c 101522' >/dev/null 2>&1 &
