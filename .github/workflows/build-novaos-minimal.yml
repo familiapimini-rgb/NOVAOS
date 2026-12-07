@@ -69,12 +69,23 @@ jobs:
             debootstrap debian-archive-keyring squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
             mtools dosfstools sbsigntool gdisk zstd rsync
       - name: Build NOVAOS minimal Debian live system
+        id: build_iso
         run: |
           set -Eeuo pipefail
           chmod 0755 scripts/build-novaos-minimal.sh scripts/novaos-xorriso.py scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart
           sudo ./scripts/build-novaos-minimal.sh
           sudo chown -R "$(id -u):$(id -g)" output
           df -h "$GITHUB_WORKSPACE"
+      - name: Preserve ISO for diagnosis (not a verified release)
+        if: always() && steps.build_iso.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVAOS-2.0.0-amd64-UNVERIFIED-\${{ github.run_number }}
+          path: |
+            output/NOVAOS-2.0.0-amd64.iso
+            output/NOVAOS-2.0.0-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 7
       - name: Static QA of actual ISO
         run: |
           set -Eeuo pipefail
