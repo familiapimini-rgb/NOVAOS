@@ -82,7 +82,7 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   labwc waybar wofi foot pcmanfm xwayland swaybg swayidle swaylock \
   greetd tuigreet mako-notifier lxqt-policykit \
   network-manager network-manager-gnome wpasupplicant wireless-regdb iw rfkill \
-  pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils libspa-0.2-bluetooth \
+  pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils alsa-ucm-conf alsa-topology-conf libspa-0.2-bluetooth \
   xdg-utils xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
   udisks2 gvfs gvfs-backends polkitd pavucontrol \
   firefox-esr steam-installer steam-devices gamemode \
