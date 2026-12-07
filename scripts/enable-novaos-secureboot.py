@@ -58,13 +58,26 @@ def prepare(up):
          'boot=live components ' + ARGS + ' quiet loglevel=3'),
         ('boot=live components loglevel=3',
          'boot=live components ' + ARGS + ' loglevel=3'),
-        ('grub-mkrescue -o "$ISO" "$IMG" -- -volid LORDOS_LIVE > "$WORK/grub-mkrescue.log" 2>&1 || { tail -20 "$WORK/grub-mkrescue.log"; exit 1; }',
-         'NOVA_REAL_XORRISO="$(command -v xorriso)" NOVA_EFI_PATH_FILE="$WORK/novaos-efi-path.txt" grub-mkrescue --xorriso="$ROOT/tools/iso/novaos-xorriso" -o "$ISO" "$IMG" -- -volid LORDOS_LIVE > "$WORK/grub-mkrescue.log" 2>&1 || { tail -20 "$WORK/grub-mkrescue.log"; exit 1; }'),
     ]
     for old, new in replacements:
         if old not in s:
             raise SystemExit(f"Secure Boot patch point missing in pinned upstream build.sh: {old}")
         s = s.replace(old, new)
+
+    # Match the upstream command by its stable arguments, not by line wrapping
+    # or redirection details that can vary between the pinned source snapshots.
+    lines = s.splitlines()
+    rescue = [i for i, line in enumerate(lines)
+              if "grub-mkrescue" in line and '-o "$ISO" "$IMG"' in line]
+    if len(rescue) != 1:
+        raise SystemExit(f"Expected one grub-mkrescue ISO creation command, found {len(rescue)}")
+    i = rescue[0]
+    indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+    original = lines[i].lstrip()
+    prefix = 'NOVA_REAL_XORRISO="$(command -v xorriso)" NOVA_EFI_PATH_FILE="$WORK/novaos-efi-path.txt" '
+    if "NOVA_EFI_PATH_FILE=" not in original:
+        lines[i] = indent + prefix + original
+    s = "\\n".join(lines) + "\\n"
     build.write_text(s, encoding="utf-8")
 
     # Install the native NOVA Hardware Center and its narrowly scoped root helper.
