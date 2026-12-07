@@ -42,7 +42,12 @@ cleanup_mounts() {
 trap cleanup_mounts EXIT
 
 echo "== NOVAOS $VERSION: Debian Trixie minbase, labwc and Waybar"
+test -s /usr/share/keyrings/debian-archive-keyring.gpg || {
+  echo "Missing Debian archive signing keyring on the build host." >&2
+  exit 5
+}
 debootstrap --arch=amd64 --variant=minbase \
+  --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
   --components=main,contrib,non-free,non-free-firmware \
   --include=ca-certificates,apt,gnupg,locales,systemd-sysv,udev,kmod \
   "$SUITE" "$CH" https://deb.debian.org/debian
@@ -90,7 +95,7 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   calamares calamares-settings-debian \
   fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
   pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 \
-  fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji adwaita-gtk3-theme
+  fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji
 
 echo "== Install signed Debian backports kernel and current MT7902 firmware"
 chroot "$CH" apt-get install -y --no-install-recommends -t trixie-backports \
