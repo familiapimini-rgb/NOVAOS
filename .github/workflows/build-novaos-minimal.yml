@@ -80,7 +80,7 @@ jobs:
         if: always() && steps.build_iso.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: NOVAOS-2.0.0-amd64-UNVERIFIED-\${{ github.run_number }}
+          name: NOVAOS-2.0.0-amd64-UNVERIFIED-${{ github.run_number }}
           path: |
             output/NOVAOS-2.0.0-amd64.iso
             output/NOVAOS-2.0.0-amd64.iso.sha256
