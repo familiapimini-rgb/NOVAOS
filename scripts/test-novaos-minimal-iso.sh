@@ -82,6 +82,58 @@ done
 
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/os-release | grep -Fq 'PRETTY_NAME="NOVAOS 2.0.0'
 unsquashfs -cat "$TMP/filesystem.squashfs" etc/novaos-release | grep -Fq 'NOVAOS_VERSION=2.0.0'
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/passwd | grep -Eq '^greeter:[^:]*:[0-9]+:[0-9]+:.*:/var/lib/greetd:/usr/sbin/nologin
+grep -Fq 'intel_iommu=on' "$TMP/grub.cfg"
+grep -Fq 'iommu.passthrough=0' "$TMP/grub.cfg"
+grep -Fq 'lockdown=integrity' "$TMP/grub.cfg"
+grep -Fq 'sysctl.kernel.kexec_load_disabled=1' "$TMP/grub.cfg"
+grep -Fq 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf' "$TMP/grub.cfg"
+grep -Fq 'insmod tpm' "$TMP/grub.cfg"
+
+unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status > "$TMP/dpkg-status"
+has_package() {
+  local package="$1"
+  local architecture="$2"
+  awk -v p="$package" -v a="$architecture" '
+    BEGIN { RS=""; FS="\n" }
+    {
+      match_p=0
+      match_a=0
+      for (i=1; i<=NF; i++) {
+        if ($i == "Package: " p) match_p=1
+        if ($i == "Architecture: " a) match_a=1
+      }
+      if (match_p && match_a) found=1
+    }
+    END { exit !found }
+  ' "$TMP/dpkg-status"
+}
+for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor; do
+  has_package "$package" amd64 || { echo "Missing installed package: $package:amd64" >&2; exit 17; }
+done
+has_package firmware-mediatek all || { echo "Missing Debian MT7902 firmware package." >&2; exit 17; }
+awk 'BEGIN { RS=""; FS="\\n" } { package=0; installed=0; version=0; for (i=1; i<=NF; i++) { if ($i == "Package: linux-image-amd64") package=1; if ($i == "Status: install ok installed") installed=1; if ($i ~ /^Version: 7\\./) version=1; } if (package && installed && version) found=1; } END { exit !found }' "$TMP/dpkg-status" || {
+  echo "The installed Debian kernel is not the signed 7.x backports line required for MT7902." >&2
+  exit 17
+}
+for package in libvulkan1 libgl1-mesa-dri mesa-vulkan-drivers; do
+  has_package "$package" i386 || { echo "Missing 32-bit gaming library: $package:i386" >&2; exit 18; }
+done
+
+for legacy in usr/bin/openbox usr/bin/plank usr/bin/picom usr/bin/gnome-shell usr/bin/kwin_x11 usr/bin/xfce4-session usr/bin/lord-server; do
+  if grep -Fq "$legacy" "$TMP/tree.txt"; then
+    echo "Legacy or heavier desktop component found: $legacy" >&2
+    exit 19
+  fi
+done
+
+echo "$(sha256sum "$ISO")"
+echo "NOVAOS MINIMAL ISO QA: PASS"
+echo "BIOS + UEFI + Debian shim/GRUB/kernel signatures + appended GPT ESP: PASS"
+echo "EAC Linux v2 flags + labwc + one Waybar top bar and Dock + Steam/Proton: PASS"
+echo "Physical Fortnite, Warframe, Wi-Fi, audio, suspend and RAM tests remain pending."
+
+unsquashfs -cat "$TMP/filesystem.squashfs" etc/passwd | grep -Eq '^nova:[^:]*:1000:1000:'
 grep -Fq 'intel_iommu=on' "$TMP/grub.cfg"
 grep -Fq 'iommu.passthrough=0' "$TMP/grub.cfg"
 grep -Fq 'lockdown=integrity' "$TMP/grub.cfg"
