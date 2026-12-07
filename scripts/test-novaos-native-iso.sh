@@ -115,7 +115,16 @@ for legacy in usr/bin/openbox usr/bin/plank usr/bin/tint2 usr/bin/picom; do
 done
 
 # Debian Secure Boot chain: Microsoft-signed shim -> Debian-signed GRUB -> Debian-signed kernel.
-xorriso -osirrox on -indev "$ISO" -extract /boot/grub/efi.img "$TMP/efi.img" >/dev/null 2>&1
+# Read the EFI image's actual ISO path from the El Torito catalog. GRUB's
+# staging path is not guaranteed to be /boot/grub/efi.img.
+EFI_PATH="$(printf '%s\\n' "$REPORT" | awk '$1=="El" && $2=="Torito" && $3=="img" && $4=="path" && $6=="2" { print $7; exit }')"
+[[ -n "$EFI_PATH" ]] || {
+  echo "El catálogo El Torito no identifica la ruta de su imagen UEFI." >&2
+  exit 13
+}
+echo "El Torito EFI image: $EFI_PATH"
+xorriso -osirrox on -indev "$ISO" -extract "$EFI_PATH" "$TMP/efi.img" >/dev/null 2>&1
+[[ -s "$TMP/efi.img" ]] || { echo "No se pudo extraer la imagen EFI El Torito." >&2; exit 13; }
 mcopy -i "$TMP/efi.img" ::/EFI/BOOT/BOOTX64.EFI "$TMP/BOOTX64.EFI"
 mcopy -i "$TMP/efi.img" ::/EFI/BOOT/grubx64.efi "$TMP/grubx64.efi"
 mcopy -i "$TMP/efi.img" ::/EFI/BOOT/mmx64.efi "$TMP/mmx64.efi"
