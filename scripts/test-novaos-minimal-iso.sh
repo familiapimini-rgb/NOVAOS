@@ -99,6 +99,16 @@ grep -Fq 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf' "$TMP/grub.cfg"
 grep -Fq 'insmod tpm' "$TMP/grub.cfg"
 
 unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status > "$TMP/dpkg-status"
+# Verify the packaged kernel was built with all EAC Linux v2 prerequisites.
+KERNEL_CONFIG="$(grep -E 'boot/config-[0-9]' "$TMP/tree.txt" | sort -V | tail -1 | sed 's#^.*/boot/##')"
+[[ -n "$KERNEL_CONFIG" ]] || { echo "Missing packaged kernel config." >&2; exit 17; }
+unsquashfs -cat "$TMP/filesystem.squashfs" "boot/$KERNEL_CONFIG" > "$TMP/kernel-config"
+for required_config in CONFIG_SECURITY=y CONFIG_SECURITY_LOCKDOWN_LSM=y CONFIG_BPF=y CONFIG_BPF_SYSCALL=y CONFIG_BPF_LSM=y CONFIG_IOMMU_SUPPORT=y CONFIG_INTEL_IOMMU=y CONFIG_TCG_TPM=y CONFIG_TCG_TIS=y CONFIG_TCG_CRB=y; do
+  grep -Fxq "$required_config" "$TMP/kernel-config" || {
+    echo "Kernel is missing EAC capability: $required_config" >&2
+    exit 17
+  }
+done
 has_package() {
   local package="$1" architecture="$2"
   awk -v p="$package" -v a="$architecture" '
