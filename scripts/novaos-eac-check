@@ -1,35 +1,107 @@
 #!/usr/bin/env bash
 set -uo pipefail
+
 ok=0
 fail=0
-pass() { printf 'PASS  %s\n' "$1"; ok=$((ok+1)); }
-bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); }
 
-if mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then pass "UEFI Secure Boot enabled"; else bad "UEFI Secure Boot enabled"; fi
-if command -v tpm2_getcap >/dev/null 2>&1 && [ -e /dev/tpmrm0 ] && tpm2_getcap properties-fixed >/dev/null 2>&1; then pass "TPM 2.0 device responds"; else bad "TPM 2.0 enabled in UEFI (Intel PTT)"; fi
-if grep -q '\[integrity\]' /sys/kernel/security/lockdown 2>/dev/null; then pass "Kernel lockdown integrity mode"; else bad "Kernel lockdown integrity mode"; fi
-if grep -qw bpf /sys/kernel/security/lsm 2>/dev/null; then pass "BPF LSM active"; else bad "BPF LSM active"; fi
-if grep -qw 'module.sig_enforce=1' /proc/cmdline && grep -Eq '^(Y|1)
-if grep -qw apparmor /sys/kernel/security/lsm 2>/dev/null; then pass "AppArmor LSM active"; else bad "AppArmor LSM active"; fi
-if [ "$(sysctl -n kernel.kexec_load_disabled 2>/dev/null || echo 0)" = 1 ]; then pass "kexec disabled"; else bad "kexec disabled at boot"; fi
-if grep -qw 'intel_iommu=on' /proc/cmdline && grep -qw 'iommu.passthrough=0' /proc/cmdline && [ -d /sys/kernel/iommu_groups ] && find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then pass "Intel IOMMU active with passthrough disabled"; else bad "Intel VT-d / IOMMU active with passthrough disabled (also enable VT-d in UEFI)"; fi
-if [ -s /sys/kernel/security/tpm0/binary_bios_measurements ] || [ -s /sys/kernel/security/tpm/binary_bios_measurements ]; then pass "TPM measured-boot event log present"; else bad "TPM measured-boot event log present (enable Intel PTT / TPM 2.0)"; fi
-if grep -qw 'lockdown=integrity' /proc/cmdline && grep -qw 'sysctl.kernel.kexec_load_disabled=1' /proc/cmdline; then pass "EAC Linux v2 kernel command line"; else bad "EAC Linux v2 kernel command line"; fi
-if command -v sbverify >/dev/null 2>&1 && [ -e "/boot/vmlinuz-$(uname -r)" ] && sbverify --list "/boot/vmlinuz-$(uname -r)" >/dev/null 2>&1; then pass "Running Debian kernel PE signature"; else bad "Running kernel signature check"; fi
-if command -v aa-status >/dev/null 2>&1 && aa-status --enabled >/dev/null 2>&1; then pass "AppArmor enforcement enabled"; else bad "AppArmor enforcement enabled"; fi
+pass() {
+  printf 'PASS  %s\n' "$1"
+  ok=$((ok + 1))
+}
 
-printf '\nEAC Linux v2 prerequisites: %s passed, %s failed\n' "$ok" "$fail"
-printf 'This checks local requirements only; the Epic Launcher/EAC validates again when Fortnite starts.\n'
-[ "$fail" -eq 0 ]
- /sys/module/module/parameters/sig_enforce 2>/dev/null; then pass "Kernel module signature enforcement"; else bad "Kernel module signature enforcement"; fi
-if grep -qw apparmor /sys/kernel/security/lsm 2>/dev/null; then pass "AppArmor LSM active"; else bad "AppArmor LSM active"; fi
-if [ "$(sysctl -n kernel.kexec_load_disabled 2>/dev/null || echo 0)" = 1 ]; then pass "kexec disabled"; else bad "kexec disabled at boot"; fi
-if grep -qw 'intel_iommu=on' /proc/cmdline && grep -qw 'iommu.passthrough=0' /proc/cmdline && find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then pass "Intel IOMMU active"; else bad "Intel VT-d / IOMMU active with passthrough disabled"; fi
-if [ -s /sys/kernel/security/tpm0/binary_bios_measurements ] || [ -s /sys/kernel/security/tpm/binary_bios_measurements ]; then pass "TPM measured-boot event log present"; else bad "TPM measured-boot event log present (enable Intel PTT / TPM 2.0)"; fi
-if grep -qw 'lockdown=integrity' /proc/cmdline && grep -qw 'sysctl.kernel.kexec_load_disabled=1' /proc/cmdline; then pass "EAC Linux v2 kernel command line"; else bad "EAC Linux v2 kernel command line"; fi
-if command -v sbverify >/dev/null 2>&1 && [ -e "/boot/vmlinuz-$(uname -r)" ] && sbverify --list "/boot/vmlinuz-$(uname -r)" >/dev/null 2>&1; then pass "Running Debian kernel PE signature"; else bad "Running kernel signature check"; fi
-if command -v aa-status >/dev/null 2>&1 && aa-status --enabled >/dev/null 2>&1; then pass "AppArmor enforcement enabled"; else bad "AppArmor enforcement enabled"; fi
+bad() {
+  printf 'FAIL  %s\n' "$1"
+  fail=$((fail + 1))
+}
 
-printf '\nEAC Linux v2 prerequisites: %s passed, %s failed\n' "$ok" "$fail"
-printf 'This checks local requirements only; the Epic Launcher/EAC validates again when Fortnite starts.\n'
-[ "$fail" -eq 0 ]
+# 1. Firmware Secure Boot must be active.
+if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then
+  pass "UEFI Secure Boot enabled"
+else
+  bad "UEFI Secure Boot enabled"
+fi
+
+# 2. TPM 2.0 must be present and responsive.
+if command -v tpm2_getcap >/dev/null 2>&1 && [[ -c /dev/tpmrm0 ]] && tpm2_getcap properties-fixed >/dev/null 2>&1; then
+  pass "TPM 2.0 device responds"
+else
+  bad "TPM 2.0 enabled in UEFI (Intel PTT)"
+fi
+
+# 3. The active kernel must be in integrity lockdown mode.
+if grep -q '\[integrity\]' /sys/kernel/security/lockdown 2>/dev/null; then
+  pass "Kernel lockdown integrity mode"
+else
+  bad "Kernel lockdown integrity mode"
+fi
+
+# 4. BPF must be an active Linux Security Module.
+if grep -qw bpf /sys/kernel/security/lsm 2>/dev/null; then
+  pass "BPF LSM active"
+else
+  bad "BPF LSM active"
+fi
+
+# 5. Enforce signatures for loadable kernel modules.
+SIG_ENFORCE=""
+if [[ -r /sys/module/module/parameters/sig_enforce ]]; then
+  SIG_ENFORCE="$(cat /sys/module/module/parameters/sig_enforce 2>/dev/null || true)"
+fi
+if grep -qw 'module.sig_enforce=1' /proc/cmdline && [[ "$SIG_ENFORCE" =~ ^(Y|1)$ ]]; then
+  pass "Kernel module signature enforcement"
+else
+  bad "Kernel module signature enforcement"
+fi
+
+# 6. IOMMU must be enabled by firmware and active in the running kernel.
+if grep -qw 'intel_iommu=on' /proc/cmdline &&
+   grep -qw 'iommu.passthrough=0' /proc/cmdline &&
+   [[ -d /sys/kernel/iommu_groups ]] &&
+   find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then
+  pass "Intel IOMMU active with passthrough disabled"
+else
+  bad "Intel VT-d / IOMMU active with passthrough disabled (enable VT-d in UEFI)"
+fi
+
+# 7. Firmware/boot measurements must be exposed by the TPM event log.
+if [[ -s /sys/kernel/security/tpm0/binary_bios_measurements ]] ||
+   [[ -s /sys/kernel/security/tpm/binary_bios_measurements ]]; then
+  pass "TPM measured-boot event log present"
+else
+  bad "TPM measured-boot event log present (enable Intel PTT / TPM 2.0)"
+fi
+
+# 8. Required boot-time integrity flags must be present.
+if grep -qw 'lockdown=integrity' /proc/cmdline &&
+   grep -qw 'sysctl.kernel.kexec_load_disabled=1' /proc/cmdline; then
+  pass "EAC Linux v2 kernel command line"
+else
+  bad "EAC Linux v2 kernel command line"
+fi
+
+# 9. kexec must be disabled at runtime, not merely requested on the command line.
+if [[ "$(sysctl -n kernel.kexec_load_disabled 2>/dev/null || echo 0)" == "1" ]]; then
+  pass "kexec disabled"
+else
+  bad "kexec disabled at boot"
+fi
+
+# 10. The currently running kernel must carry a verifiable PE signature.
+KERNEL_IMAGE="/boot/vmlinuz-$(uname -r)"
+if command -v sbverify >/dev/null 2>&1 && [[ -s "$KERNEL_IMAGE" ]] &&
+   sbverify --list "$KERNEL_IMAGE" >/dev/null 2>&1; then
+  pass "Running Debian kernel PE signature present"
+else
+  bad "Running kernel signature check"
+fi
+
+# 11. AppArmor is an additional hardening check (not a substitute for EAC requirements).
+if command -v aa-status >/dev/null 2>&1 && aa-status --enabled >/dev/null 2>&1; then
+  pass "AppArmor enforcement enabled"
+else
+  bad "AppArmor enforcement enabled"
+fi
+
+printf '\nEAC Linux v2 local prerequisites: %s passed, %s failed\n' "$ok" "$fail"
+printf 'This is a local diagnostic only; Epic Launcher/EAC performs its own attestation when Fortnite starts.\n'
+[[ "$fail" -eq 0 ]]
