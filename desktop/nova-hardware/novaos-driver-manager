@@ -216,6 +216,12 @@ def manual_guide() -> int:
     print(f"Equipo: {vendor} {model}")
     print("\n=== Dispositivos detectados ===")
     print("\n\n".join(devices) if devices else "Inventario no disponible.")
+    if any("[04f3:0c90]" in item.lower() for item in devices):
+        print("\n=== Lector de huellas ELAN 04f3:0c90 ===")
+        print("Este ID no figura en la lista oficial de dispositivos soportados por libfprint.")
+        print("NOVAOS lo marca como NO SOPORTADO automáticamente; usa contraseña para iniciar sesión.")
+        print("No instales módulos DKMS ni controladores de terceros no verificados: pueden romper Secure Boot.")
+        print("Lista oficial: https://fprint.freedesktop.org/supported-devices.html")
     print("\n=== Procedimiento seguro ===")
     print("1. Copia el ID PCI [vvvv:dddd] o USB [vvvv:pppp] del dispositivo sin driver.")
     print("2. Ejecuta: sudo novaos-driver-manager scan")

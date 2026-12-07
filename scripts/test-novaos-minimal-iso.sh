@@ -68,6 +68,7 @@ required=(
   "usr/bin/novaos-epic-setup"
   "etc/systemd/system/novaos-driver-update.service"
   "etc/systemd/system/novaos-driver-update.timer"
+  "usr/lib/systemd/system/novaos-power-limit.service"
   "usr/local/sbin/novaos-eac-check"
   "usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin"
   "usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin"

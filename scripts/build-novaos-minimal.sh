@@ -170,6 +170,7 @@ install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-asus-bios" "$CH/usr/libex
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-epic-setup" "$CH/usr/bin/novaos-epic-setup"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.service" "$CH/etc/systemd/system/novaos-driver-update.service"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.timer" "$CH/etc/systemd/system/novaos-driver-update.timer"
+install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-power-limit.service" "$CH/usr/lib/systemd/system/novaos-power-limit.service"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/org.novaos.hardware.policy" "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-hardware-center.desktop" "$CH/usr/share/applications/novaos-hardware-center.desktop"
 
