@@ -182,6 +182,9 @@ def seal(up, work, iso):
         # against the replacement EFI image, not the original boot-image entry.
         run(["xorriso", "-indev", iso, "-outdev", sealed,
              "-map", efi, "/boot/grub/efi.img",
+             # Revoke inherited appended-partition declarations before replaying
+             # the hybrid boot recipe, avoiding duplicate GPT partition entries.
+             "-append_partition", "all", "revoke", "-",
              "-boot_image", "any", "replay", "-commit"])
         if not sealed.is_file() or sealed.stat().st_size < 100_000_000:
             raise SystemExit("Secure Boot ISO reconstruction produced an invalid image.")
