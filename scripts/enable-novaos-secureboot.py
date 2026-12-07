@@ -136,7 +136,7 @@ def seal(up, work, iso):
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT
     ).stdout
     print(version_text, flush=True)
-    version_match = re.search(r"xorriso (\\d+)\\.(\\d+)\\.(\\d+)(?:\\.pl(\\d+))?", version_text)
+    version_match = re.search(r"xorriso ([0-9]+)\.([0-9]+)\.([0-9]+)(?:\.pl([0-9]+))?", version_text)
     version = tuple(int(part or 0) for part in version_match.groups()) if version_match else ()
     if version < (1, 5, 6, 2):
         raise SystemExit(
