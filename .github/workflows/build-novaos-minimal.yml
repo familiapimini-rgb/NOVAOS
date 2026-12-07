@@ -2,7 +2,7 @@ name: NOVAOS 2.0 Minimal Secure Boot ISO
 
 on:
   push:
-    branches: [novaos-secureboot-eac, novaos-macos-lite]
+    branches: [novaos-secureboot-eac, novaos-macos-lite, novaos-build-38-eac]
     paths:
       - ".github/workflows/build-novaos-minimal.yml"
       - ".github/workflows/build-novaos-flow.yml"
