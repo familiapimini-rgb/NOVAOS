@@ -13,6 +13,7 @@ on:
       - "scripts/novaos-eac-check"
       - "desktop/nova-minimal/**"
       - "desktop/nova-hardware/**"
+      - "docs/NOVAOS-BASIC-GAMING-INSTALL.md"
   workflow_dispatch:
 
 permissions:
