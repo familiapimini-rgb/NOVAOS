@@ -19,8 +19,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: novaos-minimal
-  cancel-in-progress: false
+  group: novaos-minimal-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
