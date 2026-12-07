@@ -76,6 +76,14 @@ def prepare(up):
     original = lines[i].lstrip()
     prefix = 'NOVA_REAL_XORRISO="$(command -v xorriso)" NOVA_EFI_PATH_FILE="$WORK/novaos-efi-path.txt" '
     if "NOVA_EFI_PATH_FILE=" not in original:
+        if "grub-mkrescue --xorriso=" not in original:
+            if "grub-mkrescue " not in original:
+                raise SystemExit("Unexpected grub-mkrescue command shape; refusing to patch")
+            original = original.replace(
+                "grub-mkrescue ",
+                'grub-mkrescue --xorriso="$ROOT/tools/iso/novaos-xorriso" ',
+                1,
+            )
         lines[i] = indent + prefix + original
     s = "\n".join(lines) + "\n"
     build.write_text(s, encoding="utf-8")

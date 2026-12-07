@@ -6,7 +6,7 @@ ISO="${1:-}"
   echo "Uso: $0 output/NOVAOS-1.2.0-amd64.iso" >&2
   exit 2
 }
-for cmd in file xorriso unsquashfs sha256sum grep awk mcopy mdir sbverify; do
+for cmd in file xorriso unsquashfs sha256sum grep awk mcopy mdir sbverify sgdisk; do
   command -v "$cmd" >/dev/null 2>&1 || {
     echo "Falta la herramienta QA: $cmd" >&2
     exit 3
@@ -31,6 +31,17 @@ printf '%s\n' "$GPT_REPORT"
 if printf '%s\n' "$GPT_REPORT" | grep -Eqi 'overlap|CRC mismatch|invalid GPT|corrupt'; then
   echo "La tabla GPT de NOVAOS contiene solapamientos o corrupción." >&2
   exit 11
+fi
+
+ESP_REPORT="$(sgdisk -i 2 "$ISO" 2>&1)" || {
+  printf '%s\n' "$ESP_REPORT" >&2
+  echo "Falta la partición ESP GPT número 2." >&2
+  exit 12
+}
+printf '%s\n' "$ESP_REPORT"
+if ! printf '%s\n' "$ESP_REPORT" | grep -Eqi 'EF00|EFI system partition'; then
+  echo "La partición GPT número 2 no es una EFI System Partition." >&2
+  exit 12
 fi
 
 TMP="$(mktemp -d)"

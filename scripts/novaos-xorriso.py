@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Rewrite grub-mkrescue's xorriso call so the EFI ESP is appended after the ISO."""
 from pathlib import Path
+from typing import NoReturn
 import os
 import shutil
 import sys
 
 
-def fail(message: str) -> "NoReturn":
+def fail(message: str) -> NoReturn:
     print(f"novaos-xorriso: {message}", file=sys.stderr, flush=True)
     raise SystemExit(1)
 

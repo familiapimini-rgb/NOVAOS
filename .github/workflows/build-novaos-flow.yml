@@ -119,7 +119,7 @@ jobs:
               # Trixie's xorriso 1.5.6 predates the documented
               # "-append_partition all revoke -" reset needed for safe GPT replay.
               # Use Debian's signed forky package (1.5.8.pl02) only for ISO authoring.
-              echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/novaos-xorriso-forky.list
+              printf "%s\n" "deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/novaos-xorriso-forky.list
               apt-get update
               apt-get install -y --no-install-recommends -t forky xorriso
               xorriso -version | grep -F '1.5.8.pl02'
