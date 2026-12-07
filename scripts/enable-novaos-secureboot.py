@@ -23,6 +23,14 @@ def prepare(up):
     shutil.copy2(diag_source, diag_target)
     diag_target.chmod(0o755)
 
+    xorriso_wrapper_source = Path(__file__).with_name("novaos-xorriso.py")
+    xorriso_wrapper_target = up / "tools/iso/novaos-xorriso"
+    if not xorriso_wrapper_source.is_file():
+        raise SystemExit(f"Missing NOVA xorriso wrapper source: {xorriso_wrapper_source}")
+    xorriso_wrapper_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(xorriso_wrapper_source, xorriso_wrapper_target)
+    xorriso_wrapper_target.chmod(0o755)
+
     build = up / "tools/iso/build.sh"
     s = build.read_text(encoding="utf-8")
     replacements = [
@@ -50,6 +58,8 @@ def prepare(up):
          'boot=live components ' + ARGS + ' quiet loglevel=3'),
         ('boot=live components loglevel=3',
          'boot=live components ' + ARGS + ' loglevel=3'),
+        ('grub-mkrescue -o "$ISO" "$IMG" -- -volid LORDOS_LIVE > "$WORK/grub-mkrescue.log" 2>&1 || { tail -20 "$WORK/grub-mkrescue.log"; exit 1; }',
+         'NOVA_REAL_XORRISO="$(command -v xorriso)" NOVA_EFI_PATH_FILE="$WORK/novaos-efi-path.txt" grub-mkrescue --xorriso="$ROOT/tools/iso/novaos-xorriso" -o "$ISO" "$IMG" -- -volid LORDOS_LIVE > "$WORK/grub-mkrescue.log" 2>&1 || { tail -20 "$WORK/grub-mkrescue.log"; exit 1; }'),
     ]
     for old, new in replacements:
         if old not in s:
