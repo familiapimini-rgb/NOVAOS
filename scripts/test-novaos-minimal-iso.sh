@@ -124,9 +124,11 @@ has_package() {
     END { exit !found }
   ' "$TMP/dpkg-status"
 }
-for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor sbsigntool procps pipewire-alsa wireplumber gir1.2-gtk-4.0; do
+for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer calamares apparmor sbsigntool procps pipewire-alsa wireplumber gir1.2-gtk-4.0; do
   has_package "$package" amd64 || { echo "Missing installed package: $package:amd64" >&2; exit 17; }
 done
+# Debian packages steam-devices is Architecture: all, not amd64.
+has_package steam-devices all || { echo "Missing installed package: steam-devices:all" >&2; exit 17; }
 for package in firmware-mediatek firmware-sof-signed firmware-intel-sound alsa-ucm-conf alsa-topology-conf; do
   has_package "$package" all || { echo "Missing firmware/audio package: $package:all" >&2; exit 17; }
 done
