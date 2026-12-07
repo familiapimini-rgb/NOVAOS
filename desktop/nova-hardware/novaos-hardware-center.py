@@ -26,6 +26,7 @@ FIRMWARE_PACKAGES = [
     "firmware-mediatek",
     "firmware-intel-graphics",
     "firmware-sof-signed",
+    "firmware-intel-sound",
     "wireless-regdb",
     "bluez-firmware",
     "intel-microcode",
@@ -106,6 +107,38 @@ def temperatures() -> str:
         if result and "No sensors found" not in result:
             values.append(result)
     return "\n".join(dict.fromkeys(values)) or "No se detectaron sensores térmicos legibles."
+
+
+def cooling_report() -> str:
+    """Read fan RPM and temperatures exposed by hwmon; never write PWM controls."""
+    rows: list[str] = []
+    for device in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        name = read_file(str(device / "name"), "hwmon")
+        for fan_path in sorted(device.glob("fan*_input")):
+            raw = read_file(str(fan_path), "")
+            if raw.isdigit():
+                label = fan_path.name.removesuffix("_input")
+                label_text = read_file(str(device / f"{label}_label"), label)
+                rows.append(f"{name} · {label_text}: {raw} RPM")
+        for temp_path in sorted(device.glob("temp*_input")):
+            raw = read_file(str(temp_path), "")
+            if raw.isdigit():
+                label = temp_path.name.removesuffix("_input")
+                label_text = read_file(str(device / f"{label}_label"), label)
+                rows.append(f"{name} · {label_text}: {int(raw) / 1000:.1f} °C")
+    if shutil.which("sensors"):
+        sensor_text = command_output(["sensors"], timeout=5)
+        if sensor_text and "No sensors found" not in sensor_text and "not installed" not in sensor_text:
+            rows.append(sensor_text)
+    if not rows:
+        return (
+            "El kernel/EC no expone RPM ni controles de ventilador legibles en hwmon.\n"
+            "La refrigeración continúa bajo control del firmware/EC del portátil.\n"
+            "NOVAOS no fuerza PWM ni instala controladores de ventilador no verificados."
+        )
+    return "\n".join(rows) + (
+        "\n\nLectura únicamente. NOVAOS no escribe PWM ni modifica el controlador EC."
+    )
 
 
 def memory_report() -> str:
@@ -303,6 +336,12 @@ class HardwareCenter(Gtk.Application):
         identify = Gtk.Button(label="Identificar drivers por IDs PCI/USB")
         identify.connect("clicked", lambda _b: self.run_async([["/usr/libexec/novaos-driver-manager", "scan"]], "Diagnóstico de hardware y búsqueda por IDs"))
         outer.append(identify)
+        versions = Gtk.Button(label="Comparar versiones instaladas con las oficiales")
+        versions.connect("clicked", lambda _b: self.run_async([["/usr/libexec/novaos-driver-manager", "versions"]], "Comparación de versiones de drivers y firmware"))
+        outer.append(versions)
+        manual = Gtk.Button(label="Guía de drivers sin instalación automática")
+        manual.connect("clicked", lambda _b: self.run_async([["/usr/libexec/novaos-driver-manager", "manual-guide"]], "Guía manual segura por ID de dispositivo"))
+        outer.append(manual)
         update = Gtk.Button(label="Buscar y actualizar drivers compatibles")
         update.connect("clicked", self.update_drivers)
         outer.append(update)
@@ -371,7 +410,7 @@ class HardwareCenter(Gtk.Application):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.append(self.card(
             "Control de ventiladores",
-            "NOVA consulta el controlador de ventiladores integrado. Solo permite curvas cuando el hardware presenta una interfaz PWM compatible y segura. En muchos portátiles, el controlador embebido (EC) conserva el mando y NOVA solo muestra RPM/temperatura."
+            "NOVAOS lee RPM y temperaturas que el kernel exponga mediante hwmon. En portátiles ASUS el controlador integrado (EC) normalmente conserva el mando. Esta pestaña es de lectura; no fuerza PWM ni instala controladores de ventilador externos."
         ))
         self.cooling_view = self.text_view()
         page.append(self.cooling_view)
@@ -379,13 +418,26 @@ class HardwareCenter(Gtk.Application):
         refresh.connect("clicked", lambda _b: self.refresh_cooling())
         page.append(refresh)
         page.append(self.card(
-            "Perfiles y curva",
-            "Los perfiles Quiet, Balanced, Performance y la curva personalizada aparecen en Configuración → Cooling cuando el hardware admite control. No se fuerza PWM sobre un ventilador administrado por BIOS/EC."
+            "Control térmico seguro",
+            "NOVAOS no ofrece perfiles ni curvas de ventilador cuando el equipo no expone una interfaz PWM compatible y probada. En ese caso, el EC/BIOS conserva el control automático."
         ))
         return self.scroll_page(page)
 
     def build_firmware_page(self):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        page.append(self.card(
+            "BIOS para ASUS VivoBook X1502VA",
+            "Detecta el modelo exacto, compara la versión instalada con ASUS y solo descarga si puede validar enlace oficial y SHA-256. Nunca flashea BIOS automáticamente."
+        ))
+        bios_check = Gtk.Button(label="Comparar BIOS oficial X1502VA")
+        bios_check.connect("clicked", lambda _b: subprocess.Popen(["foot", "-e", "/usr/libexec/novaos-asus-bios", "check"]))
+        page.append(bios_check)
+        bios_download = Gtk.Button(label="Descargar BIOS verificada si está desactualizada")
+        bios_download.connect("clicked", lambda _b: subprocess.Popen(["foot", "-e", "/usr/libexec/novaos-asus-bios", "download"]))
+        page.append(bios_download)
+        bios_guide = Gtk.Button(label="Mostrar guía de instalación EZ Flash")
+        bios_guide.connect("clicked", lambda _b: subprocess.Popen(["foot", "-e", "/usr/libexec/novaos-asus-bios", "guide"]))
+        page.append(bios_guide)
         page.append(self.card(
             "BIOS / UEFI, TPM y firmware",
             "NOVA identifica BIOS/UEFI y firmware de placa, SSD y periféricos mediante fwupd/LVFS. Solo ofrecerá cápsulas firmadas y compatibles con el GUID/variante del equipo. Si el OEM no publica soporte LVFS, informa que no hay actualización automática; nunca fuerza una BIOS de otro modelo."
@@ -422,9 +474,16 @@ class HardwareCenter(Gtk.Application):
         def worker():
             for command in commands:
                 argv = command
-                if os.geteuid() != 0 and shutil.which("pkexec"):
+                needs_admin = (
+                    Path(command[0]).name == "novaos-hwctl"
+                    or (
+                        Path(command[0]).name == "novaos-driver-manager"
+                        and command[1:2] == ["drivers-update"]
+                    )
+                )
+                if needs_admin and os.geteuid() != 0 and shutil.which("pkexec"):
                     argv = ["pkexec", *command]
-                elif os.geteuid() != 0 and shutil.which("sudo"):
+                elif needs_admin and os.geteuid() != 0 and shutil.which("sudo"):
                     argv = ["sudo", *command]
                 try:
                     result = subprocess.run(argv, capture_output=True, text=True, timeout=1800, check=False)
@@ -475,7 +534,7 @@ class HardwareCenter(Gtk.Application):
         self.log("Inventario de hardware actualizado.")
 
     def refresh_cooling(self):
-        self.cooling_view.get_buffer().set_text(command_output(["lord-fand", "--detect"], timeout=8))
+        self.cooling_view.get_buffer().set_text(cooling_report())
         self.log("Detección de ventiladores actualizada.")
 
     def refresh_all(self):
@@ -492,7 +551,7 @@ class HardwareCenter(Gtk.Application):
         if self.memory_view:
             self.memory_view.get_buffer().set_text(memory_report())
         if self.cooling_view:
-            self.cooling_view.get_buffer().set_text(command_output(["lord-fand", "--detect"], timeout=8))
+            self.cooling_view.get_buffer().set_text(cooling_report())
 
 
 def main():

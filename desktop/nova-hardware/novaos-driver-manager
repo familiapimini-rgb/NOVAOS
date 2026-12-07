@@ -1,388 +1,281 @@
 #!/usr/bin/env python3
-"""NOVAOS hardware-aware driver and firmware manager.
-
-Trusted update channels:
-  * Debian signed APT archive and Debian backports for kernel/modules/firmware.
-  * LVFS through fwupd for BIOS/UEFI, system and peripheral firmware.
-No random .run/.exe installers, unsigned kernel modules, or blind BIOS flashing.
-"""
+"""NOVAOS signed driver updater: PCI/USB IDs, module versions and Debian candidates."""
 from __future__ import annotations
-
-import argparse
-import os
-import re
-import shutil
-import subprocess
-import sys
+import argparse, os, re, shutil, subprocess, sys
 from pathlib import Path
 
-MODULE_FIRMWARE_PACKAGES = (
+RULES = (
     (("iwlwifi",), ("firmware-iwlwifi",)),
     (("ath", "ath9k", "ath10k", "ath11k", "ath12k"), ("firmware-atheros",)),
     (("rtw", "rtl"), ("firmware-realtek",)),
     (("brcm",), ("firmware-brcm80211",)),
-    (("mt76", "mt792", "mtk"), ("firmware-mediatek",)),
+    (("mt76", "mt792", "mt7902", "mtk"), ("firmware-mediatek",)),
     (("i915", "xe"), ("firmware-intel-graphics",)),
     (("amdgpu",), ("firmware-amd-graphics",)),
-    (("snd_sof", "sof_"), ("firmware-sof-signed",)),
+    (("snd_sof", "sof_"), ("firmware-sof-signed", "firmware-intel-sound")),
     (("btusb",), ("bluez-firmware",)),
     (("mwifiex", "libertas"), ("firmware-libertas",)),
-    (("ath11k", "ath12k"), ("firmware-qcom-soc",)),
     (("nvidia",), ("firmware-nvidia-gsp",)),
 )
-GRAPHICS_PACKAGES = ["mesa-vulkan-drivers", "libgl1-mesa-dri", "mesa-va-drivers"]
-OEM_PORTALS = [
-    ("ASUS", "https://www.asus.com/support/Download-Center/"),
-    ("HP", "https://support.hp.com/drivers"),
-    ("LENOVO", "https://pcsupport.lenovo.com/"),
-    ("DELL", "https://www.dell.com/support/home/"),
-    ("ACER", "https://www.acer.com/support"),
-]
-FW_ERRORS = re.compile(r"firmware.*(failed|not found|error)|failed to load.*firmware", re.I)
+GRAPHICS = ("mesa-vulkan-drivers", "libgl1-mesa-dri", "mesa-va-drivers", "libgl1-mesa-dri:i386", "mesa-vulkan-drivers:i386", "libvulkan1:i386")
+BASE_PACKAGES = ("linux-image-amd64",)
+FW_ERROR = re.compile(r"firmware.*(failed|not found|error)|failed to load.*firmware", re.I)
 
+def read(path: Path, fallback: str = "") -> str:
+    try: return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError: return fallback
 
-def run(argv: list[str], timeout: int = 1800) -> subprocess.CompletedProcess[str]:
-    print("+ " + " ".join(argv), flush=True)
-    return subprocess.run(argv, text=True, capture_output=True, timeout=timeout, check=False)
+def run(args: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:
+    print("+ " + " ".join(args), flush=True)
+    return subprocess.run(args, text=True, capture_output=True, timeout=timeout, check=False)
 
-
-def output(argv: list[str], timeout: int = 20) -> str:
-    if not shutil.which(argv[0]):
-        return f"{argv[0]} no está instalado."
+def output(args: list[str], timeout: int = 15) -> str:
+    if not shutil.which(args[0]): return ""
     try:
-        result = run(argv, timeout)
-        text = ((result.stdout or "") + (result.stderr or "")).strip()
-        return text if text else ("" if result.returncode == 0 else f"Código {result.returncode}")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return f"No se pudo ejecutar {' '.join(argv)}: {exc}"
+        r = run(args, timeout)
+        return ((r.stdout or "") + (r.stderr or "")).strip()
+    except (OSError, subprocess.TimeoutExpired): return ""
 
+def link_name(path: Path) -> str:
+    try: return path.resolve().name if path.exists() else ""
+    except OSError: return ""
 
-def read(path: Path, default: str = "") -> str:
+def active_module(dev: Path) -> str:
+    return link_name(dev / "driver" / "module") or link_name(dev / "driver")
+
+def resolve_alias(alias: str) -> list[str]:
+    if not alias or not shutil.which("modprobe"): return []
     try:
-        return path.read_text(encoding="utf-8", errors="replace").strip()
-    except OSError:
-        return default
+        r = subprocess.run(["modprobe", "--resolve-alias", alias], text=True, capture_output=True, timeout=8)
+        return sorted(set(x.strip() for x in r.stdout.splitlines() if x.strip()))
+    except (OSError, subprocess.TimeoutExpired): return []
 
+def module_details(module: str) -> tuple[str, str, list[str]]:
+    if not shutil.which("modinfo"): return ("", "", [])
+    version = output(["modinfo", "-F", "version", module], 5).splitlines()
+    filename = output(["modinfo", "-n", module], 5).splitlines()
+    firmware = output(["modinfo", "-F", "firmware", module], 5).splitlines()
+    return (version[0] if version and version[0] else "integrado al kernel",
+            filename[0] if filename else "",
+            [x.strip() for x in firmware if x.strip()])
 
-def resolve_modules(modalias: str) -> list[str]:
-    if not modalias or not shutil.which("modprobe"):
-        return []
-    try:
-        result = subprocess.run(
-            ["modprobe", "--resolve-alias", modalias],
-            text=True, capture_output=True, timeout=8, check=False
-        )
-        return sorted(set(x.strip() for x in result.stdout.splitlines() if x.strip()))
-    except (OSError, subprocess.TimeoutExpired):
-        return []
-
-
-def module_info(module: str) -> tuple[str, list[str], str]:
-    if not shutil.which("modinfo"):
-        return "", [], ""
-    path_text = output(["modinfo", "-n", module], 5)
-    path = path_text.splitlines()[0] if path_text else ""
-    fw_text = output(["modinfo", "-F", "firmware", module], 5)
-    firmware = [x.strip() for x in fw_text.splitlines()
-                if x.strip() and x.strip().lower() not in ("none", "código 0")
-                and not x.startswith("modinfo:")]
-    owner = ""
-    if path and path != "modinfo no está instalado." and shutil.which("dpkg-query"):
-        owner_text = output(["dpkg-query", "-S", path], 5)
-        if ":" in owner_text:
-            owner = owner_text.split(":", 1)[0].strip()
-    return path, firmware, owner
-
-
-def firmware_file_exists(name: str) -> bool:
+def firmware_exists(name: str) -> bool:
     for root in (Path("/lib/firmware"), Path("/usr/lib/firmware")):
-        base = root / name
-        if base.is_file() or any(Path(str(base) + suffix).is_file() for suffix in (".zst", ".xz", ".gz")):
-            return True
+        for suffix in ("", ".zst", ".xz", ".gz"):
+            if (root / (name + suffix)).is_file(): return True
     return False
 
+def package_policy(package: str) -> tuple[str, str]:
+    policy = output(["apt-cache", "policy", package], 10)
+    installed = re.search(r"Installed:\s*(\S+)", policy)
+    candidate = re.search(r"Candidate:\s*(\S+)", policy)
+    return (installed.group(1) if installed else "(no instalado)",
+            candidate.group(1) if candidate else "(sin candidato)")
 
-def pci_report() -> tuple[list[str], set[str]]:
-    lines: list[str] = []
-    vendors: set[str] = set()
-    names: dict[str, str] = {}
-    if shutil.which("lspci"):
-        for line in output(["lspci", "-Dnn"], 15).splitlines():
-            parts = line.split(" ", 1)
-            if len(parts) == 2:
-                names[parts[0]] = parts[1]
-    devices = sorted(Path("/sys/bus/pci/devices").glob("*"))
-    for dev in devices:
-        vendor = read(dev / "vendor").replace("0x", "").lower()
-        device = read(dev / "device").replace("0x", "").lower()
-        if vendor:
-            vendors.add(vendor)
-        modalias = read(dev / "modalias")
-        bound = ""
-        try:
-            driver_link = dev / "driver"
-            if driver_link.exists():
-                bound = driver_link.resolve().name
-        except OSError:
-            pass
-        module_link = dev / "driver" / "module"
-        try:
-            if module_link.exists():
-                bound = module_link.resolve().name
-        except OSError:
-            pass
-        candidates = resolve_modules(modalias)
-        detail = names.get(dev.name, "Dispositivo PCI")
-        line = f"PCI {dev.name} [{vendor}:{device}] — {detail}\n  Activo: {bound or 'ninguno'}"
-        if candidates:
-            line += "\n  Módulos compatibles según modalias: " + ", ".join(candidates[:8])
-        elif not bound:
-            line += "\n  ALERTA: no se encontró módulo compatible instalado para este modalias."
-        if bound:
-            path, firmware, owner = module_info(bound)
-            if owner:
-                line += f"\n  Paquete del módulo: {owner}"
-            if path:
-                line += f"\n  Módulo: {path}"
-            missing = [item for item in firmware if not firmware_file_exists(item)]
-            if missing:
-                line += "\n  Firmware que falta: " + ", ".join(missing[:12])
-        lines.append(line)
-    return lines, vendors
+def is_newer(installed: str, candidate: str) -> bool:
+    if installed in ("", "(no instalado)", "(none)") or candidate.startswith("(") or installed == candidate:
+        return False
+    return bool(shutil.which("dpkg")) and subprocess.run(
+        ["dpkg", "--compare-versions", candidate, "gt", installed], check=False
+    ).returncode == 0
 
-
-def usb_report() -> list[str]:
-    lines: list[str] = []
-    for dev in sorted(Path("/sys/bus/usb/devices").glob("*")):
-        vendor = read(dev / "idVendor").lower()
-        product = read(dev / "idProduct").lower()
-        if not vendor or not product:
-            continue
-        modalias = read(dev / "modalias")
-        bound = ""
-        try:
-            if (dev / "driver").exists():
-                bound = (dev / "driver").resolve().name
-        except OSError:
-            pass
-        for interface in sorted(dev.parent.glob(dev.name + ":*")):
-            try:
-                if (interface / "driver").exists():
-                    bound = (interface / "driver").resolve().name
-                    break
-            except OSError:
-                pass
-        candidates = resolve_modules(modalias)
-        line = f"USB {dev.name} [{vendor}:{product}] — Activo: {bound or 'sin driver de dispositivo'}"
-        if candidates:
-            line += "\n  Módulos compatibles: " + ", ".join(candidates[:8])
-        lines.append(line)
-    return lines
-
-
-def suggested_firmware(vendors: set[str] | None = None) -> list[str]:
-    """Choose firmware packages from actual kernel module aliases, not OEM name alone."""
-    suggestions: set[str] = set()
-    modules: set[str] = set()
-    gpu_present = False
-
+def inventory():
+    report, modules, gpu = [], set(), False
     for dev in sorted(Path("/sys/bus/pci/devices").glob("*")):
-        modalias = read(dev / "modalias")
-        active = ""
-        try:
-            if (dev / "driver" / "module").exists():
-                active = (dev / "driver" / "module").resolve().name
-            elif (dev / "driver").exists():
-                active = (dev / "driver").resolve().name
-        except OSError:
-            pass
+        vendor = read(dev / "vendor").removeprefix("0x").lower()
+        device = read(dev / "device").removeprefix("0x").lower()
+        cls = read(dev / "class").removeprefix("0x")
+        if cls.startswith("03"): gpu = True
+        active = active_module(dev)
+        candidates = resolve_alias(read(dev / "modalias"))
+        if active: modules.add(active)
+        modules.update(candidates)
+        label = output(["lspci", "-Dnn", "-s", dev.name], 5).splitlines()
+        line = f"PCI {dev.name} [{vendor}:{device}] — {label[0] if label else 'Dispositivo PCI'}"
+        line += f"\n  Driver activo: {active or 'ninguno'}"
         if active:
-            modules.add(active)
-        modules.update(resolve_modules(modalias))
-        class_id = read(dev / "class").removeprefix("0x")
-        if class_id.startswith("03"):
-            gpu_present = True
-
+            version, filename, firmware = module_details(active)
+            line += f"\n  Versión del módulo: {version}"
+            if filename:
+                line += f"\n  Archivo: {filename}"
+                owner = output(["dpkg-query", "-S", filename], 5).splitlines()
+                if owner: line += f"\n  Paquete propietario: {owner[0].split(':', 1)[0]}"
+            missing = [f for f in firmware if not firmware_exists(f)]
+            if missing: line += "\n  Firmware no encontrado: " + ", ".join(missing[:8])
+        if candidates: line += "\n  Candidatos modalias: " + ", ".join(candidates[:8])
+        report.append(line)
     for dev in sorted(Path("/sys/bus/usb/devices").glob("*")):
-        modalias = read(dev / "modalias")
-        if modalias:
-            modules.update(resolve_modules(modalias))
-        try:
-            for interface in sorted(dev.parent.glob(dev.name + ":*")):
-                if (interface / "driver" / "module").exists():
-                    modules.add((interface / "driver" / "module").resolve().name)
-                elif (interface / "driver").exists():
-                    modules.add((interface / "driver").resolve().name)
-        except OSError:
-            pass
+        vid, pid = read(dev / "idVendor"), read(dev / "idProduct")
+        if not vid or not pid: continue
+        active = active_module(dev)
+        candidates = resolve_alias(read(dev / "modalias"))
+        interfaces = sorted(Path("/sys/bus/usb/devices").glob(dev.name + ":*"))
+        interface_lines = []
+        for interface in interfaces:
+            int_active = active_module(interface)
+            int_candidates = resolve_alias(read(interface / "modalias"))
+            if int_active: modules.add(int_active)
+            modules.update(int_candidates)
+            if int_active or int_candidates:
+                interface_lines.append(f"{interface.name}: activo={int_active or 'ninguno'}; candidatos={','.join(int_candidates[:5])}")
+        if active: modules.add(active)
+        modules.update(candidates)
+        report.append(f"USB {dev.name} [{vid}:{pid}] — Driver: {active or 'módulo por interfaz/clase'}" +
+                      (f"\n  Candidatos: {', '.join(candidates[:6])}" if candidates else "") +
+                      ("\n  Interfaces: " + " | ".join(interface_lines) if interface_lines else ""))
+    return report, modules, gpu
 
+def selected_packages(modules: set[str], gpu: bool) -> list[str]:
+    chosen = set()
     for module in modules:
-        mapped = False
-        for prefixes, package_names in MODULE_FIRMWARE_PACKAGES:
-            if any(module.startswith(prefix) for prefix in prefixes):
-                suggestions.update(package_names)
-                mapped = True
-        # For less common in-tree drivers, install Debian's generic firmware
-        # bundle only when modinfo explicitly requests a file that is absent.
-        if not mapped and shutil.which("modinfo"):
-            fw_text = output(["modinfo", "-F", "firmware", module], 5)
-            requested = [x.strip() for x in fw_text.splitlines()
-                         if x.strip() and not x.lower().startswith(("modinfo:", "no se pudo"))]
-            if any(not firmware_file_exists(item) for item in requested):
-                suggestions.add("firmware-misc-nonfree")
+        for prefixes, packages in RULES:
+            if any(module.startswith(prefix) for prefix in prefixes): chosen.update(packages)
+    if gpu: chosen.update(GRAPHICS)
+    cpu = read(Path("/proc/cpuinfo"))
+    if "GenuineIntel" in cpu: chosen.add("intel-microcode")
+    if "AuthenticAMD" in cpu: chosen.add("amd64-microcode")
+    vendor = read(Path("/sys/class/dmi/id/sys_vendor")).upper()
+    product = read(Path("/sys/class/dmi/id/product_name")).upper()
+    board = read(Path("/sys/class/dmi/id/board_name")).upper()
+    if "ASUS" in vendor and "X1502VA" in (product + " " + board):
+        chosen.update(("firmware-mediatek", "firmware-intel-graphics",
+                       "firmware-sof-signed", "firmware-intel-sound", "intel-microcode"))
+    for module in modules:
+        _version, _filename, firmware = module_details(module)
+        if any(not firmware_exists(blob) for blob in firmware):
+            chosen.add("firmware-misc-nonfree")
+    return sorted(chosen)
 
-    if gpu_present:
-        suggestions.update(GRAPHICS_PACKAGES)
-
-    cpuinfo = read(Path("/proc/cpuinfo"))
-    if "GenuineIntel" in cpuinfo:
-        suggestions.add("intel-microcode")
-    elif "AuthenticAMD" in cpuinfo:
-        suggestions.add("amd64-microcode")
-
-    return sorted(suggestions)
-
-
-def scan() -> int:
-    vendor = read(Path("/sys/class/dmi/id/sys_vendor"), "Fabricante OEM desconocido")
-    model = read(Path("/sys/class/dmi/id/product_name"), "Modelo no disponible")
-    board = read(Path("/sys/class/dmi/id/board_name"), "Placa no identificada")
-    bios = read(Path("/sys/class/dmi/id/bios_version"), "BIOS no disponible")
-    print("NOVAOS — DIAGNÓSTICO DE DRIVERS POR HARDWARE ID")
-    print(f"Equipo: {vendor} {model}\nPlaca: {board}\nBIOS: {bios}\nKernel: {os.uname().release}\n")
-    pci, vendors = pci_report()
-    print("=== PCI / PCIe: IDs exactos y módulos del kernel ===")
-    print("\n\n".join(pci) if pci else "No se pudieron enumerar dispositivos PCI.")
-    print("\n=== USB ===")
-    usb = usb_report()
-    print("\n".join(usb) if usb else "No se encontraron dispositivos USB enumerables.")
-    suggestions = suggested_firmware(vendors)
-    print("\n=== Paquetes compatibles sugeridos según módulos detectados ===")
-    print(", ".join(suggestions) if suggestions else "No hay coincidencias directas en el catálogo local.")
-    if shutil.which("journalctl"):
-        logs = output(["journalctl", "-k", "-b", "--no-pager"], 15)
-        missing = [line for line in logs.splitlines() if FW_ERRORS.search(line)]
-        print("\n=== Errores de carga de firmware registrados por el kernel ===")
-        print("\n".join(missing[-25:]) if missing else "No se detectaron errores explícitos de firmware en el registro actual.")
-    print("\n=== Canales de actualización confiables ===")
-    print("1. Debian stable (APT firmado): controladores, firmware y microcódigo elegidos por módulos detectados.")
-    print("2. Debian trixie-backports (APT firmado): kernel/Mesa más recientes.")
-    print("3. LVFS mediante fwupd: BIOS/UEFI y firmware de dispositivos solo si el OEM publica una cápsula compatible.")
-    print("No se instalan .exe, .run, módulos DKMS sin firma ni BIOS de otro modelo.")
-    upper = vendor.upper()
-    for brand, url in OEM_PORTALS:
-        if brand in upper:
-            print(f"\nPortal oficial del fabricante para consulta manual: {url}")
-            print(f"Seleccionar exactamente el modelo {model}; no instalar firmware de otro SKU.")
-            break
-    print("\nNOTA: la placa base no suele tener un paquete único de drivers. Linux usa drivers del kernel para cada chip PCI/USB/ACPI.")
+def versions() -> int:
+    devices, modules, gpu = inventory()
+    print("NOVAOS — INVENTARIO Y VERSIONES OFICIALES")
+    print("Kernel activo:", os.uname().release)
+    print("\n=== Componentes PCI/USB ===")
+    print("\n\n".join(devices) if devices else "Inventario no disponible.")
+    print("\n=== Versión instalada frente al candidato oficial APT ===")
+    packages = sorted(set(selected_packages(modules, gpu)) | set(BASE_PACKAGES))
+    for package in packages:
+        installed, candidate = package_policy(package)
+        if installed == candidate and not candidate.startswith("("): status = "AL DÍA"
+        elif is_newer(installed, candidate): status = "ACTUALIZACIÓN DISPONIBLE"
+        else: status = "SIN CANDIDATO / NO INSTALADO"
+        print(f"{package}: instalada={installed} | oficial={candidate} | {status}")
+    print("\nDrivers integrados en el kernel heredan la versión de ese kernel. El firmware se versiona por paquete.")
     return 0
 
+def scan() -> int:
+    vendor = read(Path("/sys/class/dmi/id/sys_vendor"), "OEM desconocido")
+    model = read(Path("/sys/class/dmi/id/product_name"), "Modelo no identificado")
+    bios = read(Path("/sys/class/dmi/id/bios_version"), "No disponible")
+    print(f"Equipo: {vendor} {model}\nBIOS/UEFI: {bios}\n")
+    versions()
+    if shutil.which("journalctl"):
+        errors = [x for x in output(["journalctl", "-k", "-b", "--no-pager"], 20).splitlines() if FW_ERROR.search(x)]
+        print("\n=== Errores recientes de firmware ===")
+        print("\n".join(errors[-20:]) if errors else "Sin errores de firmware registrados.")
+    return 0
 
-def package_available(package: str, suite: str = "trixie") -> bool:
-    try:
-        result = run(["apt-cache", "policy", package], 15)
-        text = result.stdout + result.stderr
-        if "Candidate: (none)" in text:
-            return False
-        return "Candidate:" in text
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-
-
-def require_root() -> None:
-    if os.geteuid() != 0:
-        raise SystemExit("Se requiere autorización administrativa (pkexec).")
-
+def require_root():
+    if os.geteuid() != 0: raise SystemExit("Se requiere autorización administrativa.")
 
 def update_drivers() -> int:
     require_root()
-    if not shutil.which("apt-get"):
-        raise SystemExit("APT no está disponible.")
-    result = run(["apt-get", "update"], 900)
-    print(result.stdout, end="")
-    if result.returncode:
-        print(result.stderr, file=sys.stderr)
-        return result.returncode
-
-    selected = suggested_firmware()
-    available = [p for p in selected if package_available(p)]
-    unavailable = sorted(set(selected) - set(available))
-    if unavailable:
-        print("Se omiten paquetes que no existen en los repositorios habilitados: " + ", ".join(unavailable))
+    env = os.environ.copy()
+    env["DEBIAN_FRONTEND"] = "noninteractive"
+    result = subprocess.run(["apt-get", "-o", "DPkg::Lock::Timeout=300", "update"], env=env)
+    if result.returncode: return result.returncode
+    _devices, modules, gpu = inventory()
+    packages = sorted(set(selected_packages(modules, gpu)) | set(BASE_PACKAGES))
+    available = []
+    for package in packages:
+        _installed, candidate = package_policy(package)
+        if not candidate.startswith("("): available.append(package)
+        else: print(f"Se omite {package}: no tiene candidato en APT.")
+    if not available:
+        print("No se encontraron paquetes de driver/firmware aplicables.")
+        return 0
+    kernel_policy = output(["apt-cache", "policy", "linux-image-amd64"], 10)
+    if "trixie-backports" in kernel_policy and "linux-image-amd64" in available:
+        result = subprocess.run(["apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y",
+            "--no-install-recommends", "-t", "trixie-backports", "linux-image-amd64"], env=env)
+        if result.returncode: return result.returncode
+        available.remove("linux-image-amd64")
     if available:
-        result = run(["apt-get", "install", "-y", "--no-install-recommends", "-t", "trixie", *available], 1800)
-        print(result.stdout, end="")
-        print(result.stderr, file=sys.stderr, end="")
-        if result.returncode:
-            return result.returncode
-    else:
-        print("No hay paquetes de firmware adicionales para los módulos detectados; se conserva el stack actual.")
-    backports = output(["apt-cache", "policy", "linux-image-amd64"], 15)
-    if "trixie-backports" in backports:
-        result = run(["apt-get", "install", "-y", "--no-install-recommends", "-t", "trixie-backports",
-                      "linux-image-amd64", "mesa-vulkan-drivers", "libgl1-mesa-dri"], 1800)
-        print(result.stdout, end="")
-        print(result.stderr, file=sys.stderr, end="")
-        if result.returncode:
-            return result.returncode
-    else:
-        print("No hay candidato de kernel trixie-backports; se conserva el kernel Debian estable.")
-    print("\nActualización del stack de hardware completada.")
-    print("Reinicia para cargar el kernel/módulos nuevos. No se ha flasheado la BIOS.")
+        result = subprocess.run(["apt-get", "-o", "DPkg::Lock::Timeout=300", "install", "-y",
+            "--no-install-recommends", *available], env=env)
+        if result.returncode: return result.returncode
+    print("\nDrivers, firmware, microcódigo y gráficos actualizados desde repositorios Debian firmados.")
+    print("Reinicia para cargar un kernel nuevo. Este proceso nunca flashea BIOS/UEFI.")
+    return 0
+
+def manual_guide() -> int:
+    devices, _modules, _gpu = inventory()
+    vendor = read(Path("/sys/class/dmi/id/sys_vendor"), "OEM desconocido")
+    model = read(Path("/sys/class/dmi/id/product_name"), "modelo no identificado")
+    print("NOVAOS — GUÍA PARA COMPONENTES SIN DRIVER AUTOMÁTICO")
+    print(f"Equipo: {vendor} {model}")
+    print("\n=== Dispositivos detectados ===")
+    print("\n\n".join(devices) if devices else "Inventario no disponible.")
+    if any("[04f3:0c90]" in item.lower() for item in devices):
+        print("\n=== Lector de huellas ELAN 04f3:0c90 ===")
+        print("Este ID no figura en la lista oficial de dispositivos soportados por libfprint.")
+        print("NOVAOS lo marca como NO SOPORTADO automáticamente; usa contraseña para iniciar sesión.")
+        print("No instales módulos DKMS ni controladores de terceros no verificados: pueden romper Secure Boot.")
+        print("Lista oficial: https://fprint.freedesktop.org/supported-devices.html")
+    print("\n=== Procedimiento seguro ===")
+    print("1. Copia el ID PCI [vvvv:dddd] o USB [vvvv:pppp] del dispositivo sin driver.")
+    print("2. Ejecuta: sudo novaos-driver-manager scan")
+    print("3. Revisa el módulo activo/candidato y el firmware que declara modinfo.")
+    print("4. Actualiza kernel y firmware desde Debian firmado: sudo novaos-driver-manager drivers-update")
+    print("5. Si no hay módulo, busca el ID exacto en Linux Hardware y la documentación del kernel.")
+    print("6. Confirma el chip/variante en el portal oficial del OEM.")
+    print("7. Un .exe/.msi/.inf de Windows no se ejecuta en Linux ni se instala con Wine.")
+    print("8. Evita DKMS/módulos externos sin auditar; pueden romper Secure Boot y el perfil EAC.")
+    print("\nFuentes:")
+    print("Debian: https://packages.debian.org/")
+    print("Kernel: https://www.kernel.org/doc/html/latest/")
+    print("IDs y reportes Linux: https://linux-hardware.org/")
+    print("ASUS X1502VA: https://www.asus.com/co/laptops/for-home/vivobook/vivobook-15-x1502/helpdesk_bios?model2Name=X1502VA")
+    print("\nCuando no exista un driver Linux upstream ni firmware compatible, NOVA lo informa como NO SOPORTADO.")
     return 0
 
 
-def firmware_check() -> int:
+def fw_command(mode: str) -> int:
     if not shutil.which("fwupdmgr"):
-        raise SystemExit("fwupd no está instalado; instala el paquete fwupd desde Debian.")
-    refresh = run(["fwupdmgr", "refresh", "--force"], 300)
-    print(refresh.stdout, end="")
-    print(refresh.stderr, file=sys.stderr, end="")
-    if refresh.returncode:
-        print("No se pudo actualizar el catálogo LVFS; comprueba Internet y la configuración de fwupd.")
-    print("\n=== Dispositivos y versiones de firmware ===")
-    print(output(["fwupdmgr", "get-devices"], 60))
-    print("\n=== Remotos de firmware configurados y confiables ===")
-    print(output(["fwupdmgr", "get-remotes"], 60))
-    print("\n=== Actualizaciones ofrecidas y compatibles ===")
-    print(output(["fwupdmgr", "get-updates"], 120))
-    print("\nfwupd solo muestra versiones que coinciden con los GUID/CHID y metadatos firmados del dispositivo.")
-    return 0
-
-
-def firmware_update() -> int:
+        print("fwupd no está instalado.")
+        return 1
+    if mode == "check":
+        for args in (["fwupdmgr", "refresh", "--force"], ["fwupdmgr", "get-devices"], ["fwupdmgr", "get-updates"]):
+            r = run(args, 120)
+            if r.stdout: print(r.stdout, end="")
+            if r.stderr: print(r.stderr, file=sys.stderr, end="")
+        return 0
     require_root()
-    if not shutil.which("fwupdmgr"):
-        raise SystemExit("fwupd no está instalado.")
-    print("Se instalarán únicamente las actualizaciones que fwupd/LVFS declara compatibles.")
-    print("Conecta el cargador, conserva Secure Boot activo y no apagues durante una actualización.")
-    result = run(["fwupdmgr", "update"], 1800)
-    print(result.stdout, end="")
-    print(result.stderr, file=sys.stderr, end="")
-    return result.returncode
+    print("Solo se instalarán cápsulas que fwupd/LVFS declare compatibles. Conecta el cargador.")
+    r = run(["fwupdmgr", "update"], 1800)
+    if r.stdout: print(r.stdout, end="")
+    if r.stderr: print(r.stderr, file=sys.stderr, end="")
+    return r.returncode
 
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description="NOVAOS hardware-aware driver and firmware updater")
-    sub = parser.add_subparsers(dest="area", required=True)
-    sub.add_parser("scan", help="Identifica hardware PCI/USB y módulos candidatos por modalias")
-    sub.add_parser("drivers-update", help="Actualiza kernel, firmware y Mesa desde Debian firmado")
-    fw = sub.add_parser("firmware", help="Comprueba o instala cápsulas LVFS/fwupd")
-    fw.add_argument("action", choices=("check", "update"))
+def main():
+    parser = argparse.ArgumentParser(description="NOVAOS hardware-aware driver updater")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("scan")
+    sub.add_parser("versions")
+    sub.add_parser("manual-guide")
+    sub.add_parser("drivers-update")
+    fw = sub.add_parser("firmware")
+    fw.add_argument("mode", choices=("check", "update"))
     args = parser.parse_args()
-    if args.area == "scan":
-        return scan()
-    if args.area == "drivers-update":
-        return update_drivers()
-    if args.area == "firmware":
-        return firmware_check() if args.action == "check" else firmware_update()
+    if args.cmd == "scan": return scan()
+    if args.cmd == "versions": return versions()
+    if args.cmd == "manual-guide": return manual_guide()
+    if args.cmd == "drivers-update": return update_drivers()
+    if args.cmd == "firmware": return fw_command(args.mode)
     return 2
 
-
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
+    try: raise SystemExit(main())
     except (OSError, subprocess.TimeoutExpired) as exc:
-        print(f"Error del gestor NOVAOS: {exc}", file=sys.stderr)
+        print(f"Error NOVAOS Updater: {exc}", file=sys.stderr)
         raise SystemExit(1)

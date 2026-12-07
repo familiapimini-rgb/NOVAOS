@@ -2,7 +2,7 @@ name: NOVAOS 2.0 Minimal Secure Boot ISO
 
 on:
   push:
-    branches: [novaos-secureboot-eac]
+    branches: [novaos-secureboot-eac, novaos-macos-lite]
     paths:
       - ".github/workflows/build-novaos-minimal.yml"
       - ".github/workflows/build-novaos-flow.yml"
@@ -13,6 +13,7 @@ on:
       - "scripts/novaos-eac-check"
       - "desktop/nova-minimal/**"
       - "desktop/nova-hardware/**"
+      - "scripts/novaos-asus-bios"
       - "docs/NOVAOS-BASIC-GAMING-INSTALL.md"
   workflow_dispatch:
 
@@ -25,7 +26,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,8 +34,8 @@ jobs:
       - name: Validate minimal desktop and boot tooling
         run: |
           set -Eeuo pipefail
-          bash -n scripts/build-novaos-minimal.sh scripts/test-novaos-minimal-iso.sh scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart
-          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py
+          bash -n scripts/build-novaos-minimal.sh scripts/test-novaos-minimal-iso.sh scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart desktop/nova-hardware/novaos-epic-setup
+          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py desktop/nova-hardware/novaos-driver-manager desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl desktop/nova-hardware/novaos-asus-bios
           python3 -c 'import json; json.load(open("desktop/nova-minimal/waybar.jsonc", encoding="utf-8"))'
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("desktop/nova-minimal/labwc-rc.xml")'
           grep -Fq 'NOVA_SIGNED_EFI_SOURCE' scripts/novaos-xorriso.py
@@ -43,6 +44,8 @@ jobs:
           grep -Fq 'shim-helpers-amd64-signed' scripts/build-novaos-minimal.sh
           grep -Fq 'trixie-backports' scripts/build-novaos-minimal.sh
           grep -Fq 'firmware-mediatek' scripts/build-novaos-minimal.sh
+          grep -Fq 'gir1.2-gtk-4.0' scripts/build-novaos-minimal.sh
+          grep -Fq 'novaos-asus-bios' scripts/build-novaos-minimal.sh
           grep -Fq 'labwc waybar wofi' scripts/build-novaos-minimal.sh
           grep -Fq '"name": "nova-top"' desktop/nova-minimal/waybar.jsonc
           grep -Fq '"name": "nova-dock"' desktop/nova-minimal/waybar.jsonc
@@ -66,12 +69,23 @@ jobs:
             debootstrap debian-archive-keyring squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
             mtools dosfstools sbsigntool gdisk zstd rsync
       - name: Build NOVAOS minimal Debian live system
+        id: build_iso
         run: |
           set -Eeuo pipefail
           chmod 0755 scripts/build-novaos-minimal.sh scripts/novaos-xorriso.py scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart
           sudo ./scripts/build-novaos-minimal.sh
           sudo chown -R "$(id -u):$(id -g)" output
           df -h "$GITHUB_WORKSPACE"
+      - name: Preserve ISO for diagnosis (not a verified release)
+        if: always() && steps.build_iso.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVAOS-2.0.0-amd64-UNVERIFIED-${{ github.run_number }}
+          path: |
+            output/NOVAOS-2.0.0-amd64.iso
+            output/NOVAOS-2.0.0-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 7
       - name: Static QA of actual ISO
         run: |
           set -Eeuo pipefail
@@ -79,7 +93,7 @@ jobs:
           ./scripts/test-novaos-minimal-iso.sh output/NOVAOS-2.0.0-amd64.iso
           (cd output && sha256sum -c NOVAOS-2.0.0-amd64.iso.sha256)
       - name: Publish verified NOVAOS 2.0 preview
-        if: github.ref == 'refs/heads/novaos-secureboot-eac' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/novaos-macos-lite' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

@@ -29,7 +29,8 @@ def main():
     if not efi_relative or efi_relative.startswith("--"):
         fail("invalid EFI boot image path")
 
-    # Remove only the in-filesystem ESP partition declaration; retain El Torito.
+    # Keep the native ESP declaration. xorriso exposes this signed FAT image
+    # as a GPT EFI System Partition, so no duplicate appended copy is needed.
     filtered = []
     found_embedded_esp = False
     i = 0
@@ -38,6 +39,7 @@ def main():
             if i + 1 >= len(args) or args[i + 1] != "--efi-boot-image":
                 fail("unexpected -efi-boot-part arguments")
             found_embedded_esp = True
+            filtered.extend(args[i:i + 2])
             i += 2
             continue
         filtered.append(args[i])
@@ -71,14 +73,13 @@ def main():
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text("/" + relative + "\n", encoding="utf-8")
 
-    # Native settings precede -as mkisofs; appended partition is the last emulation option.
+    # The preserved -efi-boot-part --efi-boot-image option exposes this
+    # signed FAT image directly as the GPT ESP. Do not append a duplicate.
     rewritten = [
         "-boot_image", "any", "partition_offset=16",
-        "-boot_image", "any", "appended_part_as=gpt",
         *filtered,
-        "-append_partition", "2", "0xef", str(matches[0]),
     ]
-    print("Building ISO with Debian-signed EFI and separate GPT ESP", flush=True)
+    print("Building ISO with Debian-signed El Torito image exposed as GPT ESP", flush=True)
     os.execv(real, [real, *rewritten])
 
 if __name__ == "__main__":

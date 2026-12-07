@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Official ASUS X1502VA BIOS checker/downloader. This tool never flashes firmware."""
+from __future__ import annotations
+import hashlib, html, os, re, sys, urllib.request, zipfile
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+MODEL = "X1502VA"
+SUPPORT = "https://www.asus.com/co/laptops/for-home/vivobook/vivobook-15-x1502/helpdesk_bios?model2Name=X1502VA"
+EZ_GUIDE = "https://www.asus.com/support/faq/1008859/"
+MAX_BYTES = 60 * 1024 * 1024
+
+def read(path):
+    try: return Path(path).read_text(encoding="utf-8", errors="replace").strip()
+    except OSError: return ""
+
+def digits(value):
+    matches = re.findall(r"\d{3,4}", value)
+    return (int(matches[-1]),) if matches else ()
+
+def parse_latest(page):
+    source = html.unescape(page).replace("\\/", "/").replace("\\u0026", "&")
+    for label in ("BIOS for ASUS EZ Flash Utility", "BIOS for ASUS EZ Flash"):
+        pos = source.lower().find(label.lower())
+        if pos < 0: continue
+        segment = source[pos:pos + 14000]
+        found = re.findall(r"(?:Version|Versi[oó]n)\s*[:\" ]+\s*([0-9]{3,4})", segment, re.I)
+        if not found: continue
+        digest = re.search(r"SHA-?256\s*[:：\" ]+\s*([A-Fa-f0-9]{64})", segment, re.I)
+        candidates = re.findall(r"https?://[^\"'<>\\\s]+", segment)
+        candidates += re.findall(r"https?://[^\"'<>\\\s]+", source)
+        direct = next((unquote(u).rstrip("\\,}") for u in candidates
+            if (urlparse(unquote(u)).hostname or "").lower().endswith("asus.com")
+            and re.search(r"\.(zip|cap)(?:\?|$)", unquote(u), re.I)), "")
+        return found[0], digest.group(1).lower() if digest else "", direct
+    return "", "", ""
+
+def verify_model():
+    vendor = read("/sys/class/dmi/id/sys_vendor").upper()
+    product = read("/sys/class/dmi/id/product_name").upper()
+    board = read("/sys/class/dmi/id/board_name").upper()
+    bios = read("/sys/class/dmi/id/bios_version")
+    if "ASUS" not in vendor or MODEL not in (product + " " + board):
+        print("Comprobador exclusivo del ASUS VivoBook X1502VA.")
+        print(f"Detectado: {vendor or 'OEM desconocido'} / {product or board or 'modelo desconocido'}")
+        raise SystemExit(3)
+    return bios
+
+def fetch():
+    request = urllib.request.Request(SUPPORT, headers={"User-Agent": "NOVAOS-Hardware-Center/2.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        host = (urlparse(response.geturl()).hostname or "").lower()
+        if host != "asus.com" and not host.endswith(".asus.com"):
+            raise RuntimeError("La página redirigió fuera de los dominios ASUS.")
+        return response.read(8 * 1024 * 1024).decode("utf-8", "replace")
+
+def check():
+    current = verify_model()
+    remote, digest, url = parse_latest(fetch())
+    if not remote:
+        print("No se pudieron leer metadatos de la página ASUS en esta sesión.")
+        print("Consulta oficial: " + SUPPORT)
+        return 2
+    print(f"Equipo: ASUS VivoBook {MODEL}")
+    print(f"BIOS instalada: {current or 'no disponible'}")
+    print(f"Última BIOS EZ Flash publicada: {remote}")
+    print("Fuente: soporte oficial ASUS para el modelo exacto.")
+    if digest: print("SHA-256 de ASUS: " + digest)
+    else: print("ASUS no publicó un SHA-256 legible; se bloqueará la descarga automática.")
+    if digits(remote) <= digits(current):
+        print("ESTADO: AL DÍA. No se descarga ni se propone downgrade.")
+        return 0
+    print("ESTADO: HAY UNA VERSIÓN MÁS NUEVA.")
+    print("URL directa ASUS disponible." if url else "No hay URL de descarga directa verificable en la página.")
+    return 1
+
+def download():
+    current = verify_model()
+    remote, expected, url = parse_latest(fetch())
+    if not remote:
+        print("Sin metadatos verificables; no se descargó nada.")
+        print(SUPPORT)
+        return 2
+    if digits(remote) <= digits(current):
+        print(f"BIOS {current}; versión oficial más reciente {remote}. No hace falta descargar.")
+        return 0
+    host = (urlparse(url).hostname or "").lower()
+    if not expected or not url or not (host == "asus.com" or host.endswith(".asus.com")):
+        print("DESCARGA BLOQUEADA: se requieren URL oficial ASUS y SHA-256 de ASUS.")
+        print("Página oficial: " + SUPPORT)
+        return 4
+    request = urllib.request.Request(url, headers={"User-Agent": "NOVAOS-Hardware-Center/2.0"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = response.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        print("DESCARGA BLOQUEADA: tamaño mayor al límite permitido.")
+        return 5
+    actual = hashlib.sha256(data).hexdigest()
+    if actual.lower() != expected.lower():
+        print("ERROR: SHA-256 no coincide. Archivo descartado.")
+        return 6
+    folder = Path("/var/cache/novaos/firmware") if os.geteuid() == 0 else Path.home() / "Downloads" / "NOVAOS-BIOS"
+    folder.mkdir(parents=True, exist_ok=True)
+    archive = folder / f"X1502VA-BIOS-{remote}-EZFlash.zip"
+    archive.write_bytes(data)
+    cap_file = None
+    if zipfile.is_zipfile(archive):
+        with zipfile.ZipFile(archive) as zf:
+            members = [m for m in zf.infolist() if m.filename.upper().endswith(".CAP") and not m.is_dir()]
+            if members:
+                item = members[0]
+                if "/" in item.filename or "\\" in item.filename or item.file_size > MAX_BYTES:
+                    raise RuntimeError("Entrada ZIP inesperada o insegura.")
+                cap_file = folder / Path(item.filename).name
+                cap_file.write_bytes(zf.read(item))
+    print("Archivo descargado y verificado: " + str(archive))
+    print("SHA-256: " + actual)
+    if cap_file: print("BIOS CAP extraída: " + str(cap_file))
+    print("NOVAOS no flashea la BIOS; utiliza la utilidad ASUS EZ Flash 3.")
+    return 0
+
+def guide():
+    verify_model()
+    print("GUÍA ASUS VIVOBOOK X1502VA — EZ FLASH 3")
+    print("1. Conecta el cargador, respalda tus datos y guarda la clave de recuperación BitLocker.")
+    print("2. Descarga solo 'BIOS for ASUS EZ Flash Utility' desde soporte X1502VA.")
+    print("3. Extrae el ZIP y copia el .CAP a una memoria USB FAT32.")
+    print("4. Apaga. Mantén F2 y pulsa encendido para abrir BIOS Setup.")
+    print("5. Pulsa F7 si hace falta Advanced Mode. Abre Advanced > ASUS EZ Flash 3 Utility.")
+    print("6. Selecciona la USB y el .CAP. Confirma solo si el modelo/versión coinciden.")
+    print("7. Mantén cargador conectado y batería >=20 %. No apagues, suspendas ni cierres la tapa.")
+    print("8. Al terminar, comprueba de nuevo la versión de BIOS.")
+    print("ASUS indica que no se permite downgrade. No uses el BIOS Update for Windows con Wine.")
+    print("Ayuda oficial: " + EZ_GUIDE)
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if action == "check": return check()
+    if action == "download": return download()
+    if action == "guide": guide(); return 0
+    print("Uso: novaos-asus-bios check|download|guide")
+    return 2
+
+if __name__ == "__main__":
+    try: raise SystemExit(main())
+    except Exception as exc:
+        print(f"NOVAOS BIOS: {exc}", file=sys.stderr)
+        raise SystemExit(1)

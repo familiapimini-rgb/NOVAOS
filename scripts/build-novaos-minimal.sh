@@ -76,7 +76,7 @@ chroot "$CH" apt-get update
 chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   systemd-sysv systemd-timesyncd udev kmod dbus dbus-user-session sudo locales tzdata \
   live-boot live-config live-config-systemd initramfs-tools \
-  intel-microcode amd64-microcode \
+  intel-microcode \
   grub-common grub2-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed \
   shim-signed shim-helpers-amd64-signed mokutil efibootmgr tpm2-tools \
   labwc waybar wofi foot pcmanfm xwayland swaybg swayidle swaylock \
@@ -89,17 +89,16 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 mesa-va-drivers intel-media-va-driver \
   libgl1-mesa-dri:i386 mesa-vulkan-drivers:i386 libvulkan1:i386 \
   firmware-linux-free firmware-misc-nonfree firmware-intel-graphics firmware-mediatek \
-  firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 \
-  firmware-amd-graphics firmware-sof-signed \
+  firmware-sof-signed \
   apparmor apparmor-utils bluez procps sbsigntool \
   calamares calamares-settings-debian \
-  fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
-  pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 \
+  fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools wget \
+  pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 \
   fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji
 
 echo "== Install signed Debian backports kernel and current MT7902 firmware"
 chroot "$CH" apt-get install -y --no-install-recommends -t trixie-backports \
-  linux-image-amd64 firmware-mediatek firmware-intel-graphics firmware-misc-nonfree
+  linux-image-amd64 firmware-mediatek firmware-intel-graphics firmware-intel-sound firmware-misc-nonfree
 
 rm -f "$CH/usr/sbin/policy-rc.d"
 
@@ -167,6 +166,11 @@ install -m 0755 "$ROOT/scripts/novaos-eac-check" "$CH/usr/local/sbin/novaos-eac-
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-hardware-center.py" "$CH/usr/bin/novaos-hardware-center"
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-driver-manager" "$CH/usr/libexec/novaos-driver-manager"
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-hwctl" "$CH/usr/libexec/novaos-hwctl"
+install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-asus-bios" "$CH/usr/libexec/novaos-asus-bios"
+install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-epic-setup" "$CH/usr/bin/novaos-epic-setup"
+install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.service" "$CH/etc/systemd/system/novaos-driver-update.service"
+install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.timer" "$CH/etc/systemd/system/novaos-driver-update.timer"
+install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-power-limit.service" "$CH/usr/lib/systemd/system/novaos-power-limit.service"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/org.novaos.hardware.policy" "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-hardware-center.desktop" "$CH/usr/share/applications/novaos-hardware-center.desktop"
 
@@ -185,7 +189,7 @@ cat > "$CH/usr/share/applications/novaos-epic-launcher.desktop" <<'EOF'
 Type=Application
 Name=Epic Games Launcher
 Comment=Open the official Epic Games Linux preview launcher page
-Exec=xdg-open https://launcher.epicgames.com/
+Exec=foot -e novaos-epic-setup
 Icon=applications-games
 Terminal=false
 Categories=Game;
@@ -195,7 +199,7 @@ chown -R 1000:1000 "$CH/home/nova"
 chmod 0755 "$CH/home/nova/.config/labwc/autostart"
 
 echo "== Enable only the essential system services"
-chroot "$CH" systemctl enable greetd.service NetworkManager.service systemd-timesyncd.service zramswap.service apparmor.service
+chroot "$CH" systemctl enable greetd.service NetworkManager.service systemd-timesyncd.service zramswap.service apparmor.service novaos-driver-update.timer
 chroot "$CH" systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 chroot "$CH" systemctl disable bluetooth.service 2>/dev/null || true
 chroot "$CH" apt-get clean
@@ -233,6 +237,15 @@ menuentry "NOVAOS 2.0.0 — Safe graphics (gaming security disabled)" {
     initrd /live/initrd.img
 }
 EOF
+
+echo "== Unmount host pseudo-filesystems before compressing the live system"
+cleanup_mounts
+for mount_path in "$CH/dev/pts" "$CH/dev" "$CH/proc" "$CH/sys"; do
+  if mountpoint -q "$mount_path"; then
+    echo "Pseudo-filesystem is still mounted inside chroot: $mount_path" >&2
+    exit 9
+  fi
+done
 
 echo "== Build compressed Debian live filesystem"
 mksquashfs "$CH" "$IMG/live/filesystem.squashfs" -comp xz -Xbcj x86 -b 1M -noappend -quiet
