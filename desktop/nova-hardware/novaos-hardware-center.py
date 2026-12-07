@@ -26,6 +26,7 @@ FIRMWARE_PACKAGES = [
     "firmware-mediatek",
     "firmware-intel-graphics",
     "firmware-sof-signed",
+    "firmware-intel-sound",
     "wireless-regdb",
     "bluez-firmware",
     "intel-microcode",
