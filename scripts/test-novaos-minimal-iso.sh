@@ -65,6 +65,9 @@ required=(
   "usr/libexec/novaos-driver-manager"
   "usr/libexec/novaos-hwctl"
   "usr/local/sbin/novaos-eac-check"
+  "usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin"
+  "usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin"
+  "usr/lib/firmware/mediatek/BT_RAM_CODE_MT7902_1_1_hdr.bin"
   "etc/greetd/config.toml"
   "etc/novaos/waybar.jsonc"
   "etc/novaos/waybar.css"
@@ -107,6 +110,11 @@ has_package() {
 for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor; do
   has_package "$package" amd64 || { echo "Missing installed package: $package:amd64" >&2; exit 17; }
 done
+has_package firmware-mediatek all || { echo "Missing Debian MT7902 firmware package." >&2; exit 17; }
+awk 'BEGIN { RS=""; FS="\\n" } { package=0; installed=0; version=0; for (i=1; i<=NF; i++) { if ($i == "Package: linux-image-amd64") package=1; if ($i == "Status: install ok installed") installed=1; if ($i ~ /^Version: 7\\./) version=1; } if (package && installed && version) found=1; } END { exit !found }' "$TMP/dpkg-status" || {
+  echo "The installed Debian kernel is not the signed 7.x backports line required for MT7902." >&2
+  exit 17
+}
 for package in libvulkan1 libgl1-mesa-dri mesa-vulkan-drivers; do
   has_package "$package" i386 || { echo "Missing 32-bit gaming library: $package:i386" >&2; exit 18; }
 done
