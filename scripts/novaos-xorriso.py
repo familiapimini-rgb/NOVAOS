@@ -76,7 +76,7 @@ def main():
         "-boot_image", "any", "partition_offset=16",
         "-boot_image", "any", "appended_part_as=gpt",
         *filtered,
-        "-append_partition", "2", "0xef", str(matches[0]),
+        "-append_partition", "2", "C12A7328-F81F-11D2-BA4B-00A0C93EC93B", str(matches[0]),
     ]
     print("Building ISO with Debian-signed EFI and separate GPT ESP", flush=True)
     os.execv(real, [real, *rewritten])

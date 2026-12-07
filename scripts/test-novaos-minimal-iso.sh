@@ -21,7 +21,7 @@ if printf '%s\n' "$GPT_REPORT" | grep -Eqi 'overlap|CRC mismatch|invalid GPT|cor
 fi
 ESP_REPORT="$(sgdisk -i 2 "$ISO" 2>&1)" || { printf '%s\n' "$ESP_REPORT" >&2; exit 11; }
 printf '%s\n' "$ESP_REPORT"
-printf '%s\n' "$ESP_REPORT" | grep -Eqi 'EF00|EFI system partition'
+printf '%s\n' "$ESP_REPORT" | grep -Eqi 'C12A7328-F81F-11D2-BA4B-00A0C93EC93B|EF00|EFI system partition'
 
 EFI_INDEX="$(printf '%s\n' "$REPORT" | awk '$1=="El" && $2=="Torito" && $3=="boot" && $4=="img" && $7=="UEFI" {print $6; exit}')"
 [[ -n "$EFI_INDEX" ]] || { echo "UEFI El Torito boot image index not found." >&2; exit 12; }
