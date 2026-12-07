@@ -114,6 +114,13 @@ jobs:
                 freerdp3-dev libwinpr3-dev \
                 gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
                 gnupg gpgv qemu-utils zstd librsvg2-bin jq rsync sbsigntool
+              # Trixie's xorriso 1.5.6 predates the documented
+              # "-append_partition all revoke -" reset needed for safe GPT replay.
+              # Use Debian's signed forky package (1.5.8.pl02) only for ISO authoring.
+              printf '%s\\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/novaos-xorriso-forky.list
+              apt-get update
+              apt-get install -y --no-install-recommends -t forky xorriso
+              xorriso -version | grep -F '1.5.8.pl02'
               git config --global --add safe.directory /workspace
               git config --global --add safe.directory /workspace/vendor/upstream/lordos
               chmod +x scripts/*.sh
@@ -127,7 +134,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file mtools sbsigntool
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools file mtools sbsigntool gdisk
           chmod +x scripts/test-novaos-native-iso.sh
           ./scripts/test-novaos-native-iso.sh output/NOVAOS-1.2.0-amd64.iso
           (cd output && sha256sum -c NOVAOS-1.2.0-amd64.iso.sha256)
