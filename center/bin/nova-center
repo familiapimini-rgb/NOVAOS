@@ -1,0 +1,444 @@
+#!/bin/sh
+# Nova Center — lee el equipo, compara con la ficha oficial y prepara EZ Flash.
+# No escribe la BIOS. ASUS no publica un instalador Linux para el X1502VA.
+set -eu
+
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+SYS=${NOVA_SYS:-/sys}
+PROC_CPU=${NOVA_CPUINFO:-/proc/cpuinfo}
+PROC_MEM=${NOVA_MEMINFO:-/proc/meminfo}
+DRY=${NOVA_DRY:-0}
+
+find_catalog() {
+  if [ -n "${NOVA_CATALOG:-}" ] && [ -f "$NOVA_CATALOG" ]; then
+    printf '%s\n' "$NOVA_CATALOG"
+    return
+  fi
+  for c in \
+    "$HERE/../catalog/x1502va.cat" \
+    /usr/share/nova-center/x1502va.cat \
+    /usr/local/share/nova-center/x1502va.cat
+  do
+    if [ -f "$c" ]; then
+      printf '%s\n' "$c"
+      return
+    fi
+  done
+  echo "nova-center: no está la ficha x1502va.cat" >&2
+  exit 1
+}
+
+kv() {
+  key=$1
+  file=$2
+  line=$(grep -E "^${key}=" "$file" | head -n 1 || true)
+  printf '%s\n' "${line#*=}"
+}
+
+read_id() {
+  name=$1
+  f="$SYS/class/dmi/id/$name"
+  if [ -r "$f" ]; then
+    tr -d '\r' < "$f" | head -n 1
+  else
+    printf '%s\n' "?"
+  fi
+}
+
+bios_number() {
+  # Convención ASUS: el número de tres cifras al final (X1502VA.306 → 306).
+  printf '%s\n' "$1" | tr -d ' \t\r' | sed -n 's/.*\([0-9][0-9][0-9]\)$/\1/p'
+}
+
+sha_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print tolower($1)}'
+  elif command -v sha256 >/dev/null 2>&1; then
+    sha256 -q "$1"
+  else
+    echo "hace falta sha256sum" >&2
+    exit 1
+  fi
+}
+
+lower() {
+  printf '%s\n' "$1" | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz'
+}
+
+is_x1502() {
+  text=$(lower "$1")
+  case "$text" in
+    *x1502va*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd_scan() {
+  catf=$(find_catalog)
+  product=$(read_id product_name)
+  vendor=$(read_id sys_vendor)
+  board=$(read_id board_name)
+  bios_vendor=$(read_id bios_vendor)
+  bios_ver=$(read_id bios_version)
+  bios_date=$(read_id bios_date)
+  bios_rel=$(read_id bios_release)
+  ec=$(read_id ec_firmware_release)
+  sku=$(read_id product_sku)
+  family=$(read_id product_family)
+  cpu="?"
+  if [ -r "$PROC_CPU" ]; then
+    cpu=$(sed -n 's/^model name[[:space:]]*:[[:space:]]*//p' "$PROC_CPU" | head -n 1)
+  fi
+  mem="?"
+  if [ -r "$PROC_MEM" ]; then
+    mem=$(awk '/MemTotal:/ {printf "%d MB", $2/1024}' "$PROC_MEM")
+  fi
+  echo "equipo.vendor=$vendor"
+  echo "equipo.product=$product"
+  echo "equipo.family=$family"
+  echo "equipo.sku=$sku"
+  echo "equipo.board=$board"
+  echo "equipo.cpu=$cpu"
+  echo "equipo.ram=$mem"
+  echo "bios.vendor=$bios_vendor"
+  echo "bios.version=$bios_ver"
+  echo "bios.date=$bios_date"
+  echo "bios.release=$bios_rel"
+  echo "bios.ec=$ec"
+  echo "bios.chip=no expuesto en DMI; nova-center no ejecuta flashrom"
+  if is_x1502 "$product" || is_x1502 "$board" || is_x1502 "$family"; then
+    echo "equipo.ficha=x1502va"
+  else
+    echo "equipo.ficha=desconocida"
+  fi
+  echo "--- pci ---"
+  if [ -n "${NOVA_LSPCI:-}" ] && [ -f "$NOVA_LSPCI" ]; then
+    cat "$NOVA_LSPCI"
+  elif command -v lspci >/dev/null 2>&1; then
+    lspci -nn
+  else
+    echo "(lspci no está instalado)"
+  fi
+  echo "--- modulos ---"
+  if [ -r /proc/modules ] && [ "${NOVA_SKIP_MODULES:-0}" != 1 ]; then
+    awk '{print $1}' /proc/modules | head -n 40
+  elif [ "${NOVA_SKIP_MODULES:-0}" = 1 ]; then
+    echo "(omitidos)"
+  else
+    echo "(sin /proc/modules)"
+  fi
+  echo "catalogo=$(kv catalog_date "$catf")"
+}
+
+cmd_compare() {
+  catf=$(find_catalog)
+  product=$(read_id product_name)
+  board=$(read_id board_name)
+  family=$(read_id product_family)
+  bios_ver=$(read_id bios_version)
+  latest=$(kv bios_latest "$catf")
+  cur=$(bios_number "$bios_ver")
+  echo "ficha.modelo=$(kv model "$catf")"
+  echo "ficha.bios=$latest"
+  echo "ficha.fecha=$(kv bios_date "$catf")"
+  echo "ficha.sha256=$(kv bios_ez_sha256 "$catf")"
+  echo "ficha.consulta=$(kv catalog_date "$catf")"
+  echo "bios.leida=$bios_ver"
+  echo "bios.numero=${cur:-?}"
+  if ! is_x1502 "$product" && ! is_x1502 "$board" && ! is_x1502 "$family"; then
+    if [ "${NOVA_FORCE_MODEL:-}" != "x1502va" ]; then
+      echo "estado=otro-equipo"
+      echo "nota=Esta ficha es solo del X1502VA. No se ofrece su BIOS para $product."
+      return 0
+    fi
+  fi
+  if [ -z "$cur" ]; then
+    echo "estado=bios-desconocida"
+    echo "nota=No pude leer un número de tres cifras en la versión de BIOS."
+    return 0
+  fi
+  if [ "$cur" -lt "$latest" ]; then
+    echo "estado=bios-atras"
+    echo "nota=La BIOS leída ($cur) es anterior a la última oficial confirmada ($latest)."
+  elif [ "$cur" -eq "$latest" ]; then
+    echo "estado=bios-al-dia"
+    echo "nota=El número coincide con la ficha. Confirma en la página de ASUS que no salió una más nueva."
+  else
+    echo "estado=ficha-vieja"
+    echo "nota=Este equipo reporta $cur y la ficha local dice $latest. No uses este SHA."
+  fi
+  echo "linux.drivers=el kernel y linux-firmware. Los paquetes de ASUS de esta ficha son de Windows."
+}
+
+cmd_verify() {
+  file=${1:-}
+  if [ -z "$file" ] || [ ! -f "$file" ]; then
+    echo "uso: nova-center verify ARCHIVO" >&2
+    exit 1
+  fi
+  catf=$(find_catalog)
+  got=$(sha_file "$file")
+  ez=$(kv bios_ez_sha256 "$catf")
+  win=$(kv bios_win_sha256 "$catf")
+  echo "sha256=$got"
+  if [ "$got" = "$ez" ]; then
+    echo "estado=ez-flash-306"
+    echo "nota=Es el paquete BIOS for ASUS EZ Flash Utility 306. Descomprímelo y copia el archivo interno a la raíz del USB."
+  elif [ "$got" = "$win" ]; then
+    echo "estado=windows-306"
+    echo "nota=Este es el instalador de Windows, no el de EZ Flash. No lo copies al USB."
+  else
+    echo "estado=no-coincide"
+    echo "nota=No es el paquete 306 de la ficha. Si ASUS publicó una BIOS más nueva, este SHA ya no sirve."
+  fi
+}
+
+disk_meta() {
+  # imprime: removable size_bytes type
+  dev=$1
+  if [ -n "${NOVA_DISK_META:-}" ]; then
+    printf '%s\n' "$NOVA_DISK_META"
+    return
+  fi
+  if ! command -v lsblk >/dev/null 2>&1; then
+    echo "hace falta lsblk" >&2
+    exit 1
+  fi
+  lsblk -b -ndo RM,SIZE,TYPE "$dev" | head -n 1
+}
+
+cmd_usb_prepare() {
+  dev=${1:-}
+  file=${2:-}
+  if [ -z "$dev" ] || [ -z "$file" ]; then
+    echo "uso: CONFIRM_DEVICE=/dev/sdX nova-center usb-prepare /dev/sdX PAQUETE.zip" >&2
+    exit 1
+  fi
+  case "$dev" in
+    /dev/sd[a-z]|/dev/mmcblk[0-9]) ;;
+    *)
+      echo "dispositivo no aceptado: $dev (solo un disco USB completo, no una partición)" >&2
+      exit 1
+      ;;
+  esac
+  if [ "${CONFIRM_DEVICE:-}" != "$dev" ]; then
+    echo "falta CONFIRM_DEVICE=$dev  (así no se formatea el disco equivocado)" >&2
+    exit 1
+  fi
+  meta=$(disk_meta "$dev")
+  rm=$(printf '%s\n' "$meta" | awk '{print $1}')
+  size=$(printf '%s\n' "$meta" | awk '{print $2}')
+  typ=$(printf '%s\n' "$meta" | awk '{print $3}')
+  if [ "$rm" != "1" ]; then
+    echo "rechazado: $dev no está marcado como extraíble" >&2
+    exit 1
+  fi
+  if [ "$typ" != "disk" ]; then
+    echo "rechazado: $dev no es el disco completo" >&2
+    exit 1
+  fi
+  catf=$(find_catalog)
+  min=$(kv min_usb_bytes "$catf")
+  if [ "$size" -lt "$min" ]; then
+    echo "rechazado: hace falta una USB de al menos 1 GB (esta tiene $size bytes)" >&2
+    exit 1
+  fi
+  cmd_verify "$file" >/tmp/nova-center-verify.$$
+  if ! grep -q '^estado=ez-flash-306$' /tmp/nova-center-verify.$$; then
+    cat /tmp/nova-center-verify.$$ >&2
+    rm -f /tmp/nova-center-verify.$$
+    echo "no se formatea: el archivo no es el paquete EZ Flash 306" >&2
+    exit 1
+  fi
+  rm -f /tmp/nova-center-verify.$$
+  if [ "$DRY" = 1 ]; then
+    echo "plan=formatear $dev en FAT32, etiqueta BIOS, copiar el archivo extraído a la raíz"
+    echo "estado=simulacion"
+    return 0
+  fi
+  if [ "$(id -u)" != 0 ]; then
+    echo "hace falta root para formatear. Repite con sudo, o formatea tú en FAT32." >&2
+    exit 1
+  fi
+  if ! command -v mkfs.vfat >/dev/null 2>&1; then
+    echo "falta mkfs.vfat (paquete dosfstools)" >&2
+    exit 1
+  fi
+  umount "${dev}"* 2>/dev/null || true
+  mkfs.vfat -F 32 -n BIOS "$dev"
+  mnt=$(mktemp -d)
+  mount "$dev" "$mnt"
+  # El SHA oficial es del ZIP. Se extrae y se deja el archivo de BIOS en la raíz.
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -o -j "$file" -d "$mnt"
+  else
+    cp "$file" "$mnt/"
+    echo "aviso=no hay unzip; copié el ZIP. Extrae y deja solo el archivo de BIOS en la raíz." >&2
+  fi
+  sync
+  umount "$mnt"
+  rmdir "$mnt"
+  echo "estado=usb-lista"
+  echo "nota=USB FAT32 lista. Sigue docs/EZ-FLASH.md. El centro no flashea el chip."
+}
+
+cmd_fetch() {
+  catf=$(find_catalog)
+  echo "estado=manual"
+  echo "pagina=$(kv bios_page "$catf")"
+  echo "nota=ASUS no publica un enlace estable para Linux. Descarga «BIOS for ASUS EZ Flash Utility» en esa página y luego: nova-center verify ARCHIVO.zip"
+}
+
+cmd_update() {
+  echo "bios=no"
+  echo "nota=La BIOS no se instala desde Linux. Los controladores de este sistema son el kernel y linux-firmware."
+  if [ "${CONFIRM:-}" != "drivers" ]; then
+    echo "estado=falta-confirmacion"
+    echo "uso=CONFIRM=drivers nova-center update-drivers"
+    return 0
+  fi
+  if [ "$DRY" = 1 ]; then
+    echo "estado=plan"
+    echo "plan=actualizar solo firmware y kernel de la distro"
+    return 0
+  fi
+  if [ "$(id -u)" != 0 ]; then
+    echo "estado=hace-falta-root" >&2
+    exit 1
+  fi
+  if command -v apk >/dev/null 2>&1; then
+    apk update
+    apk upgrade linux-firmware linux-lts || apk upgrade linux-firmware
+  elif command -v apt-get >/dev/null 2>&1; then
+    apt-get update
+    apt-get install -y linux-firmware
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf upgrade -y linux-firmware kernel
+  else
+    echo "estado=sin-gestor"
+    echo "nota=No encontré apk, apt-get ni dnf."
+    return 0
+  fi
+  echo "estado=drivers-actualizados"
+}
+
+cmd_guide() {
+  cat <<'EOF'
+BIOS del X1502VA por EZ Flash (ASUS no tiene instalador Linux)
+
+1. Descarga «BIOS for ASUS EZ Flash Utility», no el «BIOS Update for Windows».
+   Página: https://www.asus.com/laptops/for-home/vivobook/vivobook-15-x1502/helpdesk_bios?model2Name=X1502VA
+2. nova-center verify PAQUETE.zip
+   El SHA-256 del paquete EZ Flash 306 (27 jun 2025) es
+   9955628a653e05a52349c62dd4f9de48f926aa037755daf94bcb736e9bc7ebd0
+3. USB de al menos 1 GB, vacía, formato FAT32.
+4. Descomprime. No renombres. Copia el archivo de BIOS (se espera X1502VAAS.306
+   por la convención ModeloAS.versión de ASUS) a la raíz del USB, no el ZIP.
+5. Cargador conectado, batería al menos al 20 %, equipo apagado, USB puesta.
+6. Mantén F2 y pulsa el encendido. Suelta F2 al entrar en la BIOS.
+7. F7 (modo avanzado) → Advanced → ASUS Firmware Update
+   (en algunos equipos: ASUS EZ Flash 3 Utility).
+8. Elige la USB y el archivo. Yes. Revisa el número. Yes otra vez.
+9. No apagues ni quites la USB. Reinicia solo. ASUS no deja bajar de versión.
+10. Si ese disco también arranca Windows con cifrado, guarda la clave de BitLocker antes.
+
+El detalle está en docs/EZ-FLASH.md. Guía oficial: https://www.asus.com/support/faq/1008859/
+EOF
+}
+
+cmd_selftest() {
+  tmp=$(mktemp -d)
+  mkdir -p "$tmp/class/dmi/id" "$tmp/bin"
+  printf '%s\n' 'ASUSTeK COMPUTER INC.' > "$tmp/class/dmi/id/sys_vendor"
+  printf '%s\n' 'ASUS Vivobook 15 X1502VA' > "$tmp/class/dmi/id/product_name"
+  printf '%s\n' 'X1502VA' > "$tmp/class/dmi/id/board_name"
+  printf '%s\n' 'X1502VA' > "$tmp/class/dmi/id/product_family"
+  printf '%s\n' 'X1502VA-EXAMPLE' > "$tmp/class/dmi/id/product_sku"
+  printf '%s\n' 'American Megatrends International, LLC.' > "$tmp/class/dmi/id/bios_vendor"
+  printf '%s\n' 'X1502VA.302' > "$tmp/class/dmi/id/bios_version"
+  printf '%s\n' '01/11/2024' > "$tmp/class/dmi/id/bios_date"
+  printf '%s\n' '3.2' > "$tmp/class/dmi/id/bios_release"
+  printf '%s\n' '?' > "$tmp/class/dmi/id/ec_firmware_release"
+  printf '%s\n' 'model name	: Intel(R) Core(TM) i5-13500H' > "$tmp/cpuinfo"
+  printf '%s\n' 'MemTotal:        8000000 kB' > "$tmp/meminfo"
+  printf '%s\n' '00:14.3 Network controller [0280]: Realtek RTL8821CE [10ec:c821]' > "$tmp/lspci"
+  out=$(NOVA_SYS="$tmp" NOVA_CPUINFO="$tmp/cpuinfo" NOVA_MEMINFO="$tmp/meminfo" \
+    NOVA_LSPCI="$tmp/lspci" NOVA_SKIP_MODULES=1 NOVA_CATALOG="$HERE/../catalog/x1502va.cat" \
+    "$0" compare)
+  printf '%s\n' "$out" | grep -q 'estado=bios-atras' || {
+    echo "selftest: esperaba bios-atras" >&2
+    printf '%s\n' "$out" >&2
+    exit 1
+  }
+  printf '%s\n' 'X1502VA.306' > "$tmp/class/dmi/id/bios_version"
+  out=$(NOVA_SYS="$tmp" NOVA_CATALOG="$HERE/../catalog/x1502va.cat" "$0" compare)
+  printf '%s\n' "$out" | grep -q 'estado=bios-al-dia' || {
+    echo "selftest: esperaba bios-al-dia" >&2
+    exit 1
+  }
+  printf '%s\n' 'OtherBook' > "$tmp/class/dmi/id/product_name"
+  printf '%s\n' 'Other' > "$tmp/class/dmi/id/board_name"
+  printf '%s\n' 'Other' > "$tmp/class/dmi/id/product_family"
+  out=$(NOVA_SYS="$tmp" NOVA_CATALOG="$HERE/../catalog/x1502va.cat" "$0" compare)
+  printf '%s\n' "$out" | grep -q 'estado=otro-equipo' || {
+    echo "selftest: esperaba otro-equipo" >&2
+    exit 1
+  }
+  printf '%s' 'abc' > "$tmp/blob"
+  got=$(sha_file "$tmp/blob")
+  [ "$got" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ] || {
+    echo "selftest: sha no coincide ($got)" >&2
+    exit 1
+  }
+  set +e
+  CONFIRM_DEVICE=/dev/sda NOVA_DISK_META="0 16000000000 disk" \
+    NOVA_CATALOG="$HERE/../catalog/x1502va.cat" \
+    "$0" usb-prepare /dev/sda "$tmp/blob" >/dev/null 2>"$tmp/err"
+  code=$?
+  set -e
+  [ "$code" != 0 ] || {
+    echo "selftest: un disco no extraíble no debe formatearse" >&2
+    exit 1
+  }
+  grep -q 'no está marcado como extraíble' "$tmp/err" || {
+    echo "selftest: mensaje de extraíble" >&2
+    cat "$tmp/err" >&2
+    exit 1
+  }
+  out=$(NOVA_DRY=1 CONFIRM=drivers NOVA_CATALOG="$HERE/../catalog/x1502va.cat" "$0" update-drivers)
+  printf '%s\n' "$out" | grep -q 'estado=plan' || {
+    echo "selftest: esperaba plan de controladores" >&2
+    exit 1
+  }
+  printf '%s\n' "$out" | grep -q 'bios=no' || {
+    echo "selftest: la BIOS no se instala sola" >&2
+    exit 1
+  }
+  rm -rf "$tmp"
+  echo "selftest=ok"
+}
+
+usage() {
+  cat <<'EOF'
+uso: nova-center scan | compare | verify ARCHIVO | fetch | guide | selftest
+     CONFIRM=drivers nova-center update-drivers
+     CONFIRM_DEVICE=/dev/sdX nova-center usb-prepare /dev/sdX PAQUETE.zip
+
+Lee la BIOS, el procesador y los dispositivos. Compara el X1502VA con la
+última versión oficial guardada en la ficha. No flashea el chip.
+EOF
+}
+
+cmd=${1:-}
+shift || true
+case "$cmd" in
+  scan) cmd_scan ;;
+  compare) cmd_compare ;;
+  verify) cmd_verify "$@" ;;
+  fetch) cmd_fetch ;;
+  guide) cmd_guide ;;
+  update-drivers) cmd_update ;;
+  usb-prepare) cmd_usb_prepare "$@" ;;
+  selftest) cmd_selftest ;;
+  *) usage ;;
+esac

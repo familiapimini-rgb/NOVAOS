@@ -1,0 +1,28 @@
+# Ficha oficial ASUS Vivobook 15 X1502VA.
+# Consultada el 2026-12-06 en
+# https://www.asus.com/laptops/for-home/vivobook/vivobook-15-x1502/helpdesk_bios?model2Name=X1502VA
+# y en la lista de controladores del mismo modelo.
+# Si la página muestra un número de BIOS mayor, esta ficha quedó vieja: no uses el SHA.
+model=X1502VA
+product=ASUS Vivobook 15 X1502VA
+match=x1502va
+cpu_family=Intel Core i5 de 13a generacion (el modelo exacto lo lee el centro)
+bios_latest=306
+bios_date=2025-06-27
+bios_ez_size=13.38 MB
+bios_ez_sha256=9955628a653e05a52349c62dd4f9de48f926aa037755daf94bcb736e9bc7ebd0
+bios_win_size=15.89 MB
+bios_win_sha256=2f8029f50a98008bd9271c199a0ef78d2e3e0d459bef431628d35b7fd91a0642
+bios_expected_name=X1502VAAS.306
+bios_page=https://www.asus.com/laptops/for-home/vivobook/vivobook-15-x1502/helpdesk_bios?model2Name=X1502VA
+ez_faq=https://www.asus.com/support/faq/1008859/
+faq_updated=2026-04-22
+min_usb_bytes=1000000000
+wlan_realtek_device=RTL8821CE
+wlan_realtek_version=V2024.10.144.1
+wlan_realtek_date=2025-11-20
+wlan_realtek_sha256=4ff711c7ce899a318177b4e4d9a0b6ef230e94cb780594de0d06b1816a332a0b
+wlan_mediatek_version=V3.6.2.1434
+wlan_mediatek_date=2026-09-03
+wlan_mediatek_sha256=ded4e8d17fe5632e63ca705ac3ff423a1f131cbc538b146392f172104eb8f973
+catalog_date=2026-12-06
