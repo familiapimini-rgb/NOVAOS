@@ -108,7 +108,7 @@ has_package() {
     END { exit !found }
   ' "$TMP/dpkg-status"
 }
-for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor; do
+for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor sbsigntool procps; do
   has_package "$package" amd64 || { echo "Missing installed package: $package:amd64" >&2; exit 17; }
 done
 has_package firmware-mediatek all || { echo "Missing Debian MT7902 firmware package." >&2; exit 17; }

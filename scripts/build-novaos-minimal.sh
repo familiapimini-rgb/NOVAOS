@@ -91,7 +91,7 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   firmware-linux-free firmware-misc-nonfree firmware-intel-graphics firmware-mediatek \
   firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 \
   firmware-amd-graphics firmware-sof-signed \
-  apparmor apparmor-utils bluez \
+  apparmor apparmor-utils bluez procps sbsigntool \
   calamares calamares-settings-debian \
   fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
   pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 \
