@@ -52,6 +52,8 @@ jobs:
           grep -Fq 'sysctl.kernel.kexec_load_disabled=1' scripts/build-novaos-minimal.sh
           grep -Fq 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf' scripts/build-novaos-minimal.sh
           grep -Fq 'shim-helpers-amd64-signed' scripts/build-novaos-minimal.sh
+          grep -Fq 'trixie-backports' scripts/build-novaos-minimal.sh
+          grep -Fq 'firmware-mediatek' scripts/build-novaos-minimal.sh
           grep -Fq 'labwc waybar wofi' scripts/build-novaos-minimal.sh
           grep -Fq '"name": "nova-top"' desktop/nova-minimal/waybar.jsonc
           grep -Fq '"name": "nova-dock"' desktop/nova-minimal/waybar.jsonc
