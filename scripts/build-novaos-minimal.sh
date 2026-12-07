@@ -92,13 +92,13 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   firmware-sof-signed \
   apparmor apparmor-utils bluez procps sbsigntool \
   calamares calamares-settings-debian \
-  fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
+  fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools wget \
   pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 \
   fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji
 
 echo "== Install signed Debian backports kernel and current MT7902 firmware"
 chroot "$CH" apt-get install -y --no-install-recommends -t trixie-backports \
-  linux-image-amd64 firmware-mediatek firmware-intel-graphics firmware-misc-nonfree
+  linux-image-amd64 firmware-mediatek firmware-intel-graphics firmware-intel-sound firmware-misc-nonfree
 
 rm -f "$CH/usr/sbin/policy-rc.d"
 
@@ -236,6 +236,15 @@ menuentry "NOVAOS 2.0.0 — Safe graphics (gaming security disabled)" {
     initrd /live/initrd.img
 }
 EOF
+
+echo "== Unmount host pseudo-filesystems before compressing the live system"
+cleanup_mounts
+for mount_path in "$CH/dev/pts" "$CH/dev" "$CH/proc" "$CH/sys"; do
+  if mountpoint -q "$mount_path"; then
+    echo "Pseudo-filesystem is still mounted inside chroot: $mount_path" >&2
+    exit 9
+  fi
+done
 
 echo "== Build compressed Debian live filesystem"
 mksquashfs "$CH" "$IMG/live/filesystem.squashfs" -comp xz -Xbcj x86 -b 1M -noappend -quiet
