@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-OUT="\${1:-novaos-idle-\$(date +%Y%m%d-%H%M%S).txt}"
+OUT="${1:-novaos-idle-$(date +%Y%m%d-%H%M%S).txt}"
 {
   echo "NOVAOS idle measurement"; date --iso-8601=seconds
   echo "=== OS ==="; cat /etc/novaos-release 2>/dev/null || true; uname -a

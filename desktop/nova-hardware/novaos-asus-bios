@@ -15,7 +15,8 @@ def read(path):
     except OSError: return ""
 
 def digits(value):
-    return tuple(int(x) for x in re.findall(r"\d+", value))
+    matches = re.findall(r"\d{3,4}", value)
+    return (int(matches[-1]),) if matches else ()
 
 def parse_latest(page):
     source = html.unescape(page).replace("\\/", "/").replace("\\u0026", "&")
