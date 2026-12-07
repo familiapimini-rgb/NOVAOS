@@ -117,7 +117,9 @@ done
 # Debian Secure Boot chain: Microsoft-signed shim -> Debian-signed GRUB -> Debian-signed kernel.
 # Read the EFI image's actual ISO path from the El Torito catalog. GRUB's
 # staging path is not guaranteed to be /boot/grub/efi.img.
-EFI_PATH="$(printf '%s\\n' "$REPORT" | awk '$1=="El" && $2=="Torito" && $3=="img" && $4=="path" && $6=="2" { print $7; exit }')"
+EFI_INDEX="$(printf '%s\\n' "$REPORT" | awk '$1=="El" && $2=="Torito" && $3=="boot" && $4=="img" && $7=="UEFI" { print $6; exit }')"
+[[ -n "$EFI_INDEX" ]] || { echo "No se encontró el índice de arranque UEFI en El Torito." >&2; exit 13; }
+EFI_PATH="$(printf '%s\\n' "$REPORT" | awk -v n="$EFI_INDEX" '$1=="El" && $2=="Torito" && $3=="img" && $4=="path" && $6==n { print $7; exit }')"
 [[ -n "$EFI_PATH" ]] || {
   echo "El catálogo El Torito no identifica la ruta de su imagen UEFI." >&2
   exit 13
@@ -125,6 +127,20 @@ EFI_PATH="$(printf '%s\\n' "$REPORT" | awk '$1=="El" && $2=="Torito" && $3=="img
 echo "El Torito EFI image: $EFI_PATH"
 xorriso -osirrox on -indev "$ISO" -extract "$EFI_PATH" "$TMP/efi.img" >/dev/null 2>&1
 [[ -s "$TMP/efi.img" ]] || { echo "No se pudo extraer la imagen EFI El Torito." >&2; exit 13; }
+
+# The appended GPT ESP must contain exactly the same signed FAT image as El Torito.
+ESP_FIRST="$(printf '%s\\n' "$ESP_REPORT" | awk -F: '/First sector:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }')"
+ESP_LAST="$(printf '%s\\n' "$ESP_REPORT" | awk -F: '/Last sector:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }')"
+[[ "$ESP_FIRST" =~ ^[0-9]+$ && "$ESP_LAST" =~ ^[0-9]+$ && "$ESP_LAST" -ge "$ESP_FIRST" ]] || {
+  echo "No se pudieron leer los límites de la partición ESP GPT." >&2
+  exit 14
+}
+ESP_SECTORS=$((ESP_LAST - ESP_FIRST + 1))
+dd if="$ISO" of="$TMP/efi-gpt.img" bs=512 skip="$ESP_FIRST" count="$ESP_SECTORS" status=none
+cmp "$TMP/efi.img" "$TMP/efi-gpt.img" >/dev/null || {
+  echo "La ESP añadida a GPT no coincide byte a byte con la imagen EFI firmada de El Torito." >&2
+  exit 14
+}
 mcopy -i "$TMP/efi.img" ::/EFI/BOOT/BOOTX64.EFI "$TMP/BOOTX64.EFI"
 mcopy -i "$TMP/efi.img" ::/EFI/BOOT/grubx64.efi "$TMP/grubx64.efi"
 mcopy -i "$TMP/efi.img" ::/EFI/BOOT/mmx64.efi "$TMP/mmx64.efi"
