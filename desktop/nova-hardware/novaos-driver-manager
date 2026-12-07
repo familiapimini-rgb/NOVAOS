@@ -12,7 +12,7 @@ RULES = (
     (("mt76", "mt792", "mt7902", "mtk"), ("firmware-mediatek",)),
     (("i915", "xe"), ("firmware-intel-graphics",)),
     (("amdgpu",), ("firmware-amd-graphics",)),
-    (("snd_sof", "sof_"), ("firmware-sof-signed",)),
+    (("snd_sof", "sof_"), ("firmware-sof-signed", "firmware-intel-sound")),
     (("btusb",), ("bluez-firmware",)),
     (("mwifiex", "libertas"), ("firmware-libertas",)),
     (("nvidia",), ("firmware-nvidia-gsp",)),
@@ -139,7 +139,7 @@ def selected_packages(modules: set[str], gpu: bool) -> list[str]:
     board = read(Path("/sys/class/dmi/id/board_name")).upper()
     if "ASUS" in vendor and "X1502VA" in (product + " " + board):
         chosen.update(("firmware-mediatek", "firmware-intel-graphics",
-                       "firmware-sof-signed", "intel-microcode"))
+                       "firmware-sof-signed", "firmware-intel-sound", "intel-microcode"))
     for module in modules:
         _version, _filename, firmware = module_details(module)
         if any(not firmware_exists(blob) for blob in firmware):
