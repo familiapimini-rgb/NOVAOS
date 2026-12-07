@@ -2,6 +2,7 @@
 """Prepare NOVAOS's Debian-signed Secure Boot chain and seal the live ISO."""
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -130,6 +131,18 @@ def seal(up, work, iso):
     for cmd in ("xorriso", "mformat", "mcopy", "mmd", "sbverify"):
         if not shutil.which(cmd):
             raise SystemExit(f"Missing Secure Boot sealing tool: {cmd}")
+    version_text = subprocess.run(
+        ["xorriso", "-version"], check=True, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    ).stdout
+    print(version_text, flush=True)
+    version_match = re.search(r"xorriso (\\d+)\\.(\\d+)\\.(\\d+)(?:\\.pl(\\d+))?", version_text)
+    version = tuple(int(part or 0) for part in version_match.groups()) if version_match else ()
+    if version < (1, 5, 6, 2):
+        raise SystemExit(
+            "Secure Boot sealing requires xorriso >= 1.5.6.pl02 "
+            "because older versions cannot revoke inherited appended GPT partitions."
+        )
     with tempfile.TemporaryDirectory(prefix="novaos-secureboot-") as td:
         td = Path(td)
         # Preserve the signed EFI binaries, then discard the multi-gigabyte chroot and
@@ -177,13 +190,15 @@ def seal(up, work, iso):
             out = td / name
             run(["mcopy", "-i", efi, f"::/EFI/BOOT/{name}", out])
             run(["sbverify", "--list", out])
+        # Record the upstream boot map before changing it. This makes any
+        # unexpected El Torito/GPT layout visible directly in the Actions log.
+        run(["xorriso", "-indev", iso, "-report_el_torito", "as_mkisofs"])
+        run(["xorriso", "-indev", iso, "-report_system_area", "plain"])
         # UEFI El Torito load size is capped at 33,552,384 bytes by xorriso.
-        # Apply file changes before replay so xorriso rebuilds El Torito/GPT data
-        # against the replacement EFI image, not the original boot-image entry.
+        # Replace files first, revoke stale appended-partition declarations,
+        # and only then replay the boot recipe, as required by xorriso's manual.
         run(["xorriso", "-indev", iso, "-outdev", sealed,
              "-map", efi, "/boot/grub/efi.img",
-             # Revoke inherited appended-partition declarations before replaying
-             # the hybrid boot recipe, avoiding duplicate GPT partition entries.
              "-append_partition", "all", "revoke", "-",
              "-boot_image", "any", "replay", "-commit"])
         if not sealed.is_file() or sealed.stat().st_size < 100_000_000:
