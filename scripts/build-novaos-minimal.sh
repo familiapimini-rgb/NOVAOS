@@ -215,11 +215,14 @@ INITRD="$CH/boot/initrd.img-$KVER"
 [[ -s "$INITRD" ]] || { echo "Missing initrd for kernel $KVER." >&2; exit 10; }
 KCFG="$CH/boot/config-$KVER"
 [[ -s "$KCFG" ]] || { echo "Missing kernel config for $KVER; cannot prove EAC prerequisites." >&2; exit 10; }
-for required_config in CONFIG_SECURITY=y CONFIG_SECURITY_LOCKDOWN_LSM=y CONFIG_BPF=y CONFIG_BPF_SYSCALL=y CONFIG_BPF_LSM=y CONFIG_IOMMU_SUPPORT=y CONFIG_INTEL_IOMMU=y CONFIG_TCG_TPM=y CONFIG_TCG_TIS=y CONFIG_TCG_CRB=y; do
+for required_config in CONFIG_SECURITY=y CONFIG_SECURITY_LOCKDOWN_LSM=y CONFIG_BPF=y CONFIG_BPF_SYSCALL=y CONFIG_BPF_LSM=y CONFIG_IOMMU_SUPPORT=y CONFIG_INTEL_IOMMU=y; do
   grep -Fxq "$required_config" "$KCFG" || {
     echo "Kernel $KVER lacks required EAC capability: $required_config" >&2
     exit 10
   }
+done
+for tpm_config in CONFIG_TCG_TPM CONFIG_TCG_TIS CONFIG_TCG_CRB; do
+  grep -Eq "^${tpm_config}=(y|m)$" "$KCFG" || { echo "Kernel $KVER lacks TPM support: $tpm_config" >&2; exit 10; }
 done
 sbverify --list "$KERNEL"
 install -m 0644 "$KERNEL" "$IMG/live/vmlinuz"
