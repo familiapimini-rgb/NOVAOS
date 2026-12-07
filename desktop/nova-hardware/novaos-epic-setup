@@ -2,10 +2,10 @@
 set -Eeuo pipefail
 URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.deb"
 CACHE="/var/cache/novaos/epic"
-if dpkg-query -W -f='\${Status}' epic-games-launcher 2>/dev/null | grep -q 'install ok installed'; then
+if dpkg-query -W -f='${Status}' epic-games-launcher 2>/dev/null | grep -q 'install ok installed'; then
   exec EpicGamesLauncher
 fi
-if [[ "\${1:-}" != "--install" ]]; then
+if [[ "${1:-}" != "--install" ]]; then
   exec pkexec /usr/bin/novaos-epic-setup --install
 fi
 if (( EUID != 0 )); then

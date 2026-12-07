@@ -37,7 +37,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash -n scripts/build-novaos-minimal.sh scripts/test-novaos-minimal-iso.sh scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart desktop/nova-hardware/novaos-epic-setup
-          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py desktop/nova-hardware/novaos-driver-manager desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl desktop/nova-hardware/novaos-asus-bios desktop/nova-hardware/novaos-epic-setup
+          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py desktop/nova-hardware/novaos-driver-manager desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl desktop/nova-hardware/novaos-asus-bios
           python3 -c 'import json; json.load(open("desktop/nova-minimal/waybar.jsonc", encoding="utf-8"))'
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("desktop/nova-minimal/labwc-rc.xml")'
           grep -Fq 'NOVA_SIGNED_EFI_SOURCE' scripts/novaos-xorriso.py
