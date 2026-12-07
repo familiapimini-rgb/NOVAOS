@@ -103,7 +103,11 @@ chroot "$CH" apt-get install -y --no-install-recommends -t trixie-backports \
 
 rm -f "$CH/usr/sbin/policy-rc.d"
 
-echo "== Live account and NOVAOS identity"
+echo "== Create the dedicated greetd account and the live user"
+if ! chroot "$CH" getent passwd greeter >/dev/null 2>&1; then
+  chroot "$CH" useradd --system --create-home --home-dir /var/lib/greetd --shell /usr/sbin/nologin greeter
+fi
+chroot "$CH" install -d -o greeter -g greeter -m 0750 /var/lib/greetd
 chroot "$CH" useradd -m -s /bin/bash nova
 for group in sudo audio video plugdev netdev input; do
   chroot "$CH" getent group "$group" >/dev/null 2>&1 || chroot "$CH" groupadd "$group"
