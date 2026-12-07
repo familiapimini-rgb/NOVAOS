@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Small, allow-listed privileged helper for NOVAOS hardware controls."""
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path("/etc/novaos/performance.conf")
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def constraints():
+    for root in sorted(Path("/sys/class/powercap").glob("intel-rapl:*")):
+        if root.name.count(":") != 1:
+            continue
+        found = {}
+        for index in range(8):
+            name_path = root / f"constraint_{index}_name"
+            try:
+                name = name_path.read_text(encoding="ascii").strip().lower()
+            except OSError:
+                continue
+            found[name] = index
+        long_idx = next((v for k, v in found.items() if "long" in k), 0)
+        short_idx = next((v for k, v in found.items() if "short" in k), 1)
+        long_file = root / f"constraint_{long_idx}_power_limit_uw"
+        short_file = root / f"constraint_{short_idx}_power_limit_uw"
+        if long_file.is_file() and short_file.is_file():
+            return (long_file, root / f"constraint_{long_idx}_max_power_uw",
+                    short_file, root / f"constraint_{short_idx}_max_power_uw")
+    return None
+
+
+def write_limit(path, maximum_path, watts):
+    value = int(watts * 1_000_000)
+    try:
+        maximum = int(maximum_path.read_text().strip()) if maximum_path.exists() else 0
+    except (OSError, ValueError):
+        maximum = 0
+    if maximum and value > maximum:
+        fail(f"El límite solicitado supera el máximo permitido por firmware: {maximum / 1_000_000:.1f} W")
+    try:
+        path.write_text(str(value), encoding="ascii")
+    except OSError as exc:
+        fail(f"No se pudo escribir {path}: {exc}")
+
+
+def apply_limits(pl1, pl2):
+    files = constraints()
+    if not files:
+        fail("El kernel no expone límites Intel RAPL escribibles en este equipo.")
+    pl1_file, pl1_max, pl2_file, pl2_max = files
+    write_limit(pl1_file, pl1_max, pl1)
+    write_limit(pl2_file, pl2_max, pl2)
+    print(f"Límites aplicados: PL1={pl1} W, PL2={pl2} W.")
+
+
+def persist_limits(pl1, pl2):
+    CONFIG.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    temporary = CONFIG.with_suffix(".tmp")
+    temporary.write_text(f"PL1_W={pl1}\nPL2_W={pl2}\n", encoding="ascii")
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, CONFIG)
+    subprocess.run(["systemctl", "enable", "novaos-power-limit.service"], check=True)
+    print("Perfil guardado para los próximos arranques.")
+
+
+def read_config():
+    try:
+        content = CONFIG.read_text(encoding="ascii")
+    except OSError as exc:
+        fail(f"No existe un perfil persistente: {exc}")
+    values = {}
+    for line in content.splitlines():
+        match = re.fullmatch(r"(PL1_W|PL2_W)=([0-9]{1,2})", line.strip())
+        if match:
+            values[match.group(1)] = int(match.group(2))
+    if set(values) != {"PL1_W", "PL2_W"}:
+        fail("El archivo de perfil no tiene el formato esperado.")
+    return values["PL1_W"], values["PL2_W"]
+
+
+def main():
+    if os.geteuid() != 0:
+        fail("Este programa solo acepta operaciones ejecutadas como root.")
+    if len(sys.argv) == 2 and sys.argv[1] == "reclaim-cache":
+        subprocess.run(["sync"], check=True)
+        Path("/proc/sys/vm/drop_caches").write_text("3", encoding="ascii")
+        print("Caché de páginas/inodos liberada. El kernel la reconstruirá cuando vuelva a ser útil.")
+        return
+    if len(sys.argv) == 2 and sys.argv[1] == "apply-power-limits":
+        pl1, pl2 = read_config()
+        apply_limits(pl1, pl2)
+        return
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "set-power-limits":
+        try:
+            pl1, pl2 = int(sys.argv[2]), int(sys.argv[3])
+        except ValueError:
+            fail("Los límites deben ser números enteros en vatios.")
+        if not (5 <= pl1 <= 45 and 10 <= pl2 <= 65 and pl2 >= pl1):
+            fail("Rango permitido: PL1 5–45 W; PL2 10–65 W; PL2 no puede ser menor que PL1.")
+        apply_limits(pl1, pl2)
+        if len(sys.argv) == 5:
+            if sys.argv[4] != "--persist":
+                fail("Opción no reconocida.")
+            persist_limits(pl1, pl2)
+        return
+    fail("Uso: novaos-hwctl reclaim-cache | apply-power-limits | set-power-limits PL1 PL2 [--persist]")
+
+
+if __name__ == "__main__":
+    main()

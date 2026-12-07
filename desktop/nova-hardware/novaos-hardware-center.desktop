@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=NOVA Hardware Center
+Name[es]=Centro de hardware NOVA
+Comment=Detectar, actualizar y ajustar el hardware del equipo
+Comment[es]=Detecta, actualiza y ajusta el hardware del equipo
+Exec=novaos-hardware-center
+Icon=applications-system
+Terminal=false
+Type=Application
+Categories=System;Settings;
+Keywords=hardware;drivers;firmware;cpu;temperature;memory;fan;wifi;
+StartupNotify=true

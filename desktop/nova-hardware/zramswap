@@ -1,0 +1,4 @@
+# NOVAOS: swap comprimida para aliviar presión de memoria sin vaciar cachés a intervalos.
+ALGO=zstd
+PERCENT=25
+PRIORITY=100

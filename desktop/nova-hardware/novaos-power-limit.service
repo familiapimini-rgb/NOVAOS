@@ -1,0 +1,13 @@
+[Unit]
+Description=NOVAOS CPU power-limit profile
+Documentation=https://github.com/familiapimini-rgb/NOVAOS
+After=multi-user.target
+ConditionPathExists=/etc/novaos/performance.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/novaos-hwctl apply-power-limits
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

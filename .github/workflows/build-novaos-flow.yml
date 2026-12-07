@@ -1,0 +1,10 @@
+name: NOVAOS LordOS builder (retired)
+on:
+  workflow_dispatch:
+jobs:
+  notice:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: LordOS build retired
+        run: |
+          echo "The LordOS-based NOVAOS builder is retired. Use build-novaos-minimal.yml."

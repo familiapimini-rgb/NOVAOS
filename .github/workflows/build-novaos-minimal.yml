@@ -1,0 +1,128 @@
+name: NOVAOS 2.0 Minimal Secure Boot ISO
+
+on:
+  push:
+    branches: [novaos-secureboot-eac]
+    paths:
+      - ".github/workflows/build-novaos-minimal.yml"
+      - ".github/workflows/build-novaos-flow.yml"
+      - "scripts/build-novaos-minimal.sh"
+      - "scripts/test-novaos-minimal-iso.sh"
+      - "scripts/make-novaos-efi.py"
+      - "scripts/novaos-xorriso.py"
+      - "scripts/novaos-eac-check"
+      - "desktop/nova-minimal/**"
+      - "desktop/nova-hardware/**"
+      - "docs/NOVAOS-BASIC-GAMING-INSTALL.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novaos-minimal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+      - name: Validate minimal desktop and boot tooling
+        run: |
+          set -Eeuo pipefail
+          bash -n scripts/build-novaos-minimal.sh scripts/test-novaos-minimal-iso.sh scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart
+          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py
+          python3 -c 'import json; json.load(open("desktop/nova-minimal/waybar.jsonc", encoding="utf-8"))'
+          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("desktop/nova-minimal/labwc-rc.xml")'
+          grep -Fq 'NOVA_SIGNED_EFI_SOURCE' scripts/novaos-xorriso.py
+          grep -Fq 'sysctl.kernel.kexec_load_disabled=1' scripts/build-novaos-minimal.sh
+          grep -Fq 'lsm=landlock,lockdown,yama,integrity,apparmor,bpf' scripts/build-novaos-minimal.sh
+          grep -Fq 'shim-helpers-amd64-signed' scripts/build-novaos-minimal.sh
+          grep -Fq 'trixie-backports' scripts/build-novaos-minimal.sh
+          grep -Fq 'firmware-mediatek' scripts/build-novaos-minimal.sh
+          grep -Fq 'labwc waybar wofi' scripts/build-novaos-minimal.sh
+          grep -Fq '"name": "nova-top"' desktop/nova-minimal/waybar.jsonc
+          grep -Fq '"name": "nova-dock"' desktop/nova-minimal/waybar.jsonc
+          ! grep -Fq 'docker' scripts/build-novaos-minimal.sh
+          ! grep -Fq 'LordOS' scripts/build-novaos-minimal.sh
+          echo "NOVAOS minimal desktop, Debian Secure Boot packages and EAC flags: PASS"
+
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+      - name: Install ISO build tools
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap debian-archive-keyring squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
+            mtools dosfstools sbsigntool gdisk zstd rsync
+      - name: Build NOVAOS minimal Debian live system
+        run: |
+          set -Eeuo pipefail
+          chmod 0755 scripts/build-novaos-minimal.sh scripts/novaos-xorriso.py scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart
+          sudo ./scripts/build-novaos-minimal.sh
+          sudo chown -R "$(id -u):$(id -g)" output
+          df -h "$GITHUB_WORKSPACE"
+      - name: Static QA of actual ISO
+        run: |
+          set -Eeuo pipefail
+          chmod 0755 scripts/test-novaos-minimal-iso.sh
+          ./scripts/test-novaos-minimal-iso.sh output/NOVAOS-2.0.0-amd64.iso
+          (cd output && sha256sum -c NOVAOS-2.0.0-amd64.iso.sha256)
+      - name: Publish verified NOVAOS 2.0 preview
+        if: github.ref == 'refs/heads/novaos-secureboot-eac' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ISO="output/NOVAOS-2.0.0-amd64.iso"
+          CHECKSUM="$ISO.sha256"
+          [[ -s "$ISO" && -s "$CHECKSUM" ]]
+          TAG="novaos-2.0.0-minimal-secureboot-$GITHUB_RUN_NUMBER"
+          SIZE="$(stat -c '%s' "$ISO")"
+          NOTES="NOVAOS 2.0.0 Minimal Flow — Debian 13 Trixie amd64.
+
+          - Escritorio Wayland ligero: labwc y una única instancia Waybar para barra superior y Dock.
+          - Shim Microsoft-signed, GRUB y kernel Debian-signed; partición EFI GPT separada y verificada.
+          - EAC Linux v2: Secure Boot, TPM 2.0, measured boot, Intel IOMMU, lockdown integrity, kexec disabled y BPF LSM.
+          - Steam/Proton, Mesa/Vulkan 64 y 32 bits, firmware Debian y NOVA Hardware Center.
+          - Fortnite Linux beta: utilizar el Epic Games Launcher oficial y los pasos EAC para Debian. Los torneos Linux todavía no son compatibles.
+          - Warframe: Steam/Proton; no existe cliente Linux nativo oficial.
+          - QA estática superada. Pruebas físicas y medición de RAM en equipos reales siguen pendientes."
+          if (( SIZE > 2000000000 )); then
+            split --bytes=1800M --numeric-suffixes=0 --suffix-length=2 "$ISO" "$ISO.part-"
+            PART_COUNT="$(find output -maxdepth 1 -type f -name 'NOVAOS-2.0.0-amd64.iso.part-*' | wc -l)"
+            (( PART_COUNT >= 2 ))
+            EXPECTED_SHA="$(awk '{print $1}' "$CHECKSUM")"
+            ACTUAL_SHA="$(cat "$ISO.part-"* | sha256sum | awk '{print $1}')"
+            [[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]]
+            rm -f "$ISO"
+            gh release create "$TAG" "$ISO.part-"* "$CHECKSUM" \
+              --target "$GITHUB_SHA" \
+              --title "NOVAOS 2.0.0 Minimal Secure Boot — build $GITHUB_RUN_NUMBER" \
+              --prerelease --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$ISO" "$CHECKSUM" \
+              --target "$GITHUB_SHA" \
+              --title "NOVAOS 2.0.0 Minimal Secure Boot — build $GITHUB_RUN_NUMBER" \
+              --prerelease --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+          fi
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## NOVAOS 2.0 Minimal"
+            echo "- Desktop: labwc + one Waybar top bar and Dock"
+            echo "- Secure Boot and EAC Linux v2 static QA required before release."
+            echo "- Physical game compatibility and RAM benchmarks: pending."
+          } >> "$GITHUB_STEP_SUMMARY"

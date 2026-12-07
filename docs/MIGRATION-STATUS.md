@@ -1,9 +1,25 @@
-# NOVAOS native Wayland migration — current status
+# NOVAOS Glass migration — estado
 
-The former Openbox/Plank/Tint2/Picom desktop is retained only as a legacy prototype. Automatic publishing of its ISO has been disabled.
+## Dirección vigente
 
-The native source base is pinned at LordOS commit `fdf0818c2bcafbe84e38b420507d60ce3326d619` as a submodule in `vendor/upstream/lordos`. NOVAOS uses that MIT-licensed engine as a technical foundation while keeping a distinct brand, theme and user-facing desktop.
+NOVAOS desarrolla un escritorio Linux propio inspirado en macOS, Cutefish y la base técnica nativa de LordOS. No pretende copiar literalmente a LordOS ni utilizarlo como una distribución reetiquetada.
 
-The first original NOVA Glass React theme is in `desktop/nova-theme`. It has its own design tokens, top bar, auto-hiding magnifying dock, launcher, control-center panel and native window frames.
+El lenguaje visual **NOVA Glass** es original: paleta propia, transparencias, Dock flotante y auto-ocultable, barra superior, controles de ventana, panel rápido y cuatro fondos propios.
 
-The current CI gate checks the upstream pin and compiles the NOVA theme against the native SDK. This gate does not create an ISO. The system packages, branding migration, greeter, installer, firmware QA and actual live image remain separate release blockers.
+## Estado de integración
+
+- [x] Pin de la base nativa Wayland/SDK/runtime fijado.
+- [x] Tokens visuales NOVA Glass creados.
+- [x] Generación de cuatro wallpapers y miniaturas originales.
+- [x] Adaptaciones de la barra, Dock, ventanas, menús, Launchpad y Centro de control.
+- [x] Dock con auto-ocultación activada por defecto en sesiones nuevas.
+- [x] QA automatizada para comprobar controles nativos y recursos visuales.
+- [ ] Ejecutar CI/compilación completa después de la integración Glass.
+- [ ] Pruebas visuales de escritorio real con capturas lado a lado y distintos tamaños de pantalla.
+- [ ] Medir CPU/GPU/RAM, latencia, energía y temperatura en hardware físico.
+- [ ] Separar más los servicios de sistema NOVAOS de la base upstream y validar adaptadores propios.
+- [ ] Integrar NOVAAI como función futura opcional.
+
+## Límite técnico
+
+La preview continúa utilizando el compositor, SDK y runtime nativos del commit upstream fijado. NOVAOS aporta su identidad de producto, tema, fondos e integración de distribución. Las optimizaciones de sistema y compatibilidad física aún no deben considerarse certificadas.
