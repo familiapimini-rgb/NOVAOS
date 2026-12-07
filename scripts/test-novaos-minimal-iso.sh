@@ -108,10 +108,12 @@ has_package() {
     END { exit !found }
   ' "$TMP/dpkg-status"
 }
-for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor sbsigntool procps; do
+for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor sbsigntool procps pipewire-alsa wireplumber; do
   has_package "$package" amd64 || { echo "Missing installed package: $package:amd64" >&2; exit 17; }
 done
-has_package firmware-mediatek all || { echo "Missing Debian MT7902 firmware package." >&2; exit 17; }
+for package in firmware-mediatek firmware-sof-signed alsa-ucm-conf alsa-topology-conf; do
+  has_package "$package" all || { echo "Missing installed firmware/audio profile package: $package:all" >&2; exit 17; }
+done
 awk 'BEGIN { RS=""; FS="\\n" } { package=0; installed=0; version=0; for (i=1; i<=NF; i++) { if ($i == "Package: linux-image-amd64") package=1; if ($i == "Status: install ok installed") installed=1; if ($i ~ /^Version: 7\\./) version=1; } if (package && installed && version) found=1; } END { exit !found }' "$TMP/dpkg-status" || {
   echo "The installed Debian kernel is not the signed 7.x backports line required for MT7902." >&2
   exit 17
