@@ -51,6 +51,7 @@ cat > "$CH/etc/apt/sources.list" <<'EOF'
 deb https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
 deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
 deb https://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+deb https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
 EOF
 
 cat > "$CH/usr/sbin/policy-rc.d" <<'EOF'
@@ -70,7 +71,7 @@ chroot "$CH" apt-get update
 chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   systemd-sysv systemd-timesyncd udev kmod dbus dbus-user-session sudo locales tzdata \
   live-boot live-config live-config-systemd initramfs-tools \
-  linux-image-amd64 intel-microcode amd64-microcode \
+  intel-microcode amd64-microcode \
   grub-common grub2-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed \
   shim-signed shim-helpers-amd64-signed mokutil efibootmgr tpm2-tools \
   labwc waybar wofi foot pcmanfm xwayland swaybg swayidle swaylock \
@@ -90,6 +91,10 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
   pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 \
   fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji adwaita-gtk3-theme
+
+echo "== Install signed Debian backports kernel and current MT7902 firmware"
+chroot "$CH" apt-get install -y --no-install-recommends -t trixie-backports \
+  linux-image-amd64 firmware-mediatek firmware-intel-graphics firmware-misc-nonfree
 
 rm -f "$CH/usr/sbin/policy-rc.d"
 
