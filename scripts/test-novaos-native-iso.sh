@@ -129,8 +129,8 @@ xorriso -osirrox on -indev "$ISO" -extract "$EFI_PATH" "$TMP/efi.img" >/dev/null
 [[ -s "$TMP/efi.img" ]] || { echo "No se pudo extraer la imagen EFI El Torito." >&2; exit 13; }
 
 # The appended GPT ESP must contain exactly the same signed FAT image as El Torito.
-ESP_FIRST="$(printf '%s\\n' "$ESP_REPORT" | awk -F: '/First sector:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }')"
-ESP_LAST="$(printf '%s\\n' "$ESP_REPORT" | awk -F: '/Last sector:/ { gsub(/[[:space:]]/, "", $2); print $2; exit }')"
+ESP_FIRST="$(printf '%s\\n' "$ESP_REPORT" | awk -F: '/First sector:/ { sub(/^[[:space:]]+/, "", $2); split($2, a, /[[:space:]]+/); print a[1]; exit }')"
+ESP_LAST="$(printf '%s\\n' "$ESP_REPORT" | awk -F: '/Last sector:/ { sub(/^[[:space:]]+/, "", $2); split($2, a, /[[:space:]]+/); print a[1]; exit }')"
 [[ "$ESP_FIRST" =~ ^[0-9]+$ && "$ESP_LAST" =~ ^[0-9]+$ && "$ESP_LAST" -ge "$ESP_FIRST" ]] || {
   echo "No se pudieron leer los límites de la partición ESP GPT." >&2
   exit 14
