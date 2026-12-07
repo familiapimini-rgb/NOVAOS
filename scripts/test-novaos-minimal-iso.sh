@@ -64,6 +64,9 @@ required=(
   "usr/bin/novaos-hardware-center"
   "usr/libexec/novaos-driver-manager"
   "usr/libexec/novaos-hwctl"
+  "usr/libexec/novaos-asus-bios"
+  "etc/systemd/system/novaos-driver-update.service"
+  "etc/systemd/system/novaos-driver-update.timer"
   "usr/local/sbin/novaos-eac-check"
   "usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin"
   "usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin"
@@ -108,7 +111,7 @@ has_package() {
     END { exit !found }
   ' "$TMP/dpkg-status"
 }
-for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor sbsigntool procps pipewire-alsa wireplumber; do
+for package in linux-image-amd64 shim-signed grub-efi-amd64-signed greetd tuigreet labwc waybar steam-installer steam-devices calamares apparmor sbsigntool procps pipewire-alsa wireplumber gir1.2-gtk-4.0; do
   has_package "$package" amd64 || { echo "Missing installed package: $package:amd64" >&2; exit 17; }
 done
 for package in firmware-mediatek firmware-sof-signed alsa-ucm-conf alsa-topology-conf; do

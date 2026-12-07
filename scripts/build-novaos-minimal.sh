@@ -94,7 +94,7 @@ chroot "$CH" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-
   apparmor apparmor-utils bluez procps sbsigntool \
   calamares calamares-settings-debian \
   fwupd dmidecode lm-sensors linux-cpupower zram-tools nvme-cli smartmontools \
-  pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 \
+  pciutils usbutils lshw ethtool python3-gi python3-psutil python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 \
   fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji
 
 echo "== Install signed Debian backports kernel and current MT7902 firmware"
@@ -167,6 +167,9 @@ install -m 0755 "$ROOT/scripts/novaos-eac-check" "$CH/usr/local/sbin/novaos-eac-
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-hardware-center.py" "$CH/usr/bin/novaos-hardware-center"
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-driver-manager" "$CH/usr/libexec/novaos-driver-manager"
 install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-hwctl" "$CH/usr/libexec/novaos-hwctl"
+install -D -m 0755 "$ROOT/desktop/nova-hardware/novaos-asus-bios" "$CH/usr/libexec/novaos-asus-bios"
+install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.service" "$CH/etc/systemd/system/novaos-driver-update.service"
+install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-driver-update.timer" "$CH/etc/systemd/system/novaos-driver-update.timer"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/org.novaos.hardware.policy" "$CH/usr/share/polkit-1/actions/org.novaos.hardware.policy"
 install -D -m 0644 "$ROOT/desktop/nova-hardware/novaos-hardware-center.desktop" "$CH/usr/share/applications/novaos-hardware-center.desktop"
 
@@ -195,7 +198,7 @@ chown -R 1000:1000 "$CH/home/nova"
 chmod 0755 "$CH/home/nova/.config/labwc/autostart"
 
 echo "== Enable only the essential system services"
-chroot "$CH" systemctl enable greetd.service NetworkManager.service systemd-timesyncd.service zramswap.service apparmor.service
+chroot "$CH" systemctl enable greetd.service NetworkManager.service systemd-timesyncd.service zramswap.service apparmor.service novaos-driver-update.timer
 chroot "$CH" systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 chroot "$CH" systemctl disable bluetooth.service 2>/dev/null || true
 chroot "$CH" apt-get clean

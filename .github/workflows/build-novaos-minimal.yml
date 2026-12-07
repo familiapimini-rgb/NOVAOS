@@ -2,7 +2,7 @@ name: NOVAOS 2.0 Minimal Secure Boot ISO
 
 on:
   push:
-    branches: [novaos-secureboot-eac]
+    branches: [novaos-secureboot-eac, novaos-macos-lite]
     paths:
       - ".github/workflows/build-novaos-minimal.yml"
       - ".github/workflows/build-novaos-flow.yml"
@@ -13,7 +13,10 @@ on:
       - "scripts/novaos-eac-check"
       - "desktop/nova-minimal/**"
       - "desktop/nova-hardware/**"
+      - "scripts/novaos-asus-bios"
       - "docs/NOVAOS-BASIC-GAMING-INSTALL.md"
+  pull_request:
+    branches: [novaos-secureboot-eac]
   workflow_dispatch:
 
 permissions:
@@ -34,7 +37,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash -n scripts/build-novaos-minimal.sh scripts/test-novaos-minimal-iso.sh scripts/novaos-eac-check desktop/nova-minimal/labwc-autostart
-          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py
+          python3 -m py_compile scripts/make-novaos-efi.py scripts/novaos-xorriso.py desktop/nova-hardware/novaos-driver-manager desktop/nova-hardware/novaos-hardware-center.py desktop/nova-hardware/novaos-hwctl desktop/nova-hardware/novaos-asus-bios
           python3 -c 'import json; json.load(open("desktop/nova-minimal/waybar.jsonc", encoding="utf-8"))'
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("desktop/nova-minimal/labwc-rc.xml")'
           grep -Fq 'NOVA_SIGNED_EFI_SOURCE' scripts/novaos-xorriso.py
@@ -43,6 +46,8 @@ jobs:
           grep -Fq 'shim-helpers-amd64-signed' scripts/build-novaos-minimal.sh
           grep -Fq 'trixie-backports' scripts/build-novaos-minimal.sh
           grep -Fq 'firmware-mediatek' scripts/build-novaos-minimal.sh
+          grep -Fq 'gir1.2-gtk-4.0' scripts/build-novaos-minimal.sh
+          grep -Fq 'novaos-asus-bios' scripts/build-novaos-minimal.sh
           grep -Fq 'labwc waybar wofi' scripts/build-novaos-minimal.sh
           grep -Fq '"name": "nova-top"' desktop/nova-minimal/waybar.jsonc
           grep -Fq '"name": "nova-dock"' desktop/nova-minimal/waybar.jsonc

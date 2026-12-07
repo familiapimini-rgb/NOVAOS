@@ -1,0 +1,14 @@
+[Unit]
+Description=NOVAOS low-priority official driver and BIOS metadata maintenance
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DEBIAN_FRONTEND=noninteractive
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=5
+MemoryMax=384M
+ExecStart=/usr/libexec/novaos-driver-manager drivers-update
+ExecStartPost=-/usr/libexec/novaos-asus-bios download

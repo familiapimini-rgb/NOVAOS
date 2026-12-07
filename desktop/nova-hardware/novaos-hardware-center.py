@@ -387,6 +387,19 @@ class HardwareCenter(Gtk.Application):
     def build_firmware_page(self):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.append(self.card(
+            "BIOS para ASUS VivoBook X1502VA",
+            "Detecta el modelo exacto, compara la versión instalada con ASUS y solo descarga si puede validar enlace oficial y SHA-256. Nunca flashea BIOS automáticamente."
+        ))
+        bios_check = Gtk.Button(label="Comparar BIOS oficial X1502VA")
+        bios_check.connect("clicked", lambda _b: subprocess.Popen(["foot", "-e", "/usr/libexec/novaos-asus-bios", "check"]))
+        page.append(bios_check)
+        bios_download = Gtk.Button(label="Descargar BIOS verificada si está desactualizada")
+        bios_download.connect("clicked", lambda _b: subprocess.Popen(["foot", "-e", "/usr/libexec/novaos-asus-bios", "download"]))
+        page.append(bios_download)
+        bios_guide = Gtk.Button(label="Mostrar guía de instalación EZ Flash")
+        bios_guide.connect("clicked", lambda _b: subprocess.Popen(["foot", "-e", "/usr/libexec/novaos-asus-bios", "guide"]))
+        page.append(bios_guide)
+        page.append(self.card(
             "BIOS / UEFI, TPM y firmware",
             "NOVA identifica BIOS/UEFI y firmware de placa, SSD y periféricos mediante fwupd/LVFS. Solo ofrecerá cápsulas firmadas y compatibles con el GUID/variante del equipo. Si el OEM no publica soporte LVFS, informa que no hay actualización automática; nunca fuerza una BIOS de otro modelo."
         ))
