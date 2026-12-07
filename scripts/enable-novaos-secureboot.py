@@ -77,7 +77,7 @@ def prepare(up):
     prefix = 'NOVA_REAL_XORRISO="$(command -v xorriso)" NOVA_EFI_PATH_FILE="$WORK/novaos-efi-path.txt" '
     if "NOVA_EFI_PATH_FILE=" not in original:
         lines[i] = indent + prefix + original
-    s = "\\n".join(lines) + "\\n"
+    s = "\n".join(lines) + "\n"
     build.write_text(s, encoding="utf-8")
 
     # Install the native NOVA Hardware Center and its narrowly scoped root helper.
