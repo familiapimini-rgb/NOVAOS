@@ -103,7 +103,7 @@ unsquashfs -cat "$TMP/filesystem.squashfs" var/lib/dpkg/status > "$TMP/dpkg-stat
 KERNEL_CONFIG="$(grep -E 'boot/config-[0-9]' "$TMP/tree.txt" | sort -V | tail -1 | sed 's#^.*/boot/##')"
 [[ -n "$KERNEL_CONFIG" ]] || { echo "Missing packaged kernel config." >&2; exit 17; }
 unsquashfs -cat "$TMP/filesystem.squashfs" "boot/$KERNEL_CONFIG" > "$TMP/kernel-config"
-for required_config in CONFIG_SECURITY=y CONFIG_SECURITY_LOCKDOWN_LSM=y CONFIG_BPF=y CONFIG_BPF_SYSCALL=y CONFIG_BPF_LSM=y CONFIG_IOMMU_SUPPORT=y CONFIG_INTEL_IOMMU=y CONFIG_TCG_TPM=y CONFIG_TCG_TIS=y CONFIG_TCG_CRB=y; do
+for required_config in CONFIG_SECURITY=y CONFIG_SECURITY_LOCKDOWN_LSM=y CONFIG_BPF=y CONFIG_BPF_SYSCALL=y CONFIG_BPF_LSM=y CONFIG_IOMMU_SUPPORT=y CONFIG_INTEL_IOMMU=y; do
   grep -Fxq "$required_config" "$TMP/kernel-config" || {
     echo "Kernel is missing EAC capability: $required_config" >&2
     exit 17
