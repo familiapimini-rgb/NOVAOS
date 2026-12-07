@@ -13,18 +13,6 @@ on:
       - "scripts/novaos-eac-check"
       - "desktop/nova-minimal/**"
       - "desktop/nova-hardware/**"
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/build-novaos-minimal.yml"
-      - ".github/workflows/build-novaos-flow.yml"
-      - "scripts/build-novaos-minimal.sh"
-      - "scripts/test-novaos-minimal-iso.sh"
-      - "scripts/make-novaos-efi.py"
-      - "scripts/novaos-xorriso.py"
-      - "scripts/novaos-eac-check"
-      - "desktop/nova-minimal/**"
-      - "desktop/nova-hardware/**"
   workflow_dispatch:
 
 permissions:
