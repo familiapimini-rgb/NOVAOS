@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
@@ -82,7 +82,7 @@ jobs:
           ./scripts/test-novaos-minimal-iso.sh output/NOVAOS-2.0.0-amd64.iso
           (cd output && sha256sum -c NOVAOS-2.0.0-amd64.iso.sha256)
       - name: Publish verified NOVAOS 2.0 preview
-        if: github.ref == 'refs/heads/novaos-secureboot-eac' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/novaos-macos-lite' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
