@@ -74,7 +74,7 @@ jobs:
           set -Eeuo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
+            debootstrap debian-archive-keyring squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
             mtools dosfstools sbsigntool gdisk zstd rsync
       - name: Build NOVAOS minimal Debian live system
         run: |
