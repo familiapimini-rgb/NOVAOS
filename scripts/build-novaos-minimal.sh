@@ -213,6 +213,17 @@ KERNEL="$(find "$CH/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail
 KVER="$(basename "$KERNEL" | sed 's/^vmlinuz-//')"
 INITRD="$CH/boot/initrd.img-$KVER"
 [[ -s "$INITRD" ]] || { echo "Missing initrd for kernel $KVER." >&2; exit 10; }
+KCFG="$CH/boot/config-$KVER"
+[[ -s "$KCFG" ]] || { echo "Missing kernel config for $KVER; cannot prove EAC prerequisites." >&2; exit 10; }
+for required_config in CONFIG_SECURITY=y CONFIG_SECURITY_LOCKDOWN_LSM=y CONFIG_BPF=y CONFIG_BPF_SYSCALL=y CONFIG_BPF_LSM=y CONFIG_IOMMU_SUPPORT=y CONFIG_INTEL_IOMMU=y; do
+  grep -Fxq "$required_config" "$KCFG" || {
+    echo "Kernel $KVER lacks required EAC capability: $required_config" >&2
+    exit 10
+  }
+done
+for tpm_config in CONFIG_TCG_TPM CONFIG_TCG_TIS CONFIG_TCG_CRB; do
+  grep -Eq "^${tpm_config}=(y|m)$" "$KCFG" || { echo "Kernel $KVER lacks TPM support: $tpm_config" >&2; exit 10; }
+done
 sbverify --list "$KERNEL"
 install -m 0644 "$KERNEL" "$IMG/live/vmlinuz"
 install -m 0644 "$INITRD" "$IMG/live/initrd.img"
@@ -220,7 +231,7 @@ install -m 0644 "$INITRD" "$IMG/live/initrd.img"
 cat > "$IMG/boot/grub/grub.cfg" <<'EOF'
 search --no-floppy --label NOVAOS_LIVE --set=root
 set default=0
-set timeout=5
+set timeout=8
 if insmod tpm; then true; fi
 insmod all_video
 insmod gfxterm
@@ -228,12 +239,16 @@ insmod png
 terminal_output gfxterm
 set gfxmode=auto
 set gfxpayload=keep
+
+# Explicit live-media path avoids relying on live-boot's autodetection defaults.
 menuentry "NOVAOS 2.0.0 — Live / Gaming" {
-    linux /live/vmlinuz boot=live components username=nova hostname=novaos-live quiet loglevel=3 intel_iommu=on iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1 lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 module.sig_enforce=1
+    linux /live/vmlinuz boot=live components live-media-path=/live live-media-timeout=30 username=nova hostname=novaos-live intel_iommu=on iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1 lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 module.sig_enforce=1
     initrd /live/initrd.img
 }
-menuentry "NOVAOS 2.0.0 — Safe graphics (gaming security disabled)" {
-    linux /live/vmlinuz boot=live components username=nova hostname=novaos-live nomodeset quiet loglevel=3
+
+# Recovery path: verbose boot and basic graphics mode for diagnosing black screens.
+menuentry "NOVAOS — Recovery / verbose boot (safe graphics)" {
+    linux /live/vmlinuz boot=live components live-media-path=/live live-media-timeout=60 username=nova hostname=novaos-recovery nomodeset debug=1 ignore_loglevel loglevel=7 systemd.log_level=debug systemd.log_target=console intel_iommu=on iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1 lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 module.sig_enforce=1
     initrd /live/initrd.img
 }
 EOF
