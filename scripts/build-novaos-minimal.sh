@@ -231,7 +231,7 @@ install -m 0644 "$INITRD" "$IMG/live/initrd.img"
 cat > "$IMG/boot/grub/grub.cfg" <<'EOF'
 search --no-floppy --label NOVAOS_LIVE --set=root
 set default=0
-set timeout=5
+set timeout=8
 if insmod tpm; then true; fi
 insmod all_video
 insmod gfxterm
@@ -239,11 +239,18 @@ insmod png
 terminal_output gfxterm
 set gfxmode=auto
 set gfxpayload=keep
+
+# Explicit live-media path avoids relying on live-boot's autodetection defaults.
 menuentry "NOVAOS 2.0.0 — Live / Gaming" {
-    linux /live/vmlinuz boot=live components username=nova hostname=novaos-live quiet loglevel=3 intel_iommu=on iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1 lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 module.sig_enforce=1
+    linux /live/vmlinuz boot=live components live-media-path=/live live-media-timeout=30 username=nova hostname=novaos-live intel_iommu=on iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1 lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 module.sig_enforce=1
     initrd /live/initrd.img
 }
-# No fallback boot entry that silently disables EAC Linux v2 security.
+
+# Recovery path: verbose boot and basic graphics mode for diagnosing black screens.
+menuentry "NOVAOS — Recovery / verbose boot (safe graphics)" {
+    linux /live/vmlinuz boot=live components live-media-path=/live live-media-timeout=60 username=nova hostname=novaos-recovery nomodeset debug=1 ignore_loglevel loglevel=7 systemd.log_level=debug systemd.log_target=console intel_iommu=on iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1 lsm=landlock,lockdown,yama,integrity,apparmor,bpf apparmor=1 module.sig_enforce=1
+    initrd /live/initrd.img
+}
 EOF
 
 echo "== Unmount host pseudo-filesystems before compressing the live system"
